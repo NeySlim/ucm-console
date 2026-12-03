@@ -8,14 +8,15 @@ import Icon from './Icon.jsx'
 /**
  * Confirms an action with a fresh code. `onConfirm(code)` sends the action with that code (option
  * `freshCode` of the API client); a refused code or a sign-in lock keeps the dialog open with its message, anything
- * else ends in `onDone(result)` or `onError(error)`. An action's own dialog passes its content as children.
+ * else ends in `onDone(result)` or `onError(error)`. An action's own dialog passes its content as children;
+ * `disabled` holds the confirmation while that content says why the action cannot be sent.
  */
 export default function StepUpDialog({ open, ...rest }) {
   // mounted while open only: each opening starts with an empty field
   return open ? <StepUp {...rest} /> : null
 }
 
-function StepUp({ title, lead, confirmLabel, onConfirm, onDone, onError, onClose, children }) {
+function StepUp({ title, lead, confirmLabel, disabled = false, onConfirm, onDone, onError, onClose, children }) {
   const { t } = useTranslation()
   const [code, setCode] = useState('')
   const [message, setMessage] = useState(null)
@@ -29,7 +30,7 @@ function StepUp({ title, lead, confirmLabel, onConfirm, onDone, onError, onClose
 
   const submit = async (e) => {
     e.preventDefault()
-    if (busy) return
+    if (busy || disabled) return
     if (!code.trim()) return setMessage('auth:totp.codeMissing')
     setBusy(true)
     setMessage(null)
@@ -59,7 +60,7 @@ function StepUp({ title, lead, confirmLabel, onConfirm, onDone, onError, onClose
       title={title || t('auth:stepup.title')}
       onClose={busy ? undefined : onClose}
       actions={
-        <button type="submit" form={formId} className="btn pri" disabled={busy}>
+        <button type="submit" form={formId} className="btn pri" disabled={busy || disabled}>
           <Icon name="check" />
           {confirmLabel || t('auth:stepup.confirm')}
         </button>

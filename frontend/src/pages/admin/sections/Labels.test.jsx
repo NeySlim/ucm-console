@@ -87,4 +87,30 @@ describe('Labels', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(text)
     expect(screen.queryByText(/Server words/)).toBeNull()
   })
+
+  it('a rename says before the code what it would widen or refuse', async () => {
+    const api = server()
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Labels />, { path: '/admin/labels' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Rename env:lab' }))
+    const dialog = screen.getByRole('dialog', { name: 'Rename' })
+    const name = within(dialog).getByLabelText('Label')
+
+    // an existing label: the server refuses, labels are not merged
+    fireEvent.change(name, { target: { value: ' ENV:Production ' } })
+    expect(within(dialog).getByText('The label env:production exists already: two labels are not merged. Choose another name.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Rename' })).toBeDisabled()
+    fireEvent.change(within(dialog).getByLabelText('Verification code'), { target: { value: '123456' } })
+    fireEvent.submit(dialog.querySelector('form'))
+
+    // a name some scopes already hold: those scopes reach the label's instances once renamed
+    fireEvent.change(name, { target: { value: 'env:staging' } })
+    expect(within(dialog).queryByText(/exists already/)).toBeNull()
+    expect(within(dialog).getByText('These operators’ scopes name env:staging and will reach the instances of env:lab: lpark.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Rename' })).toBeEnabled()
+    fireEvent.change(name, { target: { value: 'env:testing' } })
+    expect(within(dialog).queryByText(/will reach the instances/)).toBeNull()
+    expect(api.writes()).toEqual([])
+  })
 })
+

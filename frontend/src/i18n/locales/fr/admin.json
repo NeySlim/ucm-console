@@ -96,6 +96,8 @@
     "colOperators": "Opérateurs limités",
     "rename": "Renommer",
     "delete": "Supprimer",
+    "renameTaken": "L’étiquette {{name}} existe déjà : deux étiquettes ne sont pas fusionnées. Choisissez un autre nom.",
+    "renameWidens": "Les périmètres de ces opérateurs nomment {{name}} et atteindront les instances de {{label}} : {{operators}}.",
     "deleteInUse_one": "Cette étiquette délimite {{count}} opérateur : changez d’abord son périmètre.",
     "deleteInUse_other": "Cette étiquette délimite {{count}} opérateurs : changez d’abord leur périmètre."
   },

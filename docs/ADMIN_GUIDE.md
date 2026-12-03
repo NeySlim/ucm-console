@@ -139,7 +139,7 @@ Once an hour the collector also reads its key again: the scopes, networks and ex
 
 A label is `key:value` (`env:production`, `client:acme`, `site:paris`) or one word (`fips`, `partner`): lower case letters, digits, `.`, `_` and `-`, at most 64 characters. Scopes are built on labels.
 
-Administration, Labels lists each label with the number of instances that carry it and the number of operators whose scope names it. **Rename** renames it on the instances, in the scopes and in the objectives at once. **Delete** removes it from the instances that carry it; a label that a scope or an objective uses cannot be deleted, and the page says how many operators it scopes instead of sending the deletion. Both ask for a fresh code.
+Administration, Labels lists each label with the number of instances that carry it and the number of operators whose scope names it. **Rename** renames it on the instances, in the scopes and in the objectives at once. A new name that is already a label is refused before sending (two labels are not merged); when the scopes of some operators already name the new name, the dialog lists them before the code: their scope then reaches the instances of the renamed label. **Delete** removes it from the instances that carry it; a label that a scope or an objective uses cannot be deleted, and the page says how many operators it scopes instead of sending the deletion. Both ask for a fresh code.
 
 ## Console settings
 

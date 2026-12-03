@@ -96,6 +96,8 @@
     "colOperators": "Operators scoped",
     "rename": "Rename",
     "delete": "Delete",
+    "renameTaken": "The label {{name}} exists already: two labels are not merged. Choose another name.",
+    "renameWidens": "These operators’ scopes name {{name}} and will reach the instances of {{label}}: {{operators}}.",
     "deleteInUse_one": "This label scopes {{count}} operator: change their scope first.",
     "deleteInUse_other": "This label scopes {{count}} operators: change their scope first."
   },
