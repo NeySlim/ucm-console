@@ -58,6 +58,18 @@ Refusals: 409 `password_change_required`, `password_already_changed`, `already_e
 
 An operator is shown as `id`, `username`, `display_name`, `email`, `role`, `state`, `second_factor_enrolled`, `second_factor_since`, `must_change_password`, `last_sign_in_at`, `locked`, `open_sessions`, `created_at`, `updated_at` (times in seconds since the epoch). Refusals: 400 `invalid_operator`, 409 `username_taken`, `last_admin`, `cannot_disable_self`, 404 `not_found`.
 
+## Roles and scopes
+
+| Route | Role | Code | Body | Answer |
+|---|---|---|---|---|
+| `GET /roles` | any | | | `roles` (`role`, `includes`, `whole_fleet`) and `actions` (`action`, `phase`, `allowed` per role: `yes`, `in_scope` or `no`) |
+| `GET /operators/<id>/scope` | `console_admin` | | | the scope |
+| `PUT /operators/<id>/scope` | `console_admin` | yes | `kind` and `values` | the scope |
+
+A scope is `{"operator_id": 4, "kind": "labels", "values": ["env:production"], "whole_fleet": false}`. `kind` is `all` (no values), `labels` (instances carrying at least one of these labels, stored in lower case) or `instances` (their numeric ids); `null` when none was ever set, and such an operator sees no instance. `whole_fleet` is true for `all` and for every `console_admin`. Refusals of `PUT`: 400 `scope_empty` (no label or instance), 400 `invalid_scope` (unknown kind, malformed value, instance that does not exist), 404 `not_found`.
+
+A route about one instance answers 404 `not_found`, with the same body, whether the instance does not exist or lies outside the caller's scope. Lists and counts only hold the instances of the caller's scope.
+
 ## Settings (`console_admin`)
 
 | Route | Code | Body | Answer |
@@ -125,7 +137,8 @@ The `action` of an entry is one of these codes, the same everywhere (filters, ex
 | `audit_verified` | `ok` | chain verified |
 | `audit_exported` | `ok` | log exported |
 | `instance_added`, `instance_edited`, `instance_removed`, `tls_trusted` | | reserved for the instances |
-| `scope_changed`, `out_of_scope` | | reserved for the scopes |
+| `scope_changed` | `ok`, `refused` | scope of an operator changed (`before` and `after`) or refused (`reason`: `scope_empty`, `invalid_scope`) |
+| `out_of_scope` | `refused` | a request named an instance outside the operator's scope (`details.known: true`) or one that does not exist (`known: false`); `details.action` names the route |
 
 An action of the console that is not in this list is refused before anything is written.
 
