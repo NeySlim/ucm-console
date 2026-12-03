@@ -168,3 +168,43 @@ def test_two_changes_at_once_never_merge_their_tables(admin, auth, monkeypatch):
     assert admin.browser.get("/api/v1/objectives").get_json()["data"] == second
     with db.engine_of(app).connect() as conn:
         assert conn.execute(text("SELECT COUNT(*) FROM objectives")).scalar_one() == 2
+
+
+def _preview(browser, body):
+    return browser.post("/api/v1/objectives/preview", json=body)
+
+
+def test_preview_counts_the_verdicts_that_would_change(admin, auth):
+    app = admin.env.app
+    # alpha-prod 20 h old, bravo-prod 30 h, charlie-lab 30 h; delta-staging failed, echo-bare never answered
+    put_state(app, 1, answer=data(**{"backup.last_archive_at": iso(NOW - 20 * 3600)}))
+    put_state(app, 2, answer=data(**{"backup.last_archive_at": iso(NOW - 30 * 3600)}))
+    put_state(app, 3, answer=data(**{"backup.last_archive_at": iso(NOW - 30 * 3600)}))
+    put_state(app, 4, answer=data(**{"backup.last_outcome": "failed"}))
+    put_state(app, 5, state="down", answered=False)
+    before = len(journal.entries(app))
+    resp = _preview(admin.browser, {"default_hours": 24, "objectives": [
+        {"label": "env:production", "backup_max_age_hours": 12}]})
+    assert resp.status_code == 200, resp.get_json()
+    body = resp.get_json()["data"]
+    # alpha-prod turns late at 12 h, charlie-lab at the default 24 h; bravo-prod is late already
+    assert body["count"] == 2
+    assert body["instances"] == [
+        {"instance_id": 1, "name": "alpha-prod", "before": "ok", "after": "watch"},
+        {"instance_id": 3, "name": "charlie-lab", "before": "ok", "after": "watch"}]
+    # nothing written, nothing audited
+    assert admin.browser.get("/api/v1/objectives").get_json()["data"]["default_hours"] == 168
+    assert len(journal.entries(app)) == before
+    # production raised to 48 h: bravo-prod returns to order
+    assert _preview(admin.browser, {"default_hours": 168, "objectives": [
+        {"label": "env:production", "backup_max_age_hours": 48}]}).get_json()["data"]["count"] == 1
+
+
+def test_preview_is_for_an_admin_and_checks_the_body(admin, auth):
+    body = {"default_hours": 24, "objectives": []}
+    operator = scoped_viewer(auth, "olga", ["env:production"], role="fleet_operator")
+    assert _preview(operator, body).status_code == 403
+    resp = _preview(admin.browser, {"default_hours": 0, "objectives": []})
+    assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "invalid_objectives"
+    resp = _preview(admin.browser, {"default_hours": 24, "objectives": [{"label": "a:b:c", "backup_max_age_hours": 1}]})
+    assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "invalid_label"

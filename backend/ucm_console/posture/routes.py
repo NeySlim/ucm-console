@@ -12,6 +12,7 @@ from ..inventory import store
 from ..inventory.labels import LabelError
 from ..policy import policy
 from ..rbac import instances_in_view, visible_instances
+from ..safe_text import clean
 from . import bp, expiry, objectives, queue, reading
 from .rules import ACTION, DEFAULT_HORIZON, EXPIRY_HORIZONS, FLEET_DIMENSIONS, VERDICTS, WATCH
 
@@ -54,6 +55,22 @@ def _distribution(reads):
         version = data.get("version") if isinstance(data.get("version"), str) else None
         counts[version] = counts.get(version, 0) + 1
     return [{"version": v, "instances": n} for v, n in sorted(counts.items(), key=lambda i: (i[0] is None, i[0] or ""))]
+
+
+def _text(value):
+    return clean(value, 40) if isinstance(value, str) and value.strip() else None
+
+
+def _package(data):
+    install = data.get("install") if isinstance(data.get("install"), dict) else {}
+    return _text(install.get("family"))
+
+
+def _database(data):
+    found = data.get("database") if isinstance(data.get("database"), dict) else None
+    if found is None or _text(found.get("engine")) is None:
+        return None
+    return {"engine": _text(found.get("engine")), "server_version": _text(found.get("server_version"))}
 
 
 @bp.get("/posture/overview")
@@ -132,7 +149,10 @@ def backups():
                      "params": judged["params"], "scheduled": block.get("scheduled"),
                      "last_archive_at": block.get("last_archive_at"), "last_outcome": block.get("last_outcome"),
                      "objective": {"backup_max_age_hours": r.objective["hours"], "label": r.objective["label"]}})
-    return ok({"backups": rows, "by_verdict": _tally(row["verdict"] for row in rows)})
+    by_code = {}
+    for row in rows:
+        by_code[row["code"]] = by_code.get(row["code"], 0) + 1
+    return ok({"backups": rows, "by_verdict": _tally(row["verdict"] for row in rows), "by_code": by_code})
 
 
 @bp.get("/posture/versions")
@@ -150,7 +170,7 @@ def versions_view():
         data = r.state.get("data") if isinstance(r.state.get("data"), dict) else {}
         rows.append({"instance_id": r.id, "name": r.name, "version": data.get("version"),
                      "channel": data.get("update_channel"), "verdict": judged["verdict"], "code": judged["code"],
-                     "params": judged["params"]})
+                     "params": judged["params"], "package": _package(data), "database": _database(data)})
     return ok({"current": current, "flagged": [f for f in flagged if f["instance_id"] in in_view],
                "versions": rows, "distribution": _distribution(reads)})
 
@@ -171,6 +191,28 @@ def read_objectives():
         carried = {label for labels in store.labels_of(conn, ids).values() for label in labels}
     return ok({"default_hours": table["default_hours"],
                "objectives": [o for o in table["objectives"] if o["label"] in carried]})
+
+
+@bp.post("/objectives/preview")
+@policy(action="objectives.update", role="console_admin")
+def preview_objectives():
+    """The instances whose backup verdict a PUT of this body would change; nothing is written."""
+    try:
+        wanted = objectives.parse(request.get_json(silent=True))
+    except (objectives.ObjectiveError, LabelError) as exc:
+        return error(exc.code, exc.message, 400)
+    now = clock.now()
+    with db.engine().connect() as conn:
+        ids = instances_in_view(g.operator, None, conn)
+        versions = reading.current(conn)
+        before = reading.read(conn, ids, now, versions)
+        after = {r.id: r for r in reading.read(conn, ids, now, versions, table=wanted)}
+    changed = []
+    for r in before:
+        was, will = r.posture["dimensions"]["backup"]["verdict"], after[r.id].posture["dimensions"]["backup"]["verdict"]
+        if was != will:
+            changed.append({"instance_id": r.id, "name": r.name, "before": was, "after": will})
+    return ok({"count": len(changed), "instances": changed})
 
 
 @bp.put("/objectives")

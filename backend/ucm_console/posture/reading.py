@@ -50,13 +50,14 @@ def current(conn):
     return release.current_versions(fleet_answers(conn))
 
 
-def read(conn, ids, now, versions=None):
-    """[Read] of the instances `ids` that exist, sorted by name then id; `versions`: the result of current()."""
+def read(conn, ids, now, versions=None, table=None):
+    """[Read] of the instances `ids` that exist, sorted by name then id; `versions`: the result of current();
+    `table`: objectives to judge with instead of the stored ones (a preview)."""
     versions = versions if versions is not None else current(conn)
     by_channel = {channel: v["version"] for channel, v in versions[0].items()}
     period = settings.get(PERIOD)
     legacy_warning = settings.get(LEGACY_WARNING)
-    table = objectives.read(conn)
+    table = table if table is not None else objectives.read(conn)
     rows = store.rows(conn, ids)
     tags = store.labels_of(conn, [r["id"] for r in rows])
     held = _states(conn, [r["id"] for r in rows])
