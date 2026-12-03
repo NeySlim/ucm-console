@@ -20,7 +20,9 @@ settings.define(LOCKOUT_MINUTES, "int", 15, (1, 1440))
 
 def name_key(username):
     """The account name as counted: the same for a known and an unknown account."""
-    return (username if isinstance(username, str) else "").strip().lower()[:64]
+    name = (username if isinstance(username, str) else "").strip().lower()
+    # a lone surrogate is kept as its escape, so the key can be stored and compared
+    return name.encode("utf-8", "backslashreplace").decode("utf-8")[:64]
 
 
 def address_key(address):

@@ -32,6 +32,14 @@ def _wait(code, seconds):
     return resp, 429
 
 
+def _utf8(value):
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _refused():
     return error("refused", "Incorrect username or password.", 401)
 
@@ -75,6 +83,7 @@ def login():
         return error("bad_request", "Give a username and a password.", 400)
     address = g.get("client_address")
     name = lockout.name_key(username)
+    readable = _utf8(username) and _utf8(password)
     outcome, wait, row, state, pending = None, 0, None, None, None
     with store.transaction() as conn:
         lockout.serialise(conn, name, address)
@@ -85,6 +94,10 @@ def login():
             wait = lockout.locked_seconds(conn, name, address)
             if wait:
                 outcome = "locked"
+        if outcome is None and not readable:
+            # text that is not UTF-8 never reaches the base or the hash, and still counts as a failure
+            lockout.record_failure(conn, name, address)
+            outcome = "not_utf8"
         if outcome is None:
             row = store.by_username(conn, name)
             # counted as failed before the hash, taken back on success: parallel attempts all see it
@@ -117,6 +130,9 @@ def login():
     if outcome == "refused":
         audit_sink.record("auth.sign_in", "failed", details=details)
         return _refused()
+    if outcome == "not_utf8":
+        audit_sink.record("auth.sign_in", "refused", details={**details, "reason": outcome})
+        return error("bad_request", "Give a username and a password in UTF-8.", 400)
     if outcome == "disabled":
         audit_sink.record("auth.sign_in", "refused", details={**details, "reason": "disabled"})
         return error("disabled", "This account is disabled.", 403)

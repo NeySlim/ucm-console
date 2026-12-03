@@ -48,3 +48,25 @@ def test_disabled_account_is_refused(auth):
     # without the right password a disabled account answers like an unknown one
     resp = b.post("/api/v1/auth/login", json={"username": "dana", "password": "wrong password!"})
     assert resp.status_code == 401 and resp.get_json()["error"]["code"] == "refused"
+
+
+def _counts(app):
+    from sqlalchemy import text
+
+    from ucm_console import db
+    with db.engine_of(app).connect() as conn:
+        return tuple(conn.execute(text(f"SELECT COUNT(*) FROM {t}")).scalar()
+                     for t in ("sign_in_attempts", "sign_in_failures"))
+
+
+def test_name_or_password_that_is_not_utf8_is_refused_counted_and_audited(auth):
+    b = auth.browser()
+    for body in ('{"username": "da\\ud800na", "password": "wrong password!"}',
+                 '{"username": "dana", "password": "pass\\udfffword!!"}'):
+        before = _counts(auth.app)
+        resp = b.post("/api/v1/auth/login", data=body, content_type="application/json")
+        assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "bad_request"
+        after = _counts(auth.app)
+        assert after == (before[0] + 1, before[1] + 1)
+    failed = [e for e in journal.entries(auth.app) if e["details"] and e["details"].get("reason") == "not_utf8"]
+    assert len(failed) == 2 and failed[0]["details"]["username"] == "da\\ud800na"

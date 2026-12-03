@@ -17,3 +17,9 @@ def test_control_characters_are_neutralised():
     assert clean(None) == "None"
     assert clean(b"\xffbytes\n") == "\\xffbytes\\n"
     assert clean("tab\tkept") == "tab\tkept"
+
+
+def test_lone_surrogate_is_escaped():
+    out = clean("a\ud800b\udfff")
+    assert out == "a\\ud800b\\udfff"
+    out.encode("utf-8")
