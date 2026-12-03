@@ -70,6 +70,8 @@ def test_access_list_cannot_lock_the_caller_out(app, admin, fresh_code):
 
 
 def test_fresh_code_route_is_refused_until_a_checker_exists(app, admin):
+    # the authentication package installs one: take it away to see the policy alone
+    policy.set_fresh_code_checker(app, None)
     assert admin.get("/api/v1/settings").status_code == 200
     resp = admin.put("/api/v1/settings", json={NETWORKS: ["10.0.0.0/8"]})
     assert resp.status_code == 403

@@ -27,7 +27,10 @@ def test_every_rule_of_url_map_is_classified(app):
     assert unclassified == []
     # public routes are few and named
     public = sorted({r.endpoint for r in rules if declaration_of(app.view_functions[r.endpoint]).role == "public"})
-    assert public == ["core.health", "core.spa"]
+    assert public == [
+        "auth.enroll_confirm", "auth.enroll_password", "auth.enroll_totp", "auth.login", "auth.logout",
+        "auth.second_factor", "auth.session_state", "core.health", "core.spa",
+    ]
 
 
 def test_role_minimum(app):

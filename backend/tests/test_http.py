@@ -99,7 +99,7 @@ def test_envelope(app, client, path):
         (client.post("/api/v1/settings"), 405, "method_not_allowed"),
         (as_operator(app.test_client(), "fleet_viewer").get("/api/v1/settings"), 403, "forbidden"),
         (anonymous(app.test_client()).get("/api/v1/settings"), 401, "unauthenticated"),
-        (client.put("/api/v1/settings", data="{", content_type="application/json"), 403, "fresh_code_unavailable"),
+        (client.put("/api/v1/settings", data="{", content_type="application/json"), 403, "fresh_code_required"),
     ):
         assert resp.status_code == status
         body = resp.get_json()
