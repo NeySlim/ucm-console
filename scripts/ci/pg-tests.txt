@@ -52,3 +52,4 @@ tests/test_posture_hook.py
 tests/test_posture_expiry.py
 tests/test_posture_api.py
 tests/test_posture_dates.py
+tests/test_posture_key_check.py

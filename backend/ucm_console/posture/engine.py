@@ -119,7 +119,10 @@ def _link(state, key, certificate, now, fresh, legacy_warning):
     found = []
     flags = {f.get("code") for f in key.get("flags") or () if isinstance(f, dict)}
     expires = epoch(key.get("expires_at"))
-    if "key_no_expiry" in flags:
+    if "key_check_failed" in flags:
+        # the key was not read again: its last columns say nothing of it now
+        found.append(_finding(UNREAD, "key_not_read"))
+    elif "key_no_expiry" in flags:
         found.append(_finding(WATCH, "key_no_expiry"))
     elif expires is not None:
         if expires - now < KEY_WATCH_DAYS * DAY:
