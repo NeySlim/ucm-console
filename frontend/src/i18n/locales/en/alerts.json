@@ -32,5 +32,6 @@
   "ackClosed": "This alert closed by itself in the meantime.",
   "ackFailed": "The alert was not acknowledged. Try again.",
   "count_one": "{{count}} alert not acknowledged",
+  "countNotRead": "Alert count not read",
   "count_other": "{{count}} alerts not acknowledged"
 }

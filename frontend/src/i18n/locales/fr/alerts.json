@@ -32,5 +32,6 @@
   "ackClosed": "Cette alerte s’est fermée d’elle-même entre-temps.",
   "ackFailed": "L’alerte n’a pas été prise en compte. Réessayez.",
   "count_one": "{{count}} alerte non prise en compte",
+  "countNotRead": "Nombre d’alertes non lu",
   "count_other": "{{count}} alertes non prises en compte"
 }

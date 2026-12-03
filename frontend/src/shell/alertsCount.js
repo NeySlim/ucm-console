@@ -25,7 +25,7 @@ export function AlertsCount() {
   const { t } = useTranslation()
   const { scope } = useScope()
   const round = useSyncExternalStore(subscribe, current)
-  // a count is kept with the scope it was read for: none of another scope is ever shown
+  // a count is kept with the scope it was read for: none of another scope is ever shown; null = the last read failed
   const [held, setHeld] = useState(() => ({ scope, total: 0 }))
   useEffect(() => {
     let live = true
@@ -33,7 +33,7 @@ export function AlertsCount() {
     const read = () =>
       api.get('/alerts/count').then(
         (data) => keep(Number.isInteger(data?.total) && data.total > 0 ? data.total : 0),
-        () => keep(0),
+        () => keep(null),
       )
     read()
     const id = setInterval(read, REFRESH_MS)
@@ -43,6 +43,11 @@ export function AlertsCount() {
     }
   }, [scope, round])
   const total = held.scope === scope ? held.total : 0
+  if (total === null) {
+    // as the collector's state: a failed read is said, never shown as zero
+    const unread = t('alerts:countNotRead')
+    return createElement('span', { className: 'cnt', 'data-count': 'unread', title: unread, 'aria-label': unread }, '?')
+  }
   if (!total) return null
   // the badge counts the open alerts not acknowledged; the filter "Open · N" counts every live one
   const label = t('alerts:count', { count: total })
