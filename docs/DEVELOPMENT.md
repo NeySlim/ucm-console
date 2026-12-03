@@ -77,7 +77,7 @@ The script builds the interface, installs Playwright's Chromium unless `CONSOLE_
 
 The console runs there with twelve fake instances, `https://enroll-01.example.com` to `enroll-12.example.com`, reached through the loopback seam: the address guard stays whole, so `https://127.0.0.1:…` is still refused. Their manifest (`CONSOLE_E2E_MANIFEST`) gives each one's API key, certificate fingerprint and public key hash; the control channel (`CONSOLE_E2E_CONTROL`, `e2e/support/enroll.js`) gives one a new certificate, other scopes or another `instance_id`, and counts the requests that carried its key. Each fake reports an `instance_id` of its own, and each test takes fake instances no other test uses.
 - `fleet`: the real console in front of the simulated fleet (below), for `e2e/fleet.spec.js` and `e2e/shots-grid.spec.js`.
-- `all` (the default): `static` and `real`.
+- `all` (the default): `static` and `real`, then `fleet` with a console started again in front of the simulated fleet; given test files or names, `static` and `real` only.
 
 In the real mode, each test starts from nothing another test left: it creates its own accounts with `create-admin` (`e2e/support/real.js`) and sends its requests from an address of its own in `X-Forwarded-For`, which the console reads because the script declares `127.0.0.1` as a trusted proxy. Lockouts, rate limits and spent codes therefore never cross tests. TOTP codes are computed by the tests from the key the console shows.
 
