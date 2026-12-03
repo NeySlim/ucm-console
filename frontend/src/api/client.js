@@ -5,6 +5,7 @@ import { currentScope } from '../scope/store.js'
 // (except on the sign-in routes).
 export const API_ROOT = '/api/v1'
 export const CSRF_HEADER = 'X-CSRF-Token'
+export const FRESH_CODE_HEADER = 'X-Fresh-Code'
 export const SIGN_IN_PATH = '/sign-in'
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS'])
 
@@ -24,10 +25,21 @@ export function setCsrfToken(token) {
   csrfToken = typeof token === 'string' && token ? token : null
 }
 
+// The redirection already sent by this page: the server says session_expired to the first request only,
+// so a later plain 401 never takes the reason back, and a later expiry may still add it.
+let sentRedirect = null
+
+/** Forgets the redirection sent (a new page starts without one; tests start each case afresh). */
+export function resetSignInRedirect() {
+  sentRedirect = null
+}
+
 /** reason 'expired': the server cleared the expired cookie, so only the address can tell sign-in. */
 export function redirectToSignIn(reason) {
   const { pathname, search } = window.location
   if (pathname === SIGN_IN_PATH || pathname.startsWith(`${SIGN_IN_PATH}/`)) return
+  if (sentRedirect && (sentRedirect.expired || reason !== 'expired')) return
+  sentRedirect = { expired: reason === 'expired' }
   const next = `${pathname}${search}`
   const params = []
   if (next.startsWith('/') && !next.startsWith('//') && next !== '/') params.push(`next=${encodeURIComponent(next)}`)
@@ -61,14 +73,15 @@ const SIGN_IN_ROUTE = /^\/?auth\/(login|second-factor|enroll)(\/|$)/
 
 /**
  * options: query (object), body (JSON), scope (default true: add the chosen scope),
- * signInOn401 (default true, false on the sign-in routes), signal.
+ * signInOn401 (default true, false on the sign-in routes), freshCode (the code of a step-up), signal.
  */
 export async function request(method, path, options = {}) {
-  const { query, body, scope = true, signInOn401 = !SIGN_IN_ROUTE.test(path), signal } = options
+  const { query, body, scope = true, signInOn401 = !SIGN_IN_ROUTE.test(path), freshCode, signal } = options
   const verb = method.toUpperCase()
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (!SAFE.has(verb) && csrfToken) headers[CSRF_HEADER] = csrfToken
+  if (typeof freshCode === 'string' && freshCode.trim()) headers[FRESH_CODE_HEADER] = freshCode.trim()
   const res = await fetch(buildUrl(path, query, scope), {
     method: verb,
     headers,

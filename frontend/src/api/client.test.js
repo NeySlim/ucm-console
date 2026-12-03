@@ -1,4 +1,4 @@
-import { ApiError, api, setCsrfToken } from './client.js'
+import { ApiError, api, resetSignInRedirect, setCsrfToken } from './client.js'
 import { configureScope } from '../scope/store.js'
 import { fakeFetch } from '../test-utils.jsx'
 
@@ -6,6 +6,7 @@ let assign
 beforeEach(() => {
   configureScope({ username: 'probe', wholeFleet: true, labels: [] })
   setCsrfToken(null)
+  resetSignInRedirect()
   assign = vi.fn()
   vi.stubGlobal('location', { pathname: '/instances/7', search: '?tab=nodes', assign })
 })
@@ -62,6 +63,31 @@ describe('api client', () => {
     vi.stubGlobal('fetch', fakeFetch({ '/alerts': [401, { error: { code: 'session_expired', message: 'Sign in again.' } }] }))
     await expect(api.get('/alerts')).rejects.toMatchObject({ status: 401, code: 'session_expired' })
     expect(assign).toHaveBeenCalledWith('/sign-in?next=%2Finstances%2F7%3Ftab%3Dnodes&reason=expired')
+  })
+
+  it('keeps the expiry when several requests meet it', async () => {
+    // the server says session_expired to the first request only; the others read unauthenticated
+    for (const order of [['session_expired', 'unauthenticated'], ['unauthenticated', 'session_expired']]) {
+      resetSignInRedirect()
+      assign.mockClear()
+      let n = 0
+      vi.stubGlobal('fetch', async () => {
+        const code = order[n++]
+        return new Response(JSON.stringify({ error: { code, message: 'Sign in.' } }), { status: 401, headers: { 'Content-Type': 'application/json' } })
+      })
+      await Promise.allSettled([api.get('/alerts'), api.get('/collector')])
+      expect(assign.mock.calls.at(-1)).toEqual(['/sign-in?next=%2Finstances%2F7%3Ftab%3Dnodes&reason=expired'])
+      expect(assign.mock.calls.length).toBe(order[0] === 'session_expired' ? 1 : 2)
+    }
+  })
+
+  it('sends a fresh code when the action asks for one', async () => {
+    const fetch = fakeFetch({ '/account/backup-codes': [200, { data: { backup_codes: [] } }] })
+    vi.stubGlobal('fetch', fetch)
+    await api.post('/account/backup-codes', undefined, { freshCode: ' 123456 ' })
+    await api.post('/account/backup-codes')
+    expect(fetch.calls[0].init.headers['X-Fresh-Code']).toBe('123456')
+    expect(fetch.calls[1].init.headers['X-Fresh-Code']).toBeUndefined()
   })
 
   it('unwraps data and error', async () => {

@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import { SessionProvider, useSession } from './session.jsx'
 import { fakeFetch } from '../test-utils.jsx'
+import { resetSignInRedirect } from '../api/client.js'
 
 let assign
 beforeEach(() => {
@@ -15,6 +16,7 @@ function Probe() {
 }
 
 function open(data) {
+  resetSignInRedirect()
   vi.stubGlobal('fetch', fakeFetch({ '/auth/session': [200, { data }] }))
   return render(
     <SessionProvider>
