@@ -121,3 +121,21 @@ def test_a_success_during_the_hash_keeps_the_wrong_password_counted(auth, app, m
     assert attacker.post("/api/v1/auth/login", json={"username": "dana", "password": "wrong password!"}).status_code == 401
     assert done == [200]
     assert _failures(app, "dana") == 1
+
+
+def test_parallel_wrong_current_passwords_stop_at_the_threshold(auth, monkeypatch):
+    # each request has its own fresh code: the lock checked before the view cannot see the others yet
+    _, secret = auth.operator("dana")
+    b = auth.browser()
+    auth.sign_in(b, "dana", secret)
+    codes = b.post("/api/v1/account/backup-codes", headers={"X-Fresh-Code": auth.fresh(secret)}
+                   ).get_json()["data"]["backup_codes"]
+    _limits(auth)
+    _slow(monkeypatch, passwords, "verify_password")
+    clients = [_same_session(auth, b) for _ in codes]
+    body = {"current_password": "wrong password!", "new_password": "a brand new passphrase"}
+    statuses = _together([
+        (lambda c=c, code=code: c.put("/api/v1/account/password", json=body, headers={"X-Fresh-Code": code})
+         .status_code) for c, code in zip(clients, codes)])
+    assert sorted(statuses) == [400] * THRESHOLD + [429] * (len(codes) - THRESHOLD)
+    assert _failures(auth.app, "dana") == THRESHOLD

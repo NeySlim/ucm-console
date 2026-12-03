@@ -337,17 +337,31 @@ def change_password():
     except store.OperatorError as exc:
         return error(exc.code, exc.message, exc.status)
     sess = g.auth_session
+    address = g.get("client_address")
+    closed, wait = 0, 0
+    with store.transaction() as conn:
+        row = store.by_id(conn, g.operator.id)
+        # counted as failed before the check, under the lock: parallel changes cannot pass the threshold
+        lockout.serialise(conn, row["username"], address)
+        wait = lockout.locked_seconds(conn, row["username"], address)
+        if wait:
+            audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "locked"}, conn=conn)
+        else:
+            pending = lockout.record_failure(conn, row["username"], address)
+    if wait:
+        return _wait("locked", wait)
     with store.transaction() as conn:
         row = store.by_id(conn, g.operator.id)
         # the code is already spent: a wrong current password counts as a failed sign-in
         if not passwords.verify_password(row["password_hash"], current):
-            address = g.get("client_address")
             lockout.serialise(conn, row["username"], address)
-            lockout.record_failure(conn, row["username"], address)
+            if not lockout.has_failure(conn, pending):
+                lockout.record_failure(conn, row["username"], address)
             outcome = "refused"
             audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"},
                               conn=conn)
         else:
+            lockout.withdraw_failure(conn, pending)
             store.update(conn, row["id"], password_hash=passwords.hash_password(new))
             closed = sessions.close_operator_sessions(conn, row["id"], keep_hash=sess["id_hash"])
             sessions.rotate(conn, sess["id_hash"])
