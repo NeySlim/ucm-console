@@ -14,7 +14,8 @@ ACTIONS = frozenset({
     "operator_created", "operator_updated", "operator_password_reset", "operator_second_factor_reset",
     "operator_unlocked",
     "settings_changed", "key_rotated", "audit_verified", "audit_exported",
-    "instance_added", "instance_edited", "instance_removed", "tls_trusted", "scope_changed", "out_of_scope",
+    "instance_added", "instance_edited", "instance_removed", "tls_trusted", "identity_accepted", "key_replaced",
+    "inventory_exported", "label_created", "label_renamed", "label_deleted", "scope_changed", "out_of_scope",
 })
 
 

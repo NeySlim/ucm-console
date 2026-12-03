@@ -80,6 +80,18 @@ Private networks are allowed: instances live there. No setting, environment vari
 
 `GET /api/v2/auth/verify` tells the console which generation an instance belongs to, whatever version number it announces. With an `api_key` block (UCM of the 3.5 series and later), the console reads its key there and then its own key row. Without it (UCM 3.1 to 3.4), it reads the scopes from `verify` and finds its key in the list of the account's keys by its prefix; a 403 on that list is an answer, not a failure. The console never lists or creates keys on a recent instance, never reads the owner's account, and never calls a database or settings route.
 
+## The key of an instance
+
+The console holds one UCM API key per instance, sealed under the console key like every secret (column `instances.api_key_sealed`, covered by `rotate-key`). No route answers with it, no export holds it, and the audit log keeps its prefix only (the first 12 characters, as UCM shows them).
+
+**What the key can.** The console reads the state of the instance (`read:instance`). `write:backups` and `write:updates` are admitted for a later version and not used by this one. Any other scope is refused at enrolment, wildcards included, because a key copied out of the console would carry it: `admin:settings` and `write:settings` reach the database and SMTP settings of the instance (on UCM 3.1 to 3.4, a database switch copies the whole base to an address of the caller's choice), `read:apikeys` and `write:apikeys` list and revoke the account's other keys, `*` and `admin:*` reach everything. `read:settings` is accepted with a warning: UCM's Instance management preset still carries it, and it exposes webhook addresses and notification recipients.
+
+**Where the key goes.** It leaves the console only after the operator confirmed the certificate the console sees at that moment, and only to an instance that passes the trust mode chosen then. Changing the address or the trust mode erases it, so that a console administrator cannot redirect an existing key to a server of their own; a new key must be pasted.
+
+**UCM 3.1 to 3.4.** On these versions a key reaches more than its scopes (it can list and revoke the account's other keys), and nothing in the key says so. The console accepts such an instance with a warning; update the instance to 3.5 or later.
+
+**Removal.** The console asks the instance to revoke its own key before erasing its copy. An instance that does not answer keeps the key valid: the console says so, with the prefix to revoke by hand.
+
 ## Access policy
 
 Every route declares its minimal role, its scope and whether it needs a fresh second-factor code; a route without a declaration is refused. A test walks every route of the application and fails on a route without a declaration, on a route about one instance that does not name it, or on a non-public route that names an instance without checking it against the caller's scope.

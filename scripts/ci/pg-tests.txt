@@ -29,3 +29,11 @@ tests/test_audit_vocabulary.py
 tests/test_rbac_matrix.py
 tests/test_rbac_scope.py
 tests/test_rbac_probe.py
+tests/test_inventory_enroll.py
+tests/test_inventory_width.py
+tests/test_inventory_secret.py
+tests/test_inventory_edit.py
+tests/test_inventory_remove.py
+tests/test_inventory_export.py
+tests/test_inventory_scope.py
+tests/test_labels_api.py
