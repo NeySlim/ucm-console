@@ -26,6 +26,7 @@ function open(data) {
 describe('session', () => {
   it('sends a session that is not active back to sign-in', async () => {
     for (const state of ['anonymous', 'second_factor', 'enrollment']) {
+      vi.stubGlobal('location', { pathname: '/expiry', search: '', assign })
       const { unmount } = open({ state, csrf_token: null, idle_minutes: 30, username: 'dana' })
       await waitFor(() => expect(assign).toHaveBeenCalledWith('/sign-in?next=%2Fexpiry'))
       expect(screen.getByText('signedOut:-')).toBeInTheDocument()

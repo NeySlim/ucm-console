@@ -24,10 +24,17 @@ export function setCsrfToken(token) {
   csrfToken = typeof token === 'string' && token ? token : null
 }
 
+// One redirect per page: the first wins, a later 'expired' only upgrades a plain one, so parallel 401s
+// (session_expired goes to the first request only) never drop the reason.
+let redirected = { page: null, reason: null }
+
 /** reason 'expired': the server cleared the expired cookie, so only the address can tell sign-in. */
 export function redirectToSignIn(reason) {
-  const { pathname, search } = window.location
+  const page = window.location
+  const { pathname, search } = page
   if (pathname === SIGN_IN_PATH || pathname.startsWith(`${SIGN_IN_PATH}/`)) return
+  if (redirected.page === page && (redirected.reason === 'expired' || reason !== 'expired')) return
+  redirected = { page, reason: reason === 'expired' ? 'expired' : null }
   const next = `${pathname}${search}`
   const params = []
   if (next.startsWith('/') && !next.startsWith('//') && next !== '/') params.push(`next=${encodeURIComponent(next)}`)

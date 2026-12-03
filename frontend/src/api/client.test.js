@@ -64,6 +64,27 @@ describe('api client', () => {
     expect(assign).toHaveBeenCalledWith('/sign-in?next=%2Finstances%2F7%3Ftab%3Dnodes&reason=expired')
   })
 
+  it('keeps the expired reason when parallel requests get 401', async () => {
+    // The server says session_expired to the first request only; the others get unauthenticated.
+    for (const [first, second] of [
+      ['/alerts', '/collector'],
+      ['/collector', '/alerts'],
+    ]) {
+      const local = vi.fn()
+      vi.stubGlobal('location', { pathname: '/alerts', search: '', assign: local })
+      vi.stubGlobal(
+        'fetch',
+        fakeFetch({
+          '/alerts': [401, { error: { code: 'session_expired', message: 'Sign in again.' } }],
+          '/collector': [401, { error: { code: 'unauthenticated', message: 'Sign in.' } }],
+        }),
+      )
+      await Promise.allSettled([api.get(first), api.get(second), api.get('/collector')])
+      expect(local.mock.calls.at(-1)).toEqual(['/sign-in?next=%2Falerts&reason=expired'])
+      expect(local.mock.calls.length).toBeLessThanOrEqual(2)
+    }
+  })
+
   it('unwraps data and error', async () => {
     vi.stubGlobal(
       'fetch',
