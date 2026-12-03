@@ -110,11 +110,14 @@ test('a session that is not active goes to sign-in', async ({ page }) => {
 
 test('the shell opens without scope or collector', async ({ page }) => {
   await staticApi(page, { scope: false, collector: false })
-  const errors = watchErrors(page)
+  // Only the 404 of the absent collector is expected; any other console error fails the test.
+  const errors = []
+  page.on('console', (m) => m.type() === 'error' && !m.location().url.includes('/api/v1/collector') && errors.push(m.text()))
+  page.on('pageerror', (e) => errors.push(String(e)))
   await page.goto('/overview')
   await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Account: Dana Martin, Console administrator' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Scope/ })).toHaveCount(0)
   await expect(page.locator('.rail-foot')).toBeVisible()
-  expect(errors.filter((e) => !e.includes('404'))).toEqual([])
+  expect(errors).toEqual([])
 })
