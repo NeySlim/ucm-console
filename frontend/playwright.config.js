@@ -5,7 +5,8 @@ import { defineConfig, devices } from '@playwright/test'
 //   answered by the test (e2e/support/static.js);
 // - real: the console started by e2e.sh over HTTPS (CONSOLE_E2E_URL, self-signed certificate) with its fake
 //   instances, for the specs of REAL_SPECS; absent when no console runs;
-// - fleet: the same console in front of the simulated fleet (e2e/fleet), for the specs of FLEET_SPECS; mode `fleet` only.
+// - fleet: a console of its own in front of the simulated fleet (e2e/fleet), for the specs of FLEET_SPECS; modes
+//   `fleet` and `all` (which starts it after the other projects).
 const PORT = Number(process.env.CONSOLE_E2E_PORT || 4173)
 const REAL_URL = process.env.CONSOLE_E2E_URL || ''
 const REAL_SPECS = /(^|[\\/])(auth|account|admin|audit|enroll|shots-auth|shots-admin|shots-audit|shots-enroll)\.spec\.js$/
