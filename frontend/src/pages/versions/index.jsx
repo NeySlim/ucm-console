@@ -4,18 +4,18 @@ import Card from '../../components/Card.jsx'
 import DataTable from '../../components/DataTable.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
-import Verdict, { VERDICT_LABEL } from '../../components/Verdict.jsx'
+import Verdict from '../../components/Verdict.jsx'
 import { toneOf, useScopedGet } from '../expiry/shared.js'
+import { familyText } from '../instances/data.js'
+import { phrase } from '../overview/posture.js'
 import '../../styles/views.css'
 
 const ENGINES = { sqlite: 'SQLite', postgresql: 'PostgreSQL', postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB' }
 
 function packageText(t, family) {
   if (!family) return '–'
-  if (family === 'container' || family === 'docker') return t('posture:versions.container')
-  const rpm = /^rpm-el(\d+)$/.exec(family)
-  if (rpm) return `RPM (EL ${rpm[1]})`
-  return /^(deb|rpm)$/.test(family) ? family.toUpperCase() : family
+  if (family === 'docker') return familyText(t, 'container')
+  return /^rpm$/.test(family) ? family.toUpperCase() : familyText(t, family)
 }
 
 function databaseText(database) {
@@ -24,13 +24,13 @@ function databaseText(database) {
   return database.server_version ? `${name} ${database.server_version}` : name
 }
 
-/** The phrase of a version verdict; codes this table has no words for say their verdict's name. */
+/** The phrase of a version verdict: the table's own words, else the posture phrase of its code. */
 function verdictText(t, row) {
   if (row.code === 'version_unsupported') return t('posture:versions.tooOld')
   if (row.code === 'version_current') return t('posture:versions.upToDate')
   if (row.code === 'version_behind' && row.params?.behind === 1) return t('posture:versions.available', { current: row.params.current })
   if (row.code === 'version_behind' && row.params?.behind === 2) return t('posture:versions.twoBehind')
-  return t(VERDICT_LABEL[toneOf(row.verdict)])
+  return phrase(t, { verdict: row.verdict, code: row.code, params: row.params })
 }
 
 /** Where the current release comes from; the instance is named only when the server names it (in scope). */

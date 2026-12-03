@@ -216,7 +216,6 @@
     "tooOld": "Too old",
     "upToDate": "Up to date",
     "available": "{{current}} available",
-    "twoBehind": "Two releases behind",
-    "container": "Container"
+    "twoBehind": "Two releases behind"
   }
 }

@@ -216,7 +216,6 @@
     "tooOld": "Trop ancienne",
     "upToDate": "À jour",
     "available": "{{current}} disponible",
-    "twoBehind": "Deux versions de retard",
-    "container": "Conteneur"
+    "twoBehind": "Deux versions de retard"
   }
 }
