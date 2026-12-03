@@ -68,7 +68,7 @@ function ReportCard({ nature, chosen, onChoose, onDownload, busy, failure }) {
           </button>
         ))}
       </div>
-      {failure ? <Refusal error={failure} /> : null}
+      {failure ? <Refusal error={failure} nature={nature} /> : null}
     </div>
   )
 }

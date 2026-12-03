@@ -45,6 +45,7 @@
   },
   "refused": {
     "scope": "Cette étiquette n’est pas dans votre périmètre : la console a refusé le rapport.",
-    "role": "Ce rapport est réservé aux administrateurs de la console : la console l’a refusé."
+    "role": "Ce rapport est réservé aux administrateurs de la console : la console l’a refusé.",
+    "other": "La console a refusé ce rapport."
   }
 }

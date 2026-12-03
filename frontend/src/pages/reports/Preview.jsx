@@ -36,8 +36,8 @@ export default function Preview({ nature, period, scopeText, state, onRetry }) {
   let body
   if (state.status === 'loading') body = <EmptyState>{t('common:loading')}</EmptyState>
   else if (state.status === 'error') {
-    body = refusalKey(state.error) ? (
-      <Refusal error={state.error} />
+    body = refusalKey(state.error, nature) ? (
+      <Refusal error={state.error} nature={nature} />
     ) : (
       <EmptyState role="alert" actions={<button type="button" className="btn" onClick={onRetry}>{t('posture:views.retry')}</button>}>
         {t('common:loadError')}

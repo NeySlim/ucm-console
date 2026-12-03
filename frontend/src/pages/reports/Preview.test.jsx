@@ -116,6 +116,13 @@ describe('Preview', () => {
     expect(root.querySelector('[data-line="scope"]')).toHaveTextContent('Scope 2 selected instances · November 2026 · 2 instances')
   })
 
+  it('a refused preview says so, without a retry', async () => {
+    open('fleet_posture', { preview: () => [400, { error: { code: 'invalid_period', message: 'period is YYYY-MM.' } }] })
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('The console refused this report.')
+    expect(within(alert).queryByRole('button')).toBeNull()
+  })
+
   it('empty scope state: loading, then an error with a retry', async () => {
     let fail = true
     open('fleet_posture', { preview: (n) => (fail ? [500, { error: { code: 'internal', message: 'x' } }] : [200, { data: previewOf(n) }]) })
