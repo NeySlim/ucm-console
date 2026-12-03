@@ -1,0 +1,50 @@
+"""The words of the reports: English and French, the same keys, English when the language is unknown."""
+import json
+import re
+
+import pytest
+
+from tests.support.inventory import sign_in_admin
+from tests.support.reports import NATURES, header, post, preview, seed
+from ucm_console.reports import texts
+
+
+@pytest.fixture
+def admin(auth, fleet):
+    seed(fleet)
+    return sign_in_admin(auth).browser
+
+
+def test_locale_files_have_the_same_keys():
+    en, fr = (json.loads((texts._DIR / f"{lang}.json").read_text(encoding="utf-8")) for lang in ("en", "fr"))
+    assert set(en) == set(fr)
+    assert all(isinstance(v, str) and v for v in (*en.values(), *fr.values()))
+    # the same placeholders in both languages
+    for key in en:
+        assert set(re.findall(r"\{(\w+)\}", en[key])) == set(re.findall(r"\{(\w+)\}", fr[key])), key
+    assert not any("\u2014" in v for v in (*en.values(), *fr.values()))
+    assert not any("CA" in fr[k].split() for k in fr)
+
+
+def test_french_report(auth, admin, monkeypatch):
+    monkeypatch.setattr(texts, "STRICT", True)
+    for nature in NATURES:
+        body = preview(admin, nature, "?lang=fr").get_json()["data"]
+        assert body["language"] == "fr", nature
+        assert header(body)["Périmètre"] == "Tout le parc" and "Période" in header(body)
+    fr = preview(admin, "fleet_posture", "?lang=fr").get_json()["data"]
+    assert fr["title"] == "Posture du parc"
+    # the browser's language is used when the interface names none
+    resp = admin.get("/api/v1/reports/backup_evidence/preview", headers={"Accept-Language": "fr-FR,fr;q=0.9,en;q=0.5"})
+    assert resp.get_json()["data"]["title"] == "Preuve de sauvegarde"
+    assert "Posture du parc" in post(admin, "fleet_posture", "csv", lang="fr").data.decode("utf-8")
+
+
+@pytest.mark.parametrize("asked", ["zz", "ja", "", "fr_FR", "../etc/passwd"])
+def test_unknown_language_falls_back_to_english(admin, monkeypatch, asked):
+    monkeypatch.setattr(texts, "STRICT", True)
+    body = preview(admin, "fleet_posture", f"?lang={asked}").get_json()["data"]
+    assert body["language"] == "en" and body["title"] == "Fleet posture"
+    resp = admin.get("/api/v1/reports/fleet_posture/preview", headers={"Accept-Language": "ja, de;q=0.8"})
+    assert resp.get_json()["data"]["language"] == "en"
+    assert post(admin, "fleet_posture", "csv", lang=5).status_code == 400

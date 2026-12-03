@@ -1,0 +1,108 @@
+"""A report as PDF: text and tables drawn with the embedded fonts.
+
+No HTML, no markdown, no link and no image is ever given to the library, no font is read outside the package's
+folder, and every string a data module holds is printed as text, bounded."""
+import logging
+from pathlib import Path
+
+from fpdf import FPDF
+
+from ..safe_text import clean
+
+FONT_DIR = Path(__file__).resolve().parent / "fonts"
+# the only font files a report loads: name -> (family, style)
+FONTS = {
+    "DejaVuSans.ttf": ("report", ""),
+    "DejaVuSans-Bold.ttf": ("report", "B"),
+    "UCMReportCJK-Regular.ttf": ("cjk", ""),
+}
+CELL_LIMIT = 80
+HEADER_LIMIT = 240
+log = logging.getLogger(__name__)
+
+
+class FontError(ValueError):
+    pass
+
+
+def font_file(name):
+    """The path of a font of the package; any other name, or a path, is refused."""
+    if name not in FONTS:
+        raise FontError("not a font of the package")
+    path = (FONT_DIR / name).resolve()
+    if path.parent != FONT_DIR or not path.is_file():
+        raise FontError("not a font of the package")
+    return path
+
+
+class _Document(FPDF):
+    def __init__(self, title):
+        super().__init__(orientation="L", format="A4")
+        self.report_title = title
+        for name, (family, style) in FONTS.items():
+            self.add_font(family, style, str(font_file(name)))
+        # the CJK font has one weight: bold text falls back on it too
+        self.add_font("cjk", "B", str(font_file("UCMReportCJK-Regular.ttf")))
+        self.set_fallback_fonts(["cjk"])
+        self.set_margins(12, 12, 12)
+        self.set_auto_page_break(True, margin=14)
+        self.alias_nb_pages()
+
+    def footer(self):
+        self.set_y(-10)
+        self.set_font("report", "", 8)
+        self.set_text_color(110)
+        self.cell(0, 5, f"{_text(self.report_title)}  -  {self.page_no()} / {{nb}}", align="R")
+        self.set_text_color(0)
+
+
+def _text(value, limit=CELL_LIMIT):
+    return "" if value is None else clean(value, limit)
+
+
+def _widths(columns, rows, total):
+    weights = []
+    for i in range(len(columns)):
+        longest = max([len(_text(columns[i]))] + [len(_text(r[i])) for r in rows[:200]])
+        weights.append(min(max(longest, 6), 40))
+    scale = total / sum(weights)
+    return [w * scale for w in weights]
+
+
+def _table(pdf, columns, rows, headings=True, limit=CELL_LIMIT):
+    width = pdf.w - pdf.l_margin - pdf.r_margin
+    pdf.set_font("report", "", 8)
+    with pdf.table(col_widths=_widths(columns, rows, width), text_align="LEFT", line_height=4.5,
+                   first_row_as_headings=headings, borders_layout="HORIZONTAL_LINES") as table:
+        if headings:
+            head = table.row()
+            for name in columns:
+                head.cell(_text(name))
+        for values in rows:
+            row = table.row()
+            for value in values:
+                row.cell(_text(value, limit))
+
+
+def render(report):
+    pdf = _Document(report.title)
+    pdf.set_title(_text(report.title, 200))
+    pdf.set_creator("UCM Console")
+    pdf.add_page()
+    pdf.set_font("report", "B", 16)
+    pdf.cell(0, 9, _text(report.title, 200), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("report", "", 9)
+    pdf.multi_cell(0, 4.5, _text(report.description, 400), new_x="LMARGIN", new_y="NEXT")
+    pdf.ln(3)
+    _table(pdf, ["", ""], [[label, value] for label, value in report.header], headings=False, limit=HEADER_LIMIT)
+    for section in report.sections:
+        pdf.ln(5)
+        pdf.set_font("report", "B", 11)
+        pdf.cell(0, 6, _text(section.title, 200), new_x="LMARGIN", new_y="NEXT")
+        rows = section.rows if section.pdf_rows is None else section.pdf_rows
+        if section.note:
+            pdf.set_font("report", "", 8)
+            pdf.multi_cell(0, 4, _text(section.note, 400), new_x="LMARGIN", new_y="NEXT")
+        if rows:
+            _table(pdf, section.columns, rows)
+    return bytes(pdf.output())

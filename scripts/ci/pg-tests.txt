@@ -66,3 +66,10 @@ tests/test_aggregates_cascade.py
 tests/test_aggregates_api.py
 tests/test_auth_session_scope.py
 tests/test_posture_one_connection.py
+tests/test_reports_scope.py
+tests/test_reports_header.py
+tests/test_reports_data.py
+tests/test_reports_audit.py
+tests/test_reports_csv.py
+tests/test_reports_pdf.py
+tests/test_reports_locale.py
