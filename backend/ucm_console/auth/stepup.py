@@ -18,6 +18,7 @@ def check(operator, declaration):
         row = store.by_id(conn, operator_id)
         if row is None or row["state"] != "active":
             return False
+        lockout.serialise(conn, row["username"], address)
         if lockout.locked_seconds(conn, row["username"], address):
             accepted = False
         else:

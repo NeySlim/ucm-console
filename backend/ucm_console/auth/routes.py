@@ -77,6 +77,7 @@ def login():
     name = lockout.name_key(username)
     outcome, wait, row, state, pending = None, 0, None, None, None
     with store.transaction() as conn:
+        lockout.serialise(conn, name, address)
         wait = lockout.rate_limited_seconds(conn, address)
         if wait:
             outcome = "rate_limited"
@@ -134,6 +135,7 @@ def second_factor():
     outcome, wait, row, left = None, 0, None, None
     with store.transaction() as conn:
         row = store.by_id(conn, sess["operator_id"])
+        lockout.serialise(conn, row["username"], address)
         wait = lockout.rate_limited_seconds(conn, address)
         if wait:
             outcome = "rate_limited"
