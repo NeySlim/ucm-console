@@ -27,6 +27,7 @@ from ucm_console.instance_client import schema
 DEFAULT_NAME = "a.instance.test"
 KEY_NETWORK_REFUSAL = "This API key is not allowed from this address"
 ALLOWLIST_REFUSAL = "Access to the administration interface is not allowed from this address"
+SCOPE_REFUSAL = "Insufficient permissions"   # require_auth of UCM (auth/unified.py), a scope missing
 
 
 def new_api_key():
@@ -346,6 +347,9 @@ class FakeInstance:
     def _route(self, method, path):
         b = self.behaviour
         if method == "GET" and path == "/api/v2/system/instance":
+            # UCM's state route requires read:instance, or a wildcard that holds it
+            if b.get("state_refused") or not {"read:instance", "read:*", "*"} & set(self.permissions):
+                return _problem(403, SCOPE_REFUSAL)
             data = state_answer(self.case, self.version)
             for name in b.get("drop", ()):
                 data.pop(name, None)

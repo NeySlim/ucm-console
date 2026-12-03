@@ -31,6 +31,16 @@ def test_too_wide_key_is_refused_naming_the_scope(bench, console, name):
     assert console.instances()["total"] == 0
 
 
+@pytest.mark.parametrize("name", ["stable", "next"])
+def test_key_without_read_instance_is_refused_naming_the_scope(bench, console, name):
+    # UCM answers 403 on the state route: the console reads the key and names the scope it lacks
+    resp = console.add(name, bench.url(name), bench.key(name, "missing"))
+    assert resp.status_code == 400, resp.get_json()
+    refusal = resp.get_json()["error"]
+    assert refusal["code"] == "keyMissingScope" and refusal["scopes"] == ["read:instance"]
+    assert console.instances()["total"] == 0
+
+
 @pytest.mark.parametrize("name", ["old", "stable", "next"])
 def test_expired_key_gives_the_401_diagnostic(bench, console, name):
     resp = console.add(name, bench.url(name), bench.key(name, "expired"))
