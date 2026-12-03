@@ -22,6 +22,7 @@ See [docs/INSTALL.md](docs/INSTALL.md) for PostgreSQL, your own certificate, a r
 - Each instance polled every minute for its state (up, degraded, maintenance, safe mode, unreachable, access refused, certificate or identity changed, unsupported), with a history of every change; a changed certificate or identity stops all requests until an administrator confirms it.
 - Posture of each instance in seven dimensions (availability, CA expiries, revocation, backup, version, compliance, console link), each verdict justified by a phrase and never "in order" on data not read; a queue of causes to handle, expiries within 30, 90 or 365 days, versions behind the current one of each update channel.
 - Alerts for each cause of the queue, opened once the cause lasts, acknowledged by an operator and closed when the instance says the cause is gone.
+- Overview of the fleet in the chosen scope: four tiles, the causes to handle with the action that deals with each, the expiry horizon of the next twelve months, versions in use, and a matrix of every instance by dimension.
 - Backup objectives per label (the strictest applies, 7 days by default, 24 hours preset for `env:production`), changed by an administrator with a fresh code.
 - Audit log of every change made through the console, chained so that an edited, missing or reordered entry is found, with CSV and JSON exports.
 

@@ -34,7 +34,7 @@ async function auditPage(browser) {
   const session = await freshContext(browser, { acceptDownloads: true })
   await collectorNotStarted(session.context)
   await signIn(session.page, admin, { backup: true })
-  await expect(session.page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(session.page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await session.page.goto('/audit')
   await expect(session.page.getByRole('heading', { level: 1, name: 'Audit log' })).toBeVisible()
   return session

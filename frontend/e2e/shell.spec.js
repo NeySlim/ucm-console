@@ -7,7 +7,7 @@ const RAIL = ['/overview', '/instances', '/expiry', '/backups', '/versions', '/a
 test('keyboard reaches every rail entry', async ({ page }) => {
   await staticApi(page)
   await page.goto('/overview')
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   const reached = []
@@ -28,7 +28,7 @@ test('phone width shows the menu and no horizontal scroll', async ({ browser }) 
   await staticApi(context)
   const page = await context.newPage()
   await page.goto('/overview')
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   const menu = page.getByRole('button', { name: 'Menu' })
   const nav = page.getByRole('navigation', { name: 'Main navigation' })
   await expect(menu).toBeVisible()
@@ -50,7 +50,7 @@ test('no console error on any route', async ({ page }) => {
   await staticApi(page)
   const errors = watchErrors(page)
   const pages = [
-    ['/', 'Overview'],
+    ['/', 'Fleet posture'],
     ['/instances', 'Instances'],
     ['/instances/add', 'Instances'],
     ['/expiry', 'Expiry'],
@@ -62,7 +62,7 @@ test('no console error on any route', async ({ page }) => {
     ['/admin', 'Administration'],
     ['/account', 'My account'],
     // an active session does not stay on sign-in: it goes on to the console
-    ['/sign-in', 'Overview'],
+    ['/sign-in', 'Fleet posture'],
     ['/trust', 'Page not found'],
   ]
   for (const [url, title] of pages) {
@@ -90,7 +90,7 @@ test('theme, mode, language and scope survive a reload', async ({ page }) => {
   await page.getByRole('button', { name: /Périmètre/ }).click()
   await page.getByRole('button', { name: /client:a/ }).click()
   await page.reload()
-  await expect(page.getByRole('heading', { level: 1, name: 'Vue d’ensemble' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Posture du parc' })).toBeVisible()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'aurore')
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'light')
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
@@ -117,7 +117,7 @@ test('the shell opens without scope or collector', async ({ page }) => {
   page.on('console', (m) => m.type() === 'error' && !m.location().url.includes('/api/v1/collector') && errors.push(m.text()))
   page.on('pageerror', (e) => errors.push(String(e)))
   await page.goto('/overview')
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Account: Dana Martin, Console administrator' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Scope/ })).toHaveCount(0)
   await expect(page.locator('.rail-foot')).toBeVisible()

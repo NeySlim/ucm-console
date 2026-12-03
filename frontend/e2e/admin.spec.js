@@ -9,7 +9,7 @@ async function adminPage(browser, admin) {
   const session = await freshContext(browser)
   await collectorNotStarted(session.context)
   await signIn(session.page, admin, { backup: true })
-  await expect(session.page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(session.page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await session.page.goto('/admin/operators')
   await expect(session.page.getByRole('heading', { level: 2, name: 'Operators' })).toBeVisible()
   return session
@@ -47,7 +47,7 @@ test('admin creates an operator scoped to a label, who then signs in and sees on
   const theirs = await freshContext(browser)
   await collectorNotStarted(theirs.context)
   await signIn(theirs.page, operator, { backup: true })
-  await expect(theirs.page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(theirs.page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await expect(theirs.page.locator('a[href="/admin"], a[href="/audit"]')).toHaveCount(0)
   const labels = await (await theirs.page.request.get('/api/v1/labels')).json()
   expect(labels.data.labels.map((l) => l.name)).toEqual([kept])
@@ -85,7 +85,7 @@ test('closing sessions signs the operator out', async ({ browser }, testInfo) =>
   const theirs = await freshContext(browser)
   await collectorNotStarted(theirs.context)
   await signIn(theirs.page, target, { backup: true })
-  await expect(theirs.page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(theirs.page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
 
   const { context, page } = await adminPage(browser, admin)
   const panel = await inspect(page, target.username)
@@ -109,7 +109,7 @@ test('an operator typing the admin URL gets not found', async ({ browser }, test
   const { context, page } = await freshContext(browser)
   await collectorNotStarted(context)
   await signIn(page, operator, { backup: true })
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await expect(page.locator('a[href="/admin"], a[href="/audit"]')).toHaveCount(0)
   for (const url of ['/admin', '/admin/operators', '/admin/settings', '/audit']) {
     await page.goto(url)

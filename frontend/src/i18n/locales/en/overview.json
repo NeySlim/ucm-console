@@ -1,0 +1,59 @@
+{
+  "title": "Fleet posture",
+  "lead": "What needs a decision across the instances you watch, before the detail of any one of them.",
+  "report": "Posture report",
+  "loading": "Loading the fleet…",
+  "loadError": "The fleet could not be read",
+  "loadErrorCause": "The console answered {{status}} to {{request}}.",
+  "retry": "Retry",
+  "emptyTitle": "No instance yet",
+  "emptyText": "Create an API key on a UCM instance with the Instance management preset, then add it here.",
+  "emptyViewerTitle": "No instance in your scope",
+  "emptyViewerText": "Ask a console administrator to widen your scope.",
+  "tiles": {
+    "answering": "Instances answering",
+    "allAnswer": "All answer",
+    "toLookAt": "{{count}} to look at",
+    "authorities": "Authorities",
+    "ca90_one": "{{count}} instance with a CA expiring within 90 days",
+    "ca90_other": "{{count}} instances with a CA expiring within 90 days",
+    "noneWithin90": "None expires within 90 days",
+    "backups": "Backups within objective",
+    "objectivePerLabel": "Objective set per label",
+    "release": "On the current release",
+    "currentRelease": "Current release: {{version}}",
+    "of": "/ {{count}}"
+  },
+  "queue": {
+    "title": "To handle",
+    "for": "for {{age}}",
+    "empty": "Nothing to handle in this scope",
+    "foot": "Sorted by urgency, then by age. One line per cause, not per instance."
+  },
+  "horizon": {
+    "title": "Expiry horizon, 12 months",
+    "all": "All expiries",
+    "today": "today",
+    "plusDays": "+{{count}} d",
+    "within30": "within 30 days",
+    "within90": "within 90 days",
+    "later": "later",
+    "hover": "Hover a mark for the object and its instance.",
+    "mark": "{{object}} · {{instance}} · {{when}}"
+  },
+  "versions": {
+    "title": "Versions",
+    "drift": "Versions and drift",
+    "byVersion": "Instances by version",
+    "count_one": "{{count}} instance",
+    "count_other": "{{count}} instances",
+    "current": "current"
+  },
+  "matrix": {
+    "title": "Posture by instance",
+    "instance": "Instance",
+    "hint": "Each cell opens the matching fleet view",
+    "cell": "{{dimension}}: {{phrase}}",
+    "other": "Other"
+  }
+}
