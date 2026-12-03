@@ -92,12 +92,13 @@ def test_parallel_wrong_fresh_codes_stop_at_the_threshold(auth, monkeypatch):
     b = auth.browser()
     auth.sign_in(b, "dana", secret)
     _limits(auth)
-    _slow(monkeypatch, totp, "consume_code")
+    _slow(monkeypatch, totp, "code_is_good")
     clients = [_same_session(auth, b) for _ in range(PARALLEL)]
     statuses = _together([
         (lambda c=c: c.post("/api/v1/account/backup-codes", headers={"X-Fresh-Code": WRONG_CODE}).status_code)
         for c in clients])
-    assert statuses == [403] * PARALLEL
+    # the threshold-th failure locks: the requests after it are refused as locked
+    assert sorted(statuses) == [403] * THRESHOLD + [429] * (PARALLEL - THRESHOLD)
     assert _failures(auth.app, "dana") == THRESHOLD
 
 

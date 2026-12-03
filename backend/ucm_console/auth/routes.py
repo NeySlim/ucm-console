@@ -308,21 +308,34 @@ def enroll_confirm():
 
 # --- the operator's own account --------------------------------------------------------------------------
 
-@bp.put("/account/password")
-@policy(action="account.password.change", role="fleet_viewer", fresh_code=True)
-def change_password():
+def _password_change_refusal(conn, row):
+    """The form checks of a password change, which leave its fresh code unspent; no password hash here."""
     body = _body()
-    sess = g.auth_session
     try:
         store.check_new_password(body.get("new_password"))
     except store.OperatorError as exc:
         return error(exc.code, exc.message, exc.status)
+    current = body.get("current_password")
+    # text that is not UTF-8 cannot be the current password: refused before the hash check
+    if not isinstance(current, str) or not _utf8(current):
+        audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"},
+                          conn=conn)
+        return error("refused", "The current password is not correct.", 400)
+    return None
+
+
+@bp.put("/account/password")
+@policy(action="account.password.change", role="fleet_viewer", fresh_code=True, validate=_password_change_refusal)
+def change_password():
+    body = _body()
+    sess = g.auth_session
     with store.transaction() as conn:
         row = store.by_id(conn, g.operator.id)
-        current = body.get("current_password")
-        # text that is not UTF-8 cannot be the current password: refused before the hash check
-        if not isinstance(current, str) or not _utf8(current) or not passwords.verify_password(row["password_hash"],
-                                                                                              current):
+        # the code is already spent: a wrong current password counts as a failed sign-in
+        if not passwords.verify_password(row["password_hash"], body["current_password"]):
+            address = g.get("client_address")
+            lockout.serialise(conn, row["username"], address)
+            lockout.record_failure(conn, row["username"], address)
             outcome = "refused"
             audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"},
                               conn=conn)

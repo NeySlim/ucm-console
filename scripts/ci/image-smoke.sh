@@ -134,9 +134,21 @@ if [ "$MODE" = postgres ]; then
   check "compose refuses to start without the database password" $?
 fi
 
+# a console that never answers ends the run: every later check would only repeat the failure
+health_or_stop() { # <override> <check name>
+  wait_health "$1"; local rc=$?
+  check "$2" $rc
+  if [ "$rc" != 0 ]; then
+    echo "image-smoke: last lines of the console logs:"
+    dc "$1" logs --no-color --tail 40 console 2>&1 | sed 's/^/  | /'
+    echo "image-smoke: FAILED"
+    exit 1
+  fi
+}
+
 # --- first start
 up "$OVERRIDE" >/dev/null 2>&1
-wait_health "$OVERRIDE"; check "health answers" $?
+health_or_stop "$OVERRIDE" "health answers"
 CID=$(console_id "$OVERRIDE")
 
 [ "$(exec_in id -u | tr -d '\r')" = 10001 ]; check "runs as a fixed non-root user" $?
@@ -170,9 +182,11 @@ printf '%s' "$RESP" | grep -q '^200 '; check "sign-in answers through the API" $
 # --- logs hold no secret
 LOGS=$(dc "$OVERRIDE" logs console 2>&1)
 KEY_VALUE=$(exec_in cat /data/master.key | tr -d '\r\n')
+# an empty secret proves nothing: the check fails rather than search for it
 LEAK=0
 for s in "$KEY_VALUE" "$TEMP_PW" "$CONSOLE_DB_PASSWORD"; do
-  [ -n "$s" ] && printf '%s' "$LOGS" | grep -qF -- "$s" && LEAK=1
+  if [ -z "$s" ]; then LEAK=1; echo "image-smoke: a searched secret is empty"; continue; fi
+  printf '%s' "$LOGS" | grep -qF -- "$s" && LEAK=1
 done
 [ "$LEAK" = 0 ]; check "no secret in startup logs" $?
 
@@ -185,7 +199,10 @@ python3 -I - "$WORK/export" "$WORK/history.txt" "$KEY_VALUE" "$TEMP_PW" "$CONSOL
 import json, os, re, sys, tarfile
 
 root, history, *secrets = sys.argv[1:]
-secrets = [s.encode() for s in secrets if s]
+if not all(secrets):
+    print("layers: a searched secret is empty")
+    sys.exit(1)
+secrets = [s.encode() for s in secrets]
 names = re.compile(r"(^|/)(\.git(/|$)|\.env(\..*)?$|master\.key(\..*)?$|https_(cert|key)\.pem$|[^/]+\.db$|node_modules(/|$))")
 named_secret = re.compile(rb"(PASSWORD|SECRET|TOKEN|ENCRYPTION_KEY)=\S")
 bad = []
@@ -238,6 +255,17 @@ check "no secret in layers" $?
 [ -z "$(docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$IMAGE" | grep -Ei 'PASSWORD|SECRET|TOKEN|ENCRYPTION_KEY')" ]
 check "no secret in the default variables" $?
 
+# the record of applied migrations (version, name, date) read from the console's own database (PYTHONPATH, so no -I)
+read -r -d '' PY_MIGRATIONS <<'PY'
+from sqlalchemy import text
+from ucm_console import config, db
+engine = db.make_engine(config.load_config().database_url)
+with engine.connect() as conn:
+    for row in conn.execute(text("SELECT version, name, applied_at FROM _migrations ORDER BY version")):
+        print(*row)
+PY
+MIGRATIONS1=$(exec_in python -c "$PY_MIGRATIONS" | tr -d '\r')
+
 # --- stop on SIGTERM, then a second start on the same volumes
 T0=$(date +%s%N)
 docker stop -t 10 "$CID" >/dev/null 2>&1
@@ -246,13 +274,14 @@ echo "image-smoke: stop took ${ELAPSED} ms"
 [ "$ELAPSED" -lt 10000 ] && [ "$(docker inspect -f '{{.State.ExitCode}}' "$CID")" != 137 ]; check "docker stop ends within 10 seconds" $?
 
 up "$OVERRIDE" >/dev/null 2>&1
-wait_health "$OVERRIDE"; check "second start answers" $?
+health_or_stop "$OVERRIDE" "second start answers"
 FP2=$(ctl "$PY_FINGERPRINT" console:9443)
 [ -n "$FP2" ] && [ "$FP1" = "$FP2" ] && [ "$KEY_SUM" = "$(exec_in sha256sum /data/master.key | cut -d' ' -f1)" ]
 SECOND=$?
 check "second start keeps the key and the certificate" $SECOND
 [ "$SELF_OK" = 0 ] && [ "$SECOND" = 0 ]; check "self-signed certificate created at first start" $?
-dc "$OVERRIDE" run --rm -T console migrate 2>/dev/null | grep -q '^applied: nothing'
+# the second start itself left the record as the first one wrote it: nothing applied again, nothing rewritten
+[ -n "$MIGRATIONS1" ] && [ "$(exec_in python -c "$PY_MIGRATIONS" | tr -d '\r')" = "$MIGRATIONS1" ]
 check "second start replays no migration" $?
 
 # --- a certificate provided by a volume is the one served, and nothing is created beside it

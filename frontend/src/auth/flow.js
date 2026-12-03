@@ -5,6 +5,8 @@ import { ApiError } from '../api/client.js'
 /** The page asked for in `next`, if it is a path of this console; else the overview. */
 export function safeNext(next) {
   const value = typeof next === 'string' ? next : ''
+  // a browser drops tab, CR and LF from a URL: '/\t/host' would become '//host'
+  if (/\s/.test(value) || [...value].some((c) => c.charCodeAt(0) < 0x20 || c.charCodeAt(0) === 0x7f)) return '/overview'
   if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return '/overview'
   if (value === '/' || value === '/sign-in' || value.startsWith('/sign-in/') || value.startsWith('/sign-in?')) return '/overview'
   return value
