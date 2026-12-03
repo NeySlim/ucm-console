@@ -1,0 +1,82 @@
+"""Routes of the posture: the overview's shape, a scope parameter that only narrows, and the leak probe."""
+import pytest
+
+from tests.support.inventory import sign_in_admin
+from tests.support.posture import NOW, data, fleet_states, scoped_viewer
+from tests.support.scope_probe import assert_no_leak
+from ucm_console.collector.scheduler import PERIOD
+from ucm_console.policy import declaration_of
+
+READ_ROUTES = ("/api/v1/posture/overview", "/api/v1/posture/instances/1", "/api/v1/posture/instances/2",
+               "/api/v1/posture/expiry?horizon=365", "/api/v1/posture/backups", "/api/v1/posture/versions",
+               "/api/v1/objectives")
+
+
+@pytest.fixture
+def states(auth, fleet):
+    auth.clock.t = NOW
+    auth.set(PERIOD, 3600)
+    # something to show for each instance: causes, expiries, versions
+    fleet_states(fleet, {
+        1: {"answer": data(**{"backup.last_outcome": "failed"}), "key_days": 10},
+        2: {"answer": data(version="3.4", **{"cas.expiring_90_days": 2, "cas.expiring_365_days": 3}),
+            "certificate_days": 20},
+        3: {"answer": data(version="3.3", **{"update.latest_version": "3.6"}), "key_days": 5},
+        4: {"state": "down", "answered": False},
+        5: {"answer": data(version="3.6", mode={"ha": True, "node_id": "a", "nodes": None})},
+    })
+    return fleet
+
+
+def test_overview_shape(auth, states):
+    admin = sign_in_admin(auth)
+    body = admin.browser.get("/api/v1/posture/overview").get_json()["data"]
+    assert set(body) == {"dimensions", "tiles", "queue", "matrix", "horizon", "versions"}
+    assert body["dimensions"] == ["availability", "expiry", "backup", "version", "compliance", "link"]
+    assert body["tiles"]["instances"] == 5
+    assert body["tiles"]["by_worst"] == {"ok": 0, "watch": 0, "action": 4, "unread": 1}
+    assert body["tiles"]["by_dimension"]["availability"] == {"ok": 3, "watch": 0, "action": 1, "unread": 1}
+    row = {r["instance_id"]: r for r in body["matrix"]}
+    assert set(row[1]["dimensions"]) == set(body["dimensions"])
+    assert row[1]["dimensions"]["backup"] == {"verdict": "action", "code": "backup_failed",
+                                              "params": {"last_outcome_at": data()["backup"]["last_outcome_at"]}}
+    assert row[4]["worst"] == "action" and row[4]["dimensions"]["backup"]["verdict"] == "unread"
+    assert row[5]["worst"] == "unread"
+    assert [(q["instance_id"], q["nature"]) for q in body["queue"] if q["verdict"] == "action"][:1]
+    assert {q["verdict"] for q in body["queue"]} == {"action", "watch"}
+    assert body["horizon"] == [{"days": 30, "entries": 3}, {"days": 90, "entries": 3},
+                               {"days": 365, "entries": 10}]
+    assert body["versions"]["current"] == {"stable": {"version": "3.6", "source": "announced", "instance_id": 3,
+                                                      "name": "charlie-lab"}}
+    # the down instance answered nothing yet: no version
+    assert body["versions"]["distribution"] == [
+        {"version": v, "instances": 1} for v in ("3.3", "3.4", "3.5", "3.6", None)]
+
+
+def test_scope_parameter_cannot_widen(auth, states):
+    viewer = scoped_viewer(auth, "vic", ["env:production"])
+    ids = lambda path: sorted(r["instance_id"] for r in viewer.get(path).get_json()["data"]["matrix"])  # noqa
+    assert ids("/api/v1/posture/overview") == [1, 2]
+    assert ids("/api/v1/posture/overview?scope=client:acme") == [2]
+    # a label of the fleet outside the scope, or one nobody carries: nothing
+    for label in ("env:lab", "env:staging", "nobody:here"):
+        body = viewer.get(f"/api/v1/posture/overview?scope={label}").get_json()["data"]
+        assert body["matrix"] == [] and body["tiles"]["instances"] == 0 and body["queue"] == [], label
+    assert viewer.get("/api/v1/posture/backups?scope=env:lab").get_json()["data"]["backups"] == []
+    assert viewer.get("/api/v1/posture/instances/3").status_code == 404
+    assert viewer.get("/api/v1/posture/instances/999").status_code == 404
+
+
+@pytest.mark.parametrize("label", ["env:production", "client:acme"])
+@pytest.mark.parametrize("role", ["fleet_viewer", "fleet_operator"])
+def test_no_leak_on_each_route(states, label, role):
+    client = states.test_client()
+    reached = {r.rule for r in states.url_map.iter_rules() if r.endpoint.startswith("posture.")
+               and declaration_of(states.view_functions[r.endpoint]).role in ("fleet_viewer", "fleet_operator")}
+    assert reached == {"/api/v1/posture/overview", "/api/v1/posture/instances/<int:instance_id>",
+                       "/api/v1/posture/expiry", "/api/v1/posture/backups", "/api/v1/posture/versions",
+                       "/api/v1/objectives"}
+    for path in READ_ROUTES:
+        if path.endswith("/1") and label == "client:acme":
+            continue
+        assert_no_leak(client, path, label=label, role=role)
