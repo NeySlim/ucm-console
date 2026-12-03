@@ -48,8 +48,8 @@ test('the scoped operator lists the two client A instances only', async ({ brows
   const { context, page } = await signedInContext(browser, baseURL, 'fleet_operator')
   try {
     await page.goto('/instances')
-    await expect(page.locator('li[data-instance]')).toHaveCount(2)
-    const names = await page.locator('li[data-instance]').evaluateAll((items) => items.map((i) => i.dataset.instance).sort())
+    await expect(page.locator('[data-instance]')).toHaveCount(2)
+    const names = await page.locator('[data-instance]').evaluateAll((items) => items.map((i) => i.dataset.instance).sort())
     expect(names).toEqual(['Client A', 'Client A, recovery site'])
   } finally {
     await context.close()
