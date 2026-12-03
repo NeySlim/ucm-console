@@ -139,3 +139,34 @@ def test_parallel_wrong_current_passwords_stop_at_the_threshold(auth, monkeypatc
          .status_code) for c, code in zip(clients, codes)])
     assert sorted(statuses) == [400] * THRESHOLD + [429] * (len(codes) - THRESHOLD)
     assert _failures(auth.app, "dana") == THRESHOLD
+
+
+def test_a_password_changed_during_the_hash_is_not_overwritten(auth, monkeypatch):
+    # dana changes her password from another session while this change is checking the old one
+    _, secret = auth.operator("dana")
+    here, there = auth.browser(), auth.browser("10.0.0.6")
+    auth.sign_in(here, "dana", secret)
+    auth.sign_in(there, "dana", secret)
+    real = passwords.verify_password
+    done = []
+
+    def during(hashed, password):
+        if not done:
+            done.append(None)
+            done[0] = there.put("/api/v1/account/password",
+                                json={"current_password": PASSWORD, "new_password": "the one set elsewhere"},
+                                headers={"X-Fresh-Code": auth.fresh(secret)}).status_code
+        return real(hashed, password)
+
+    code = auth.fresh(secret)
+    monkeypatch.setattr(passwords, "verify_password", during)
+    resp = here.put("/api/v1/account/password",
+                    json={"current_password": PASSWORD, "new_password": "the one set here"},
+                    headers={"X-Fresh-Code": code})
+    assert done == [200]
+    assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "refused"
+    assert _failures(auth.app, "dana") == 0
+    monkeypatch.setattr(passwords, "verify_password", real)
+    assert auth.browser().post("/api/v1/auth/login", json={"username": "dana", "password": "the one set here"}
+                               ).status_code == 401
+    auth.sign_in(auth.browser(), "dana", secret, password="the one set elsewhere")

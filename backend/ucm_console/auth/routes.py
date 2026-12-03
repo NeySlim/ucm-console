@@ -350,19 +350,29 @@ def change_password():
             pending = lockout.record_failure(conn, row["username"], address)
     if wait:
         return _wait("locked", wait)
+    # both hashes run outside the write transaction, as at sign-in
+    verified = row["password_hash"]
+    good = passwords.verify_password(verified, current)
+    new_hash = passwords.hash_password(new) if good else None
     with store.transaction() as conn:
         row = store.by_id(conn, g.operator.id)
-        # the code is already spent: a wrong current password counts as a failed sign-in
-        if not passwords.verify_password(row["password_hash"], current):
-            lockout.serialise(conn, row["username"], address)
+        lockout.serialise(conn, row["username"], address)
+        if not good:
+            # the code is already spent: a wrong current password counts as a failed sign-in
             if not lockout.has_failure(conn, pending):
                 lockout.record_failure(conn, row["username"], address)
             outcome = "refused"
             audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"},
                               conn=conn)
+        elif row["password_hash"] != verified:
+            # changed by another request during the hash: the password checked is no longer the current one
+            lockout.withdraw_failure(conn, pending)
+            outcome = "refused"
+            audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"},
+                              conn=conn)
         else:
             lockout.withdraw_failure(conn, pending)
-            store.update(conn, row["id"], password_hash=passwords.hash_password(new))
+            store.update(conn, row["id"], password_hash=new_hash)
             closed = sessions.close_operator_sessions(conn, row["id"], keep_hash=sess["id_hash"])
             sessions.rotate(conn, sess["id_hash"])
             outcome = "ok"

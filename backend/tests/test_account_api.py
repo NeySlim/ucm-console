@@ -1,3 +1,5 @@
+import contextlib
+
 from tests.support.auth import PASSWORD
 
 
@@ -74,3 +76,37 @@ def test_close_own_sessions(auth):
     assert resp.get_json()["data"]["closed"] == 1
     assert laptop.get("/api/v1/account/sessions").status_code == 401
     assert here.get("/api/v1/account/sessions").status_code == 200
+
+
+def test_password_change_hashes_outside_any_transaction(auth, monkeypatch):
+    # a PBKDF2 run inside store.transaction() would hold the SQLite write lock for its whole length
+    from ucm_console.auth import passwords, store
+
+    _, secret = auth.operator("dana", role="fleet_viewer")
+    b = auth.browser()
+    auth.sign_in(b, "dana", secret)
+    real_transaction, open_at_hash, depth = store.transaction, [], [0]
+
+    @contextlib.contextmanager
+    def counted(*args, **kwargs):
+        with real_transaction(*args, **kwargs) as conn:
+            depth[0] += 1
+            try:
+                yield conn
+            finally:
+                depth[0] -= 1
+
+    def watched(name):
+        real = getattr(passwords, name)
+        return lambda *args, **kwargs: (open_at_hash.append((name, depth[0])), real(*args, **kwargs))[1]
+
+    monkeypatch.setattr(store, "transaction", counted)
+    for name in ("verify_password", "hash_password"):
+        monkeypatch.setattr(passwords, name, watched(name))
+    body = {"current_password": "not the password", "new_password": "a brand new passphrase"}
+    assert b.put("/api/v1/account/password", json=body, headers={"X-Fresh-Code": auth.fresh(secret)}
+                 ).status_code == 400
+    body["current_password"] = PASSWORD
+    assert b.put("/api/v1/account/password", json=body, headers={"X-Fresh-Code": auth.fresh(secret)}
+                 ).status_code == 200
+    assert open_at_hash == [("verify_password", 0), ("verify_password", 0), ("hash_password", 0)]
