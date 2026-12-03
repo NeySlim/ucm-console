@@ -9,6 +9,8 @@ from ..collector.scheduler import PERIOD
 from . import queue, reading
 
 _KEY = "posture.current_versions"
+# in outcome.shared: the dimensions this poll read wholly, for the alerts that step after
+READ = "posture.read"
 _lock = threading.Lock()
 
 
@@ -32,3 +34,4 @@ def record_causes(instance, state, outcome):
         found = reading.read(conn, [instance["id"]], now, current_versions(conn, now))
         if found:
             queue.sync(conn, found[0].id, found[0].posture, now)
+            outcome.shared[READ] = frozenset(queue.read_dimensions(found[0].posture))

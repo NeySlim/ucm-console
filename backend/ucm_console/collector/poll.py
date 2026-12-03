@@ -40,6 +40,8 @@ class Outcome:
     polled_at: int | None = None
     # guard(conn), first in each callback's write: LeaseLost once the lease of this poll is gone
     guard: Callable | None = field(default=None, compare=False, repr=False)
+    # what a callback leaves for the next ones of the same poll
+    shared: dict = field(default_factory=dict, compare=False, repr=False)
 
     @property
     def changed(self):

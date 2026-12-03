@@ -14,7 +14,7 @@ The alerts follow the queue exactly. In particular a version one build behind is
 ## Life of an alert
 
 - **Opened** when the cause has been seen by three polls in a row. Two reads open nothing, and a cause that appears and disappears faster does not open or close anything.
-- **Closed** when the cause has been absent from three polls in a row, for both severities. No operator gesture closes an alert. A dimension that could not be read (data not fresh or not understood) counts neither way: what it said last is not known to be over.
+- **Closed** when the cause has been absent from three polls in a row, for both severities. No operator gesture closes an alert. A poll that could not read a dimension wholly (data not fresh or not understood) counts neither way for its causes, even once the queue closed them.
 - **One live alert per cause.** A cause that comes back after the alert closed opens a new alert, again after three reads.
 - **Severity follows the cause.** A cause that moves from `watch` to `action` (or back) keeps its alert: the severity changes, `severity_changed_at` records when, and an acknowledgement stays.
 - **Acknowledged** by a `fleet_operator` or a `console_admin` within their scope. The alert stays in the list, no longer counts as `open`, and is closed only by the cause going. The acknowledgement is in the audit log (`alert_acknowledged`: operator, alert, instance).

@@ -11,6 +11,11 @@ def _iso(epoch):
     return datetime.datetime.fromtimestamp(epoch, datetime.UTC).isoformat(timespec="seconds") if epoch else None
 
 
+def read_dimensions(posture):
+    """The dimensions wholly read by an evaluation: none of their findings is unread."""
+    return {d for d, v in posture["dimensions"].items() if all(f["verdict"] != UNREAD for f in v["findings"])}
+
+
 def sync(conn, instance_id, posture, now):
     """Record the causes of one evaluation: open the new ones, refresh those that last, close those gone.
 
@@ -24,7 +29,7 @@ def sync(conn, instance_id, posture, now):
             "DO UPDATE SET verdict = excluded.verdict, params = excluded.params, last_seen_at = excluded.last_seen_at"),
             {"i": instance_id, "d": dimension, "n": nature, "v": cause["verdict"],
              "p": json.dumps(cause["params"], separators=(",", ":")), "now": now})
-    read = [d for d, v in posture["dimensions"].items() if all(f["verdict"] != UNREAD for f in v["findings"])]
+    read = sorted(read_dimensions(posture))
     if not read:
         return
     still = conn.execute(text(
