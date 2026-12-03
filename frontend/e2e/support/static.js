@@ -145,6 +145,9 @@ export async function staticApi(target, options = {}) {
     if (path === '/posture/backups') return json(200, { data: postureBackups(url.searchParams.get('scope')) })
     if (path === '/posture/versions') return json(200, { data: postureVersions(url.searchParams.get('scope')) })
     if (path === '/objectives') return json(200, { data: { default_hours: OBJECTIVE.backup_max_age_hours, objectives: [] } })
+    // no alert in the static mode: the rail shows no count, the alerts page its empty state
+    if (path === '/alerts') return json(200, { data: { alerts: [] } })
+    if (path === '/alerts/count') return json(200, { data: { total: 0, by_severity: { action: 0, watch: 0 } } })
     const stateOf = /^\/instances\/(\d+)\/state$/.exec(path)
     if (stateOf && instanceState(Number(stateOf[1]))) return json(200, { data: instanceState(Number(stateOf[1])) })
     if (path === '/settings') return json(200, { data: {} })
