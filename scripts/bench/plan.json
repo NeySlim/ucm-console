@@ -8,6 +8,7 @@
     {"name": "legacy", "image": "3.0", "database": "sqlite", "nodes": 1}
   ],
   "console": false,
+  "journey": "e2e/journey/journey.spec.js",
   "tests": [
     "tests/bench/test_bench_contract.py",
     "tests/bench/test_bench_key.py",

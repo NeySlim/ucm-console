@@ -5,8 +5,9 @@ BENCH_<NAME>_ADMIN_PASSWORD; writes BENCH_SEED (mode 0600): for each instance, e
 Prints no secret. Standard library only.
 
 On every instance: sign-in of the initial administrator, change of its password, sign-in again. Then, on an
-instance of 3.1 or later: a CA, the scheduled backup turned on, and the keys of the tests.
+instance of 3.1 or later: a CA, the scheduled backup turned on (with its password), and the keys of the tests.
 """
+import hashlib
 import http.cookiejar
 import json
 import os
@@ -30,6 +31,7 @@ KEYS = {
     "spare1": (["read:instance"], 30, None),
     "spare2": (["read:instance"], 30, None),
     "observer": (["*"], 30, None),             # the bench's own reads and writes, never given to the console
+    "journey": (["read:instance"], 30, None),   # the browser journey's own key (e2e/journey)
 }
 UNSUPPORTED_KEYS = {"read": (["read:*"], 30, None)}
 
@@ -93,6 +95,13 @@ class Session:
         return (payload or {}).get("data") or {}
 
 
+def fingerprint(url):
+    """SHA-256 of the certificate the instance presents, as the add wizard shows it (lower case hex)."""
+    host, _, port = url.split("//", 1)[1].partition(":")
+    pem = ssl.get_server_certificate((host, int(port or 443)))
+    return hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()
+
+
 def wait_ready(url, deadline):
     session = Session(url)
     while time.time() < deadline:
@@ -117,6 +126,8 @@ def seed_instance(name, inst, username, password):
     if not unsupported:
         session.must("POST", "/api/v2/cas", {"commonName": f"Bench {name} Root CA", "keyAlgo": "ECDSA",
                                              "keySize": "prime256v1", "validityYears": 2, "type": "root"})
+        # a scheduled backup without its password fails at its first run, and UCM then reports that failure
+        session.must("PATCH", "/api/v2/settings/general", {"backup_password": new_password()})
         session.must("PATCH", "/api/v2/settings/backup/schedule", {"enabled": True, "frequency": "daily"})
     keys = {}
     for role, (permissions, days, networks) in (UNSUPPORTED_KEYS if unsupported else KEYS).items():
@@ -133,7 +144,7 @@ def seed_instance(name, inst, username, password):
         if not isinstance(made, dict) or not str(made.get("key", "")).startswith("ucm_ak_"):
             raise SeedError(f"key {role}: the answer holds no key")
         keys[role] = {"key": made["key"], "id": made.get("id")}
-    return {"keys": keys, "admin_password": changed}
+    return {"keys": keys, "admin_password": changed, "fingerprint": fingerprint(url)}
 
 
 def main():

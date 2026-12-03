@@ -9,6 +9,7 @@ import { defineConfig, devices } from '@playwright/test'
 //   `fleet` and `all` (which starts it after the other projects);
 // - fleet-at-rest: the captures taken on the fleet as enroll.py left it (REST_SPECS), before any fleet spec acknowledges
 //   an alert or changes an instance;
+// - the journey (e2e/journey) has a configuration of its own, playwright.journey.config.js, and no project here;
 // - fleet-grid: the common grid compared run against run (GRID_SPECS), after every fleet spec: those change the
 //   fleet for a while (a stopped instance, a backup off), and the grid is taken on the fleet at rest.
 const PORT = Number(process.env.CONSOLE_E2E_PORT || 4173)
@@ -17,6 +18,7 @@ const REAL_SPECS = /(^|[\\/])(auth|account|admin|audit|enroll|shots-auth|shots-a
 const GRID_SPECS = /(^|[\\/])shots-grid\.spec\.js$/
 const REST_SPECS = /(^|[\\/])(shots-alerts|shots-reports)\.spec\.js$/
 const FLEET_SPECS = /(^|[\\/])(fleet|overview|shots-overview|instances|shots-instances|posture-views|objectives|shots-posture|alerts|reports)\.spec\.js$/
+const JOURNEY = /(^|[\\/])journey[\\/]/
 const FLEET = process.env.CONSOLE_E2E_FLEET ? REAL_URL : ''
 const executablePath = process.env.CONSOLE_E2E_CHROMIUM || undefined
 // one raster thread, no GPU: the same pixels at every run (the grid's files are compared by hash)
@@ -37,7 +39,7 @@ export default defineConfig({
     launchOptions: executablePath ? { executablePath } : {},
   },
   projects: [
-    { name: 'static', testIgnore: [REAL_SPECS, FLEET_SPECS, GRID_SPECS, REST_SPECS], use: browser },
+    { name: 'static', testIgnore: [REAL_SPECS, FLEET_SPECS, GRID_SPECS, REST_SPECS, JOURNEY], use: browser },
     // a password costs a real hash there (600 000 iterations): answers take seconds while tests run side by side
     ...(REAL_URL ? [{ name: 'real', testMatch: REAL_SPECS, testIgnore: [FLEET_SPECS, GRID_SPECS, REST_SPECS], timeout: 60000, expect: { timeout: 20000 }, use: { ...browser, baseURL: REAL_URL, ignoreHTTPSErrors: true } }] : []),
     ...(FLEET ? [

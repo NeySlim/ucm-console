@@ -22,6 +22,7 @@ SUPPORTED_FROM = (3, 1)
 NAME_RE = re.compile(r"^[a-z][a-z0-9]{0,15}$")
 TAG_RE = re.compile(r"^[0-9]+\.[0-9]+(\.[0-9]+)?$")
 TEST_RE = re.compile(r"^tests/[A-Za-z0-9_./-]+\.py(::[A-Za-z0-9_\[\].-]+)*$")
+JOURNEY_RE = re.compile(r"^e2e/[A-Za-z0-9_./-]+\.spec\.js$")
 HEALTH = ["CMD", "curl", "-fsk", "-o", "/dev/null", "https://127.0.0.1:8443/api/health"]
 UCM_PORT = 8443
 
@@ -45,8 +46,8 @@ def generation(image):
 def load(path):
     with open(path, encoding="utf-8") as f:
         plan = json.load(f)
-    if not isinstance(plan, dict) or set(plan) - {"instances", "console", "tests"}:
-        raise PlanError("the plan holds instances, console and tests only")
+    if not isinstance(plan, dict) or set(plan) - {"instances", "console", "tests", "journey"}:
+        raise PlanError("the plan holds instances, console, tests and journey only")
     instances = plan.get("instances")
     if not isinstance(instances, list) or not instances:
         raise PlanError("the plan names at least one instance")
@@ -70,6 +71,9 @@ def load(path):
     tests = plan.get("tests", [])
     if not isinstance(tests, list) or not all(isinstance(t, str) and TEST_RE.match(t) for t in tests):
         raise PlanError("tests are paths tests/...py[::name]")
+    journey = plan.get("journey", "")
+    if not isinstance(journey, str) or (journey and not JOURNEY_RE.match(journey)):
+        raise PlanError("journey is a Playwright spec of the frontend: e2e/...spec.js")
     return plan
 
 
@@ -211,6 +215,8 @@ def build(plan, out, prefix, label, dev_image=None):
         f.writelines(f"{i['name']}\n" for i in plan["instances"] if i["nodes"] > 1)
     with open(os.path.join(out, "tests.txt"), "w", encoding="ascii") as f:
         f.writelines(f"{t}\n" for t in plan.get("tests", []))
+    with open(os.path.join(out, "journey.txt"), "w", encoding="ascii") as f:
+        f.write(plan.get("journey", "") + "\n")
     return doc
 
 
