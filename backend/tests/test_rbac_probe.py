@@ -27,6 +27,8 @@ FAULTY = {
     "count_over_scope": lambda: ok({"count": 3}),
     "by_bucket": lambda: ok({"by_state": {"ok": 1, "down": 3}}),
     "bare_ids": lambda: ok({"ids": [1, 3]}),
+    "bare_list_under_data": lambda: ok([1, 3, 4]),
+    "bare_list_top_level": lambda: jsonify([1, 3, 4]),
     "instance_path": lambda: ok({"links": ["/ui/instances/4"]}),
     "header_total": lambda: (jsonify({"data": []}), 200, {"X-Total-Count": "6"}),
     "header_link": lambda: (jsonify({"data": []}), 200, {"Link": "</api/v1/instances/3>; rel=next"}),
@@ -81,6 +83,7 @@ def probed(app):
         _add(app, name, view)
     _add(app, "scoped", _scoped)
     _add(app, "in_view", _in_view)
+    _add(app, "bare_scoped", lambda: ok(visible_instances(g.operator)))
     return app
 
 
@@ -96,6 +99,7 @@ def test_probe_passes_a_scoped_route(probed):
     for label in ("env:production", "env:lab", "client:acme", None):
         assert_no_leak(client, "/api/v1/test-probe/scoped", label=label)
         assert_no_leak(client, "/api/v1/test-probe/in_view", label=label)
+        assert_no_leak(client, "/api/v1/test-probe/bare_scoped", label=label)
     # the probe leaves the app as it found it: no operator for a client without one
     assert client.get("/api/v1/test-probe/scoped").status_code == 401
 

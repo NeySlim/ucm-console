@@ -117,7 +117,12 @@ def _faults(resp, fleet, visible, not_counts=frozenset(), not_ids=frozenset()):
             if value in hidden_ids and key not in not_ids:
                 faults.append(f"identifier {value} as a key under {key or 'the top'!r}")
             continue
-        if isinstance(value, bool) or not path:
+        if isinstance(value, bool):
+            continue
+        # a bare list of integers as the whole answer (`ok([1, 3])`) is a list of instance ids
+        if kind == "item" and path in ((), ("data",)) and isinstance(value, int) and str(value) in hidden_ids:
+            faults.append(f"identifier {value} in a bare list under {key or 'the top'!r}")
+        if not path:
             continue
         # an id field or an element of a list of instances
         if (ID_KEYS.match(key) or (kind == "item" and "instance" in key)) and str(value) in hidden_ids:
