@@ -90,6 +90,13 @@ def exists(conn, name):
     return conn.execute(text("SELECT 1 FROM labels WHERE name = :n"), {"n": name}).first() is not None
 
 
+def hold_against_rename(conn):
+    """First statement of a transaction that writes instances, their labels or scopes: it then runs wholly
+    before or after a label rename (SHARE ROW EXCLUSIVE below), never holding a row the rename waits on."""
+    if conn.dialect.name == "postgresql":
+        conn.execute(text("LOCK TABLE operator_scopes IN ROW EXCLUSIVE MODE"))
+
+
 def widened_by_rename(conn, old, new):
     """Operators whose label scope names `new` but not `old`: after the rename it matches `old`'s instances."""
     # no scope write may commit before the rename does, or it widens a scope the entry does not name;

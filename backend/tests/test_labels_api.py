@@ -1,10 +1,13 @@
 """Labels: key:value or one word; one a scope or an objective uses is never deleted; a rename follows everywhere."""
 import threading
+import time
 
 import pytest
 from sqlalchemy import text
 
 from tests.support import audit as journal
+from tests.support.database import on_postgres
+from tests.support.inventory import sign_in_admin
 from ucm_console import db
 from ucm_console.inventory import labels as label_store
 
@@ -176,3 +179,81 @@ def test_no_scope_write_slips_between_widened_and_rename(admin, auth, monkeypatc
     seen["writer"].join(30)
     assert seen["inside"] is False
     assert committed.is_set()
+
+
+def _someone_waits_on_a_lock(app, timeout=10.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with db.engine_of(app).connect() as conn:
+            if conn.execute(text("SELECT COUNT(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' "
+                                 "AND datname = current_database()")).scalar_one():
+                return True
+        time.sleep(0.05)
+    return False
+
+
+@pytest.mark.skipif(not on_postgres(), reason="PostgreSQL only: SQLite serialises every writer")
+def test_rename_and_removal_of_a_carrier_do_not_deadlock(admin, auth, monkeypatch):
+    app = admin.env.app
+    other = sign_in_admin(auth, "erin")
+    original = label_store.widened_by_rename
+    seen = {}
+
+    def remove_charlie():
+        seen["removal"] = other.remove(3, "charlie-lab")
+
+    def widened_then_remove(conn, old, new):
+        found = original(conn, old, new)
+        # the rename holds its scope lock: the removal of an instance that carries env:lab runs now
+        seen["remover"] = threading.Thread(target=remove_charlie)
+        seen["remover"].start()
+        seen["waited"] = _someone_waits_on_a_lock(app)
+        return found
+
+    monkeypatch.setattr(label_store, "widened_by_rename", widened_then_remove)
+    renamed = admin.browser.patch("/api/v1/labels/env:lab", json={"name": "env:qa"}, headers=admin.code())
+    seen["remover"].join(30)
+    assert seen["waited"] is True
+    assert renamed.status_code == 200, renamed.get_json()
+    assert seen["removal"].status_code == 200, seen["removal"].get_json()
+    actions = [(e["action"], e["result"]) for e in journal.entries(app)[-2:]]
+    assert sorted(actions) == [("instance_removed", "ok"), ("label_renamed", "ok")]
+    assert _all(app, "SELECT id FROM instances WHERE id = 3") == []
+
+
+@pytest.mark.skipif(not on_postgres(), reason="PostgreSQL only: SQLite serialises every writer")
+def test_rename_and_relabelling_of_a_carrier_do_not_deadlock(admin, auth, monkeypatch):
+    app = admin.env.app
+    other = sign_in_admin(auth, "erin")
+    original_widened, original_set = label_store.widened_by_rename, label_store.set_instance_labels
+    deleted = threading.Event()
+    seen = {}
+
+    def set_with_a_pause(conn, instance_id, names):
+        # the old rows go, then the rename gets its turn before the new rows name env:lab again
+        conn.execute(text("DELETE FROM instance_labels WHERE instance_id = :i"), {"i": instance_id})
+        deleted.set()
+        _someone_waits_on_a_lock(app, timeout=2.0)
+        original_set(conn, instance_id, names)
+
+    def relabel_charlie():
+        seen["edit"] = other.patch(3, {"labels": ["env:lab", "fips"]})
+
+    def widened_then_relabel(conn, old, new):
+        found = original_widened(conn, old, new)
+        seen["editor"] = threading.Thread(target=relabel_charlie)
+        seen["editor"].start()
+        deadline = time.monotonic() + 10
+        while not deleted.is_set() and time.monotonic() < deadline:
+            if _someone_waits_on_a_lock(app, timeout=0.1):
+                break
+        return found
+
+    monkeypatch.setattr(label_store, "set_instance_labels", set_with_a_pause)
+    monkeypatch.setattr(label_store, "widened_by_rename", widened_then_relabel)
+    renamed = admin.browser.patch("/api/v1/labels/env:lab", json={"name": "env:qa"}, headers=admin.code())
+    seen["editor"].join(30)
+    assert renamed.status_code == 200, renamed.get_json()
+    assert seen["edit"].status_code == 200, seen["edit"].get_json()
+    # the edit waited for the rename: what it asked for is what charlie-lab carries
+    assert sorted(_all(app, "SELECT label FROM instance_labels WHERE instance_id = 3")) == [("env:lab",), ("fips",)]

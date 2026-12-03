@@ -156,6 +156,7 @@ def add_instance():
         values = enroll.key_columns(api_key, reading)
         try:
             with _transaction() as conn:
+                labels.hold_against_rename(conn)
                 found = store.duplicate(conn, url=url, instance_id=reading.state["instance_id"])
                 if found:
                     raise _duplicate(found)
@@ -228,6 +229,7 @@ def edit_instance(instance_id):
     erased = reach and bool(before["api_key_sealed"])
     try:
         with _transaction() as conn:
+            labels.hold_against_rename(conn)
             if values and not store.update(conn, instance_id, before["revision"], {**values,
                                                                                     "updated_at": clock.now()}):
                 return _changed()
@@ -423,6 +425,7 @@ def remove_instance(instance_id):
         return error("name_mismatch", "Type the name of the instance to confirm.", 400)
     revocation, diagnostic = _revoke(r)
     with _transaction() as conn:
+        labels.hold_against_rename(conn)
         # only the revision whose key was revoked is erased: a key pasted meanwhile is not left behind
         # state, history, alerts and aggregates go with it: every table that names it cascades
         gone = conn.execute(text("DELETE FROM instances WHERE id = :i AND revision = :rev"),
