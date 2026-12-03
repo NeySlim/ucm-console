@@ -31,7 +31,7 @@ const measures = (root) => [...root.querySelectorAll('tr')].map((r) => [...r.que
 
 const EXPECTED = {
   fleet_posture: ['Fleet posture report', [['Days measured', '51 / 60'], ['Days without a measure', '9'], ['Changes since 2026-10', '1']]],
-  expiry_forecast: ['Expiry forecast report', [['Nearest authority expiry', '1 July 2027'], ['Already expired', '1'], ['Expiries within 12 months', '3']]],
+  expiry_forecast: ['Expiry forecast report', [['Nearest authority expiry', '1 July 2027'], ['Already expired', '1'], ['Expiries within 12 months', '4']]],
   backup_evidence: ['Backup evidence report', [
     ['Backup objective applied', '168 h by default'], ['Days with a backup within objective', '51 / 60'],
     ['Days outside objective', '6'], ['Days not read', '1'], ['Days without a measure', '2']]],
@@ -60,6 +60,13 @@ describe('Preview', () => {
     const root = await doc()
     expect(root.querySelector('[data-line="scope"]')).toHaveTextContent('Périmètre client:a · novembre 2026 · 2 instances')
     expect(measures(root)[0]).toEqual(['Échéance d’AC la plus proche', '1er juillet 2027'])
+  })
+
+  it('counts the expiries as the file\'s table lists them, past ones included', async () => {
+    open('expiry_forecast')
+    const root = await doc()
+    const table = previewOf('expiry_forecast').sections.find((s) => s.key === 'expiries')
+    expect(measures(root).find(([label]) => label === table.title)).toEqual([table.title, String(table.rows.length)])
   })
 
   it('says days without a measure', async () => {

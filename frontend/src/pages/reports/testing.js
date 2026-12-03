@@ -52,6 +52,7 @@ export function previewOf(nature, { instances = 2, noMeasure = false } = {}) {
       sections: [
         section('months', 'Expiries by month', ['Month', 'Expiries'], [['Already expired', 1], ['2026-12', 1], ['2027-07', 2]]),
         section('expiries', 'Expiries within 12 months', ['Instance', 'What expires', 'Expires on', 'Days left', 'Renewal', 'Basis'], two ? [
+          ['Client A, recovery site', 'Console API key', '2026-11-28', -5, 'By hand, with a new key made on the instance', ''],
           ['Client A', 'Console API key', '2026-12-12', 9, 'By hand, with a new key made on the instance', ''],
           ['Client A, recovery site', 'CA', '2027-07-01', 210, 'On the instance', 'Read at the last poll'],
           ['Client A', 'CA', '2027-07-20', 229, 'On the instance', 'Read at the last poll'],

@@ -65,11 +65,12 @@ function expiryForecast(view, t) {
   const authority = rows.find((r) => typeof r?.[5] === 'string' && r[5] !== '')
   const nearest = authority ? { date: String(authority[2]) } : expiries && !expiries.truncated ? null : undefined
   const expired = months?.rows?.[0]
-  const ahead = months && !months.truncated ? total({ rows: (months.rows ?? []).slice(1) }, 1) : null
+  // the file's table of expiries lists the past ones too: its count is every month row, expired first
+  const listed = months && !months.truncated ? total(months, 1) : null
   return [
     { key: 'nearestAuthority', label: t('reports:measure.nearestAuthority'), value: nearest ?? null },
     { key: 'expired', label: String(expired?.[0] ?? ''), value: isCount(expired?.[1]) ? expired[1] : null },
-    { key: 'ahead', label: expiries?.title ?? '', value: ahead },
+    { key: 'listed', label: expiries?.title ?? '', value: listed },
   ]
 }
 
