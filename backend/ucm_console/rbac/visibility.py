@@ -6,7 +6,7 @@ from sqlalchemy import inspect, text
 
 from .. import audit_sink, db
 from ..http import error
-from .scopes import read_scope
+from .scopes import ScopeError, _label, read_scope
 
 ADMIN = "console_admin"
 SCOPED_ROLES = ("fleet_viewer", "fleet_operator")
@@ -71,6 +71,24 @@ def visible_instances(operator, conn=None):
         with db.engine().connect() as own:
             return visible_instances(operator, own)
     return sorted(_visible(conn, operator, fleet(conn)))
+
+
+def instances_in_view(operator, scope=None, conn=None):
+    """visible_instances narrowed to the label the interface chose (its `scope` parameter; empty: the whole scope).
+
+    Always a subset of visible_instances: a label outside the scope answers like an unknown one."""
+    if conn is None:
+        with db.engine().connect() as own:
+            return instances_in_view(operator, scope, own)
+    instances = fleet(conn)
+    visible = _visible(conn, operator, instances)
+    if scope is None or scope == "":
+        return sorted(visible)
+    try:
+        label = _label(scope)
+    except ScopeError:
+        return []
+    return sorted(i for i in visible if label in instances[i].labels)
 
 
 def _as_id(value):

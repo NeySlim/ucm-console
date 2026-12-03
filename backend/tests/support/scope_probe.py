@@ -1,10 +1,12 @@
 """Leak probe: play a route as an operator limited to one label, and fail on anything of an instance outside it.
 
 Every route that shows instances goes through it (`assert_no_leak(client, path)`), with a fleet in the base
-where the chosen label holds some instances and not others.
+where the chosen label holds some instances and not others. Body, decoded JSON and headers are read; the route
+is played again with `?scope=` naming each label carried only outside the scope.
 """
 import json
 import re
+from urllib.parse import urlencode
 
 from sqlalchemy import text
 
@@ -14,9 +16,13 @@ from ucm_console.auth import clock
 from .operators import ENVIRON_KEY, FakeOperator, _environ_loader
 
 PROBE_USERNAME = "scope-probe"
-# a number under one of these keys is a count: it must never count the whole fleet
+# an integer under one of these keys, under a by_* key, or under a key naming instances is a count of instances:
+# it never exceeds the instances in scope
 COUNT_KEYS = re.compile(r"^(total|count|answering|.*_(total|count))$")
-ID_KEYS = re.compile(r"^(id|.*_id|.*_ids)$")
+ID_KEYS = re.compile(r"^(id|ids|.*_id|.*_ids)$")
+INSTANCE_PATH = re.compile(r"/instances/(\d+)(?!\d)")
+COUNT_HEADER = re.compile(r"count|total", re.I)
+UNKNOWN_LABEL = "probe:no-such-label"
 
 
 def _probe_operator(app, role, label):
@@ -44,43 +50,86 @@ def _split_label(fleet):
     raise AssertionError("the probe needs a label that some instances carry and others do not")
 
 
-def _walk(value, key=None, listed=False):
+def _walk(value, path=(), listed=False):
+    """(keys above, value, kind) for each leaf; kind is 'item' in a list, 'value' else, 'key' for a dict key."""
     if isinstance(value, dict):
         for k, v in value.items():
-            yield from _walk(v, str(k))
+            yield path, str(k), "key"
+            yield from _walk(v, path + (str(k),))
     elif isinstance(value, list):
         for v in value:
-            yield from _walk(v, key, True)
+            yield from _walk(v, path, True)
     else:
-        yield key, value, listed
+        yield path, value, "item" if listed else "value"
 
 
-def _faults(body, data, fleet, visible):
-    hidden = [i for i in fleet.values() if i.id not in visible]
+def _text_faults(text, hidden, where):
+    """Names and addresses of hidden instances, and paths that name one, in a piece of decoded text."""
     faults = []
-    for instance in hidden:
+    for instance in hidden.values():
         for what, value in (("name", instance.name), ("address", instance.address)):
-            if value and value in body:
-                faults.append(f"{what} of instance {instance.id}")
-    hidden_ids = {str(i.id) for i in hidden}
+            if value and value in text:
+                faults.append(f"{what} of instance {instance.id} {where}")
+    for ident in INSTANCE_PATH.findall(text):
+        if int(ident) in hidden:
+            faults.append(f"path of instance {ident} {where}")
+    return faults
+
+
+def _is_count(path, kind):
+    key = path[-1] if path else ""
+    if ID_KEYS.match(key):
+        return False
+    if COUNT_KEYS.match(key) or any(k.startswith("by_") for k in path):
+        return True
+    # a list under a key naming instances holds their identifiers, not counts
+    return "instance" in key and kind == "value"
+
+
+def _faults(resp, fleet, visible):
+    hidden = {i.id: i for i in fleet.values() if i.id not in visible}
+    hidden_ids = {str(i) for i in hidden}
+    body = resp.get_data(as_text=True)
+    faults = _text_faults(body, hidden, "in the body")
+    for name, value in resp.headers.items():
+        faults += _text_faults(value, hidden, f"in header {name}")
+        if COUNT_HEADER.search(name) and value.strip().isdigit() and int(value) > len(visible):
+            faults.append(f"count {value} in header {name} is more than the {len(visible)} instances in scope")
+    try:
+        data = json.loads(body) if resp.is_json else None
+    except ValueError:
+        data = None
     if data is None:
         # not JSON: an identifier alone in a cell or a field
         for token in re.findall(r"(?<![\w.:-])\d+(?![\w.:-])", body):
             if token in hidden_ids:
                 faults.append(f"identifier {token}")
         return faults
-    for key, value, listed in _walk(data):
-        if key is None or isinstance(value, bool):
+    for path, value, kind in _walk(data):
+        key = path[-1] if path else ""
+        if isinstance(value, str):
+            # decoded: a name that JSON escapes is still found
+            faults += _text_faults(value, hidden, f"under {key!r}")
+        if isinstance(value, bool) or not path:
             continue
-        # an id field, or an element of a list of instances
-        if (ID_KEYS.match(key) or (listed and "instance" in key)) and str(value) in hidden_ids:
+        # an id field, an element of a list of instances, or a key of a map by instance
+        named = ID_KEYS.match(key) or "instance" in key
+        if ((kind != "key" and (ID_KEYS.match(key) or (kind == "item" and "instance" in key)))
+                or (kind == "key" and named)) and str(value) in hidden_ids:
             faults.append(f"identifier {value} under {key!r}")
-        if COUNT_KEYS.match(key) and isinstance(value, int) and value == len(fleet) != len(visible):
-            faults.append(f"count {value} under {key!r} counts the whole fleet")
-        if "instance" in key and isinstance(value, int) and not listed and not ID_KEYS.match(key) \
-                and value > len(visible):
-            faults.append(f"count {value} under {key!r} is more than the {len(visible)} instances in scope")
+        if kind != "key" and isinstance(value, int) and _is_count(path, kind) and value > len(visible):
+            faults.append(f"count {value} under {'.'.join(path)!r} is more than the {len(visible)} instances in scope")
     return faults
+
+
+def _with_scope(path, request, label):
+    """The same request with the interface's `?scope=<label>`."""
+    request = dict(request)
+    query = request.get("query_string")
+    if isinstance(query, dict):
+        request["query_string"] = {**query, "scope": label}
+        return path, request
+    return f"{path}{'&' if '?' in path else '?'}{urlencode({'scope': label})}", request
 
 
 def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", **request):
@@ -93,12 +142,20 @@ def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", 
     oid = _probe_operator(app, role, label)
     visible = {i.id for i in fleet.values() if label in i.labels}
 
+    # a label carried only outside the scope: the route given it as ?scope= answers as for a label nobody has
+    hidden_labels = sorted({label for i in fleet.values() if i.id not in visible for label in i.labels}
+                           - {label for i in fleet.values() if i.id in visible for label in i.labels})
+
     points = policy.points(app)
     loader, had, saved = points.operator_loader, ENVIRON_KEY in client.environ_base, client.environ_base.get(ENVIRON_KEY)
     policy.set_operator_loader(app, _environ_loader)
     client.environ_base[ENVIRON_KEY] = FakeOperator(id=oid, role=role)
     try:
         resp = client.open(path, method=method, **request)
+        replays = []
+        for chosen in [UNKNOWN_LABEL, *hidden_labels]:
+            replay_path, replay_request = _with_scope(path, request, chosen)
+            replays.append((chosen, client.open(replay_path, method=method, **replay_request)))
     finally:
         points.operator_loader = loader
         if had:
@@ -107,10 +164,10 @@ def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", 
             client.environ_base.pop(ENVIRON_KEY, None)
 
     assert 200 <= resp.status_code < 300, f"{method} {path} answered {resp.status_code}: the probe cannot judge it"
-    body = resp.get_data(as_text=True)
-    try:
-        data = json.loads(body) if resp.is_json else None
-    except ValueError:
-        data = None
-    faults = _faults(body, data, fleet, visible)
+    faults = _faults(resp, fleet, visible)
+    unknown_status = replays[0][1].status_code
+    for chosen, replay in replays:
+        faults += [f"{fault} with ?scope={chosen}" for fault in _faults(replay, fleet, visible)]
+        if replay.status_code != unknown_status:
+            faults.append(f"?scope={chosen} answered {replay.status_code}, an unknown label {unknown_status}")
     assert not faults, f"{method} {path} shows what is outside the scope of {label!r}: {', '.join(faults)}"

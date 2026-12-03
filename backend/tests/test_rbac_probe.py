@@ -1,27 +1,57 @@
 """The leak probe that every fleet route goes through: it must catch a route that shows what is outside the scope."""
 import pytest
-from flask import g
+from flask import g, jsonify, request
+from sqlalchemy import text
 
-from tests.support.fleet import FLEET
+from tests.support.fleet import FLEET, add_routes, create_fleet
 from tests.support.scope_probe import assert_no_leak
-from ucm_console import policy
+from ucm_console import db, policy
 from ucm_console.http import ok
-from ucm_console.rbac import visible_instances
+from ucm_console.rbac import instances_in_view, visible_instances
+
+# a hidden instance whose name JSON escapes (\u00eb): the probe compares decoded text
+UNICODE = (6, "zo\u00eb-labo", "https://zoe.example.test", ("env:lab",))
+PROBED = FLEET + (UNICODE,)
 
 FAULTY = {
-    "names": lambda: ok([{"name": name} for _, name, _, _ in FLEET]),
-    "addresses": lambda: ok({"links": [url for _, _, url, _ in FLEET]}),
-    "ids": lambda: ok({"instance_ids": [i for i, _, _, _ in FLEET]}),
-    "instance_list": lambda: ok({"instances": [i for i, _, _, _ in FLEET]}),
-    "nested_ids": lambda: ok({"rows": [{"id": i} for i, _, _, _ in FLEET]}),
-    "total": lambda: ok({"items": [], "total": len(FLEET)}),
-    "count": lambda: ok({"instances": {"answering": 2, "total": len(FLEET)}}),
+    "names": lambda: ok([{"name": name} for _, name, _, _ in PROBED]),
+    "addresses": lambda: ok({"links": [url for _, _, url, _ in PROBED]}),
+    "ids": lambda: ok({"instance_ids": [i for i, _, _, _ in PROBED]}),
+    "instance_list": lambda: ok({"instances": [i for i, _, _, _ in PROBED]}),
+    "nested_ids": lambda: ok({"rows": [{"id": i} for i, _, _, _ in PROBED]}),
+    "total": lambda: ok({"items": [], "total": len(PROBED)}),
+    "count": lambda: ok({"instances": {"answering": 2, "total": len(PROBED)}}),
     "csv": lambda: ("id,name\n1,alpha-prod\n3,charlie-lab\n", 200, {"Content-Type": "text/csv"}),
+    # a count under the scope's size but over it, not the whole fleet
+    "total_over_scope": lambda: ok({"items": [], "total": 3}),
+    "count_over_scope": lambda: ok({"count": 3}),
+    "by_bucket": lambda: ok({"by_state": {"ok": 1, "down": 3}}),
+    "bare_ids": lambda: ok({"ids": [1, 3]}),
+    "instance_path": lambda: ok({"links": ["/ui/instances/4"]}),
+    "header_total": lambda: (jsonify({"data": []}), 200, {"X-Total-Count": "6"}),
+    "header_link": lambda: (jsonify({"data": []}), 200, {"Link": "</api/v1/instances/3>; rel=next"}),
+    "unicode_name": lambda: ok([{"name": UNICODE[1]}]),
+    "keyed_by_id": lambda: ok({"by_instance": {"1": "up", "3": "down"}}),
+    "scope_parameter": lambda: ok([{"id": i} for i in _labelled(request.args.get("scope"))]),
 }
+
+
+def _labelled(label):
+    """Fault: the chosen label taken from the whole fleet, not crossed with the scope."""
+    if not label:
+        return visible_instances(g.operator)
+    with db.engine().connect() as conn:
+        return [i for (i,) in conn.execute(text("SELECT instance_id FROM instance_labels WHERE label = :l "
+                                                "ORDER BY instance_id"), {"l": label})]
 
 
 def _scoped():
     ids = visible_instances(g.operator)
+    return ok({"instances": [{"id": i} for i in ids], "total": len(ids)})
+
+
+def _in_view():
+    ids = instances_in_view(g.operator, request.args.get("scope"))
     return ok({"instances": [{"id": i} for i in ids], "total": len(ids)})
 
 
@@ -31,11 +61,14 @@ def _add(app, name, view):
 
 
 @pytest.fixture
-def probed(fleet):
+def probed(app):
+    create_fleet(app, PROBED)
+    add_routes(app)
     for name, view in FAULTY.items():
-        _add(fleet, name, view)
-    _add(fleet, "scoped", _scoped)
-    return fleet
+        _add(app, name, view)
+    _add(app, "scoped", _scoped)
+    _add(app, "in_view", _in_view)
+    return app
 
 
 @pytest.mark.parametrize("name", sorted(FAULTY))
@@ -49,6 +82,7 @@ def test_probe_passes_a_scoped_route(probed):
     client = probed.test_client()
     for label in ("env:production", "env:lab", "client:acme", None):
         assert_no_leak(client, "/api/v1/test-probe/scoped", label=label)
+        assert_no_leak(client, "/api/v1/test-probe/in_view", label=label)
     # the probe leaves the app as it found it: no operator for a client without one
     assert client.get("/api/v1/test-probe/scoped").status_code == 401
 

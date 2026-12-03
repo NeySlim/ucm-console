@@ -3,7 +3,7 @@ from sqlalchemy import text
 
 from tests.support import audit as journal
 from tests.support.fleet import add_label
-from ucm_console import db
+from ucm_console import db, rbac
 
 
 def _admin(auth):
@@ -175,3 +175,22 @@ def test_scope_goes_with_its_operator(auth, fleet):
         conn.execute(text("DELETE FROM operators WHERE id = :i"), {"i": vic})
         left = conn.execute(text("SELECT COUNT(*) FROM operator_scopes")).scalar_one()
     assert left == 0
+
+
+def test_label_chosen_in_the_interface_never_widens_the_scope(auth, fleet):
+    admin = _admin(auth)
+    _, vic, _ = _viewer(auth, admin, {"kind": "labels", "values": ["env:production"]})
+
+    class Vic:
+        id, role = vic, "fleet_viewer"
+
+    class Admin:
+        id, role = 0, "console_admin"
+
+    with auth.app.app_context(), db.engine_of(auth.app).connect() as conn:
+        view = lambda who, scope: rbac.instances_in_view(who, scope, conn)  # noqa: E731
+        assert view(Vic, None) == view(Vic, "") == [1, 2]
+        assert view(Vic, " Client:ACME ") == [2]
+        # a label carried only outside the scope answers like a label nobody carries
+        assert view(Vic, "env:lab") == view(Vic, "no:such-label") == view(Vic, "not a label") == []
+        assert view(Admin, "env:lab") == [3]
