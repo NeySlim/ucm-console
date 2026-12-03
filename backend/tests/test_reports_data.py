@@ -6,7 +6,7 @@ import pytest
 from tests.support.aggregates import put
 from tests.support.inventory import sign_in_admin
 from tests.support.posture import fleet_states
-from tests.support.reports import DECEMBER, NOVEMBER, day_row, header, preview, section, seed
+from tests.support.reports import DECEMBER, NOVEMBER, day_row, header, post, preview, section, seed
 from ucm_console.reports import period
 
 
@@ -31,9 +31,12 @@ def test_default_period_is_previous_calendar_month(auth, admin):
     # the month under way stops today; the future is refused, so is anything but YYYY-MM
     assert header(preview(admin, "fleet_posture", "?period=2027-01").get_json()["data"])["Period"] == \
         "2027-01-01 to 2027-01-15"
-    for bad in ("2027-02", "2026-13", "december", "2026-1", "٢026-12"):
+    for bad in ("2027-02", "2026-13", "december", "2026-1", "٢026-12", "0000-01", "0001-01", "1999-12"):
         resp = preview(admin, "fleet_posture", f"?period={bad}")
         assert (resp.status_code, resp.get_json()["error"]["code"]) == (400, "invalid_period"), bad
+    assert post(admin, "fleet_posture", "pdf", period="0001-01").status_code == 400
+    assert header(preview(admin, "fleet_posture", "?period=2000-01").get_json()["data"])["Period"] == \
+        "2000-01-01 to 2000-01-31"
 
 
 def test_fleet_posture_changes_since_previous_period(admin, fleet):
