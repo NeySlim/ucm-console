@@ -1,3 +1,5 @@
+import dataclasses
+
 import pytest
 
 from tests.support.audit import rows as audit_rows
@@ -139,3 +141,14 @@ def test_rescue_command_resets_a_list_that_locks_everyone_out(app, config, monke
     reset = [e for e in entries(app) if e["action"] == "settings_changed"]
     assert reset[-1]["actor"] == "cli" and reset[-1]["result"] == "ok"
     assert reset[-1]["details"]["before"] == {NETWORKS: ["203.0.113.0/24"]}
+
+
+def test_about_tells_where_the_key_comes_from(app, admin, config):
+    resp = admin.get("/api/v1/settings/about")
+    assert resp.status_code == 200
+    assert resp.get_json()["data"] == {"key_source": "env"}
+    app.extensions["ucm_console.config"] = dataclasses.replace(config, key_source="file")
+    assert admin.get("/api/v1/settings/about").get_json()["data"] == {"key_source": "file"}
+    for role in ("fleet_viewer", "fleet_operator"):
+        as_operator(admin, role)
+        assert admin.get("/api/v1/settings/about").status_code == 403

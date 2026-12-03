@@ -1,5 +1,6 @@
 from sqlalchemy import text
 
+from tests.support.audit import entries
 from ucm_console import db
 
 
@@ -156,3 +157,30 @@ def test_reset_password_shows_a_new_temporary_password(auth):
     resp = other.post("/api/v1/auth/enroll/password", json={"new_password": "sam chose this one"})
     assert resp.status_code == 200 and resp.get_json()["data"]["state"] == "active"
     assert other.get("/api/v1/account/sessions").status_code == 200
+
+
+def test_create_with_a_scope_in_one_step(auth):
+    b, _, secret = _admin(auth)
+    scope = {"kind": "labels", "values": ["env:lab"]}
+    resp = b.post("/api/v1/operators", json={"username": "sam", "role": "fleet_viewer", "scope": scope},
+                  headers={"X-Fresh-Code": auth.fresh(secret)})
+    assert resp.status_code == 201, resp.get_json()
+    sam = resp.get_json()["data"]["operator"]["id"]
+    assert resp.get_json()["data"]["operator"]["scope"] == scope
+    assert b.get(f"/api/v1/operators/{sam}/scope").get_json()["data"]["values"] == ["env:lab"]
+    listed = {o["username"]: o for o in b.get("/api/v1/operators").get_json()["data"]}
+    assert listed["sam"]["scope"] == scope and listed["dana"]["scope"] is None
+    created = [e for e in entries(auth.app) if e["action"] == "operator_created" and e["result"] == "ok"]
+    assert created[-1]["details"]["scope"] == scope
+
+
+def test_create_with_an_empty_scope_creates_nothing(auth):
+    b, _, secret = _admin(auth)
+    for scope, code in (({"kind": "labels", "values": []}, "scope_empty"), ({"kind": "teams"}, "invalid_scope"),
+                        ({"kind": "instances", "values": [999]}, "invalid_scope")):
+        resp = b.post("/api/v1/operators", json={"username": "sam", "role": "fleet_viewer", "scope": scope},
+                      headers={"X-Fresh-Code": auth.fresh(secret)})
+        assert resp.status_code == 400 and resp.get_json()["error"]["code"] == code
+    assert "sam" not in {o["username"] for o in b.get("/api/v1/operators").get_json()["data"]}
+    refused = [e for e in entries(auth.app) if e["action"] == "operator_created"]
+    assert [e["result"] for e in refused] == ["refused"] * 3
