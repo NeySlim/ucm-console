@@ -45,6 +45,14 @@ def test_closed_alerts_are_purged_after_thirteen_months(world, auth):
     assert sorted(a["nature"] for a in alerts(world, 1)) == ["kept", "live"]
 
 
+def test_retention_ends_at_day_396(world, auth):
+    # the same 13 months as the daily aggregates
+    _closed(world, 1, 396, "kept")
+    _closed(world, 1, 397, "gone")
+    _purge(world, auth)
+    assert [a["nature"] for a in alerts(world, 1)] == ["kept"]
+
+
 def test_alerts_go_with_their_instance(world, auth):
     put_state(world, 2, answer=FAILED)
     poll(world, 2, 3)

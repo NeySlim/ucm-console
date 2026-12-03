@@ -2,9 +2,8 @@
 from sqlalchemy import text
 
 from .. import db
+from ..history import KEEP_DAYS
 from .daily import day_of
-
-KEEP_DAYS = 396
 
 
 def purge(app, lease, now):

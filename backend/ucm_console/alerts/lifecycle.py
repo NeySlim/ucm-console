@@ -1,8 +1,9 @@
 """The life of an alert: opened by three concordant reads of a cause, closed by three reads without it."""
 from sqlalchemy import text
 
+from ..history import KEEP_DAYS
+
 READS = 3
-RETENTION_DAYS = 395  # 13 months of closed alerts
 
 
 def step(conn, instance_id, now, read):
@@ -61,6 +62,6 @@ def _track(conn, instance_id, dimension, nature, present, absent, exists):
 
 
 def purge(conn, now):
-    """Closed alerts older than the retention; the count removed."""
+    """Closed alerts older than the history kept; the count removed."""
     return conn.execute(text("DELETE FROM alerts WHERE state = 'closed' AND closed_at < :limit"),
-                        {"limit": int(now - RETENTION_DAYS * 86400)}).rowcount
+                        {"limit": int(now - KEEP_DAYS * 86400)}).rowcount

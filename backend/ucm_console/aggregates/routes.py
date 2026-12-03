@@ -6,12 +6,12 @@ from sqlalchemy import bindparam, text
 
 from .. import db
 from ..auth import clock
+from ..history import KEEP_DAYS
 from ..http import error, ok
 from ..policy import policy
 from ..rbac import instance_or_404, instances_in_view
 from . import bp
 from .daily import COLUMNS, FIGURES, day_of
-from .purge import KEEP_DAYS
 
 DEFAULT_DAYS = 30
 
