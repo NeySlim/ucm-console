@@ -75,7 +75,7 @@ def login():
         return error("bad_request", "Give a username and a password.", 400)
     address = g.get("client_address")
     name = lockout.name_key(username)
-    outcome, wait, row, state = None, 0, None, None
+    outcome, wait, row, state, pending = None, 0, None, None, None
     with store.transaction() as conn:
         wait = lockout.rate_limited_seconds(conn, address)
         if wait:
@@ -86,16 +86,19 @@ def login():
                 outcome = "locked"
         if outcome is None:
             row = store.by_username(conn, name)
+            # counted as failed before the hash, taken back on success: parallel attempts all see it
+            pending = lockout.record_failure(conn, name, address)
     if outcome is None:
         # the hash runs outside the write transaction: a slow check never holds the base
         good = passwords.verify_password(row["password_hash"] if row else _dummy_hash(), password)
         with store.transaction() as conn:
             if row is None or not good:
-                lockout.record_failure(conn, name, address)
                 outcome = "refused"
             elif row["state"] != "active":
+                lockout.withdraw_failure(conn, pending)
                 outcome = "disabled"
             else:
+                lockout.withdraw_failure(conn, pending)
                 # failures are cleared by the second factor only: a known password never resets the count
                 if passwords.needs_rehash(row["password_hash"]):
                     store.update(conn, row["id"], password_hash=passwords.hash_password(password))

@@ -45,13 +45,19 @@ def locked_seconds(conn, username, address):
 
 
 def record_failure(conn, username, address):
+    """Count one failure; return its id."""
     now = clock.now()
     window = settings.get(LOCKOUT_MINUTES) * 60
     conn.execute(text("DELETE FROM sign_in_failures WHERE at <= :old"), {"old": now - max(window, 86400)})
-    conn.execute(
-        text("INSERT INTO sign_in_failures (username, address, at) VALUES (:u, :a, :t)"),
+    return conn.execute(
+        text("INSERT INTO sign_in_failures (username, address, at) VALUES (:u, :a, :t) RETURNING id"),
         {"u": name_key(username), "a": str(address) if address is not None else None, "t": now},
-    )
+    ).scalar_one()
+
+
+def withdraw_failure(conn, failure_id):
+    """Take back one failure counted ahead of a check that then succeeded."""
+    conn.execute(text("DELETE FROM sign_in_failures WHERE id = :i"), {"i": failure_id})
 
 
 def clear_failures(conn, username):

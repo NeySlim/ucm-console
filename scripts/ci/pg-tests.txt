@@ -13,6 +13,7 @@ tests/test_auth_login.py
 tests/test_auth_enroll.py
 tests/test_auth_totp.py
 tests/test_auth_lockout.py
+tests/test_auth_concurrency.py
 tests/test_auth_session.py
 tests/test_auth_stepup.py
 tests/test_auth_cli.py
