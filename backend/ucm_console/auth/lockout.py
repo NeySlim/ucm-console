@@ -1,4 +1,6 @@
-"""Sign-in lockout per account name and per address, and a rate limit per address."""
+"""Sign-in lockout per account name and per address, and a rate limit per address (an IPv6 /64)."""
+import ipaddress
+
 from sqlalchemy import text
 
 from .. import settings
@@ -22,8 +24,16 @@ def name_key(username):
 
 
 def address_key(address):
-    """The address as counted."""
-    return str(address) if address is not None else None
+    """The address as counted: an IPv6 client holds a whole /64, so its /64 is counted as one address."""
+    if address is None:
+        return None
+    try:
+        addr = ipaddress.ip_address(str(address))
+    except ValueError:
+        return str(address)
+    if addr.version == 6:
+        return str(ipaddress.ip_network(f"{addr}/64", strict=False))
+    return str(addr)
 
 
 def serialise(conn, username, address):

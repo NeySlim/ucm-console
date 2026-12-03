@@ -96,7 +96,7 @@ Named operators, each with a password and a second factor. The second factor (TO
 - **Rate limit.** Each address may make 30 sign-in or second-factor attempts per minute, failed or not; beyond that it gets `rate_limited` with `Retry-After`.
 - **Step-up.** An action that needs a fresh code reads it from the header `X-Fresh-Code`: a TOTP code or a backup code, spent by the check. A missing or wrong code refuses the action before it runs, so nothing changes.
 
-The client address used for the lockout and the rate limit is the one the access list sees (see above, with `CONSOLE_TRUSTED_PROXIES`). No password, code, TOTP secret or session id is written to a log or to the audit journal; the temporary password and the backup codes appear only in the one response that creates them.
+The client address used for the lockout and the rate limit is the one the access list sees (see above, with `CONSOLE_TRUSTED_PROXIES`); an IPv6 client is counted by its /64 prefix, since one host can hold the whole prefix. Parallel attempts are counted one after the other: the threshold holds however many arrive together. No password, code, TOTP secret or session id is written to a log or to the audit journal; the temporary password and the backup codes appear only in the one response that creates them.
 
 ## Logs
 
