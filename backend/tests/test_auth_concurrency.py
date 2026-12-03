@@ -99,3 +99,24 @@ def test_parallel_wrong_fresh_codes_stop_at_the_threshold(auth, monkeypatch):
         for c in clients])
     assert statuses == [403] * PARALLEL
     assert _failures(auth.app, "dana") == THRESHOLD
+
+
+def test_a_success_during_the_hash_keeps_the_wrong_password_counted(auth, app, monkeypatch):
+    # dana's second factor clears the failures while an attacker's wrong password is being hashed
+    _, secret = auth.operator("dana")
+    legit = auth.browser("10.0.0.7")
+    resp = legit.post("/api/v1/auth/login", json={"username": "dana", "password": PASSWORD})
+    assert resp.get_json()["data"]["state"] == "second_factor"
+    real = passwords.verify_password
+    done = []
+
+    def during(hashed, password):
+        if not done:
+            done.append(legit.post("/api/v1/auth/second-factor", json={"code": auth.fresh(secret)}).status_code)
+        return real(hashed, password)
+
+    monkeypatch.setattr(passwords, "verify_password", during)
+    attacker = auth.browser("10.0.0.9")
+    assert attacker.post("/api/v1/auth/login", json={"username": "dana", "password": "wrong password!"}).status_code == 401
+    assert done == [200]
+    assert _failures(app, "dana") == 1

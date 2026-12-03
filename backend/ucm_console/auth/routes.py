@@ -113,6 +113,10 @@ def login():
         with store.transaction() as conn:
             if row is None or not good:
                 outcome = "refused"
+                # a success (or an unlock) that cleared the count during the hash must not erase this failure
+                lockout.serialise(conn, name, address)
+                if not lockout.has_failure(conn, pending):
+                    lockout.record_failure(conn, name, address)
                 audit_sink.record("sign_in_failed" if row else "unknown_account", "failed", details=details,
                                   conn=conn)
             elif row["state"] != "active":

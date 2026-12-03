@@ -88,6 +88,10 @@ def withdraw_failure(conn, failure_id):
     conn.execute(text("DELETE FROM sign_in_failures WHERE id = :i"), {"i": failure_id})
 
 
+def has_failure(conn, failure_id):
+    return conn.execute(text("SELECT 1 FROM sign_in_failures WHERE id = :i"), {"i": failure_id}).first() is not None
+
+
 def clear_failures(conn, username):
     conn.execute(text("DELETE FROM sign_in_failures WHERE username = :u"), {"u": name_key(username)})
 
