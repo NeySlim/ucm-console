@@ -53,7 +53,7 @@ export function setScope(label) {
   return true
 }
 
-/** The label sent as `scope` on API calls, or null for the whole fleet. */
+/** The label sent as `scope` on API calls, or null for the operator's whole scope (the whole fleet when allowed). */
 export function currentScope() {
   return current
 }

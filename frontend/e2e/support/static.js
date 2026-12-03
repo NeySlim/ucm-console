@@ -16,7 +16,9 @@ export const FLEET = [
   ['legacy', ['env:production', 'to-retire'], 'unsupported'],
 ]
 export const SCOPE_LABELS = ['env:production', 'env:staging', 'env:lab', 'client:a', 'client:b', 'fips']
-const inScope = (label) => FLEET.filter(([, labels]) => label == null || labels.includes(label))
+// no scope sent: the whole fleet, or a limited operator's whole scope (the union of its labels), as the server answers
+let limitedTo = null
+const inScope = (label) => FLEET.filter(([, labels]) => (label == null ? !limitedTo || labels.some((l) => limitedTo.includes(l)) : labels.includes(label)))
 
 export function session({ state = 'active', role = 'console_admin', name = 'Dana Martin', wholeFleet = true, labels = SCOPE_LABELS, scope = true } = {}) {
   if (state !== 'active') return { state, csrf_token: null, idle_minutes: 30 }
@@ -132,6 +134,7 @@ export async function staticApi(target, options = {}) {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(/^\/api\/v1/, '')
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+    limitedTo = options.wholeFleet === false ? (options.labels ?? SCOPE_LABELS) : null
     if (path === '/auth/session') return json(200, { data: session(options) })
     if (path === '/collector' && options.collector !== false) return json(200, { data: collector(url.searchParams.get('scope'), options.collector) })
     if (path === '/auth/logout') return json(200, { data: null })
