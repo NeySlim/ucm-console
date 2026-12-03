@@ -32,6 +32,14 @@ def _wait(code, seconds):
     return resp, 429
 
 
+def _utf8(value):
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def _refused():
     return error("refused", "Incorrect username or password.", 401)
 
@@ -59,7 +67,8 @@ _STATE_NAMES = {"second_factor": "second_factor", "enrolling": "enrollment", "ac
 
 
 def _start_state(row):
-    if row["must_change_password"] or row["totp_confirmed_at"] is None:
+    # a confirmed second factor is proven first, even before a temporary password is replaced
+    if row["totp_confirmed_at"] is None:
         return "enrolling"
     return "second_factor"
 
@@ -75,8 +84,12 @@ def login():
         return error("bad_request", "Give a username and a password.", 400)
     address = g.get("client_address")
     name = lockout.name_key(username)
-    outcome, wait, row, state = None, 0, None, None
+    readable = _utf8(username) and _utf8(password)
+    details = {"username": clean(name, 64)}
+    outcome, wait, row, state, pending = None, 0, None, None, None
+    # every entry joins the transaction of what it records: no entry, no change
     with store.transaction() as conn:
+        lockout.serialise(conn, name, address)
         wait = lockout.rate_limited_seconds(conn, address)
         if wait:
             outcome = "rate_limited"
@@ -84,18 +97,30 @@ def login():
             wait = lockout.locked_seconds(conn, name, address)
             if wait:
                 outcome = "locked"
+        if outcome is None and not readable:
+            # text that is not UTF-8 never reaches the base or the hash, and still counts as a failure
+            lockout.record_failure(conn, name, address)
+            outcome = "not_utf8"
         if outcome is None:
             row = store.by_username(conn, name)
+            # counted as failed before the hash, taken back on success: parallel attempts all see it
+            pending = lockout.record_failure(conn, name, address)
+        else:
+            audit_sink.record("sign_in_failed", "refused", details={**details, "reason": outcome}, conn=conn)
     if outcome is None:
         # the hash runs outside the write transaction: a slow check never holds the base
         good = passwords.verify_password(row["password_hash"] if row else _dummy_hash(), password)
         with store.transaction() as conn:
             if row is None or not good:
-                lockout.record_failure(conn, name, address)
                 outcome = "refused"
+                audit_sink.record("sign_in_failed" if row else "unknown_account", "failed", details=details,
+                                  conn=conn)
             elif row["state"] != "active":
+                lockout.withdraw_failure(conn, pending)
                 outcome = "disabled"
+                audit_sink.record("sign_in_failed", "refused", details={**details, "reason": outcome}, conn=conn)
             else:
+                lockout.withdraw_failure(conn, pending)
                 # failures are cleared by the second factor only: a known password never resets the count
                 if passwords.needs_rehash(row["password_hash"]):
                     store.update(conn, row["id"], password_hash=passwords.hash_password(password))
@@ -106,17 +131,17 @@ def login():
                 state = _start_state(row)
                 sessions.create(conn, row["id"], state, address, request.user_agent.string)
                 outcome = "ok"
-    details = {"username": clean(name, 64)}
+                audit_sink.record("password_accepted", "ok",
+                                  details={**details, "operator_id": row["id"], "next": _STATE_NAMES[state]},
+                                  conn=conn)
     if outcome in ("rate_limited", "locked"):
-        audit_sink.record("auth.sign_in", "refused", details={**details, "reason": outcome})
         return _wait(outcome, wait)
     if outcome == "refused":
-        audit_sink.record("auth.sign_in", "failed", details=details)
         return _refused()
+    if outcome == "not_utf8":
+        return error("bad_request", "Give a username and a password in UTF-8.", 400)
     if outcome == "disabled":
-        audit_sink.record("auth.sign_in", "refused", details={**details, "reason": "disabled"})
         return error("disabled", "This account is disabled.", 403)
-    audit_sink.record("auth.sign_in", "ok", details={**details, "operator_id": row["id"], "next": state})
     return ok(_view(_STATE_NAMES[state], row))
 
 
@@ -128,9 +153,11 @@ def second_factor():
         return error("no_pending_sign_in", "Sign in with your password first.", 401)
     code = _body().get("code")
     address = g.get("client_address")
-    outcome, wait, row, left = None, 0, None, None
+    outcome, wait, row, left, after = None, 0, None, None, None
     with store.transaction() as conn:
         row = store.by_id(conn, sess["operator_id"])
+        details = {"operator_id": row["id"], "step": "second_factor"}
+        lockout.serialise(conn, row["username"], address)
         wait = lockout.rate_limited_seconds(conn, address)
         if wait:
             outcome = "rate_limited"
@@ -138,27 +165,28 @@ def second_factor():
             wait = lockout.locked_seconds(conn, row["username"], address)
             if wait:
                 outcome = "locked"
-        if outcome is None:
-            if isinstance(code, str) and totp.consume_code(conn, row, code):
-                lockout.clear_failures(conn, row["username"])
-                store.update(conn, row["id"], last_sign_in_at=clock.now())
-                # a new id when the session becomes signed in
-                sessions.rotate(conn, sess["id_hash"], "active")
-                left = totp.remaining_backup_codes(conn, row["id"])
-                outcome = "ok"
-            else:
-                lockout.record_failure(conn, row["username"], address)
-                outcome = "refused"
-    details = {"operator_id": row["id"]}
+        if outcome is not None:
+            audit_sink.record("sign_in_failed", "refused", details={**details, "reason": outcome}, conn=conn)
+        elif isinstance(code, str) and totp.consume_code(conn, row, code):
+            lockout.clear_failures(conn, row["username"])
+            store.update(conn, row["id"], last_sign_in_at=clock.now())
+            # a new id when the session moves on; a temporary password is replaced before going further
+            after = "enrolling" if row["must_change_password"] else "active"
+            sessions.rotate(conn, sess["id_hash"], after)
+            left = totp.remaining_backup_codes(conn, row["id"])
+            outcome = "ok"
+            g.actor = row["id"]
+            audit_sink.record("sign_in", "ok", details={"operator_id": row["id"], "next": _STATE_NAMES[after]},
+                              conn=conn)
+        else:
+            lockout.record_failure(conn, row["username"], address)
+            outcome = "refused"
+            audit_sink.record("sign_in_failed", "failed", details=details, conn=conn)
     if outcome in ("rate_limited", "locked"):
-        audit_sink.record("auth.second_factor", "refused", details={**details, "reason": outcome})
         return _wait(outcome, wait)
     if outcome == "refused":
-        audit_sink.record("auth.second_factor", "failed", details=details)
         return error("refused", "Incorrect code. A code can be used only once.", 401)
-    g.actor = row["id"]
-    audit_sink.record("auth.second_factor", "ok", details=details)
-    return ok({**_view("active", row), "backup_codes_left": left})
+    return ok({**_view(_STATE_NAMES[after], row), "backup_codes_left": left})
 
 
 @bp.post("/auth/logout")
@@ -166,10 +194,10 @@ def second_factor():
 def logout():
     sess = g.get("auth_session")
     if sess is not None:
+        g.actor = sess["operator_id"]
         with store.transaction() as conn:
             sessions.close(conn, sess["id_hash"])
-        g.actor = sess["operator_id"]
-        audit_sink.record("auth.sign_out", "ok")
+            audit_sink.record("sign_out", "ok", conn=conn)
     g.auth_clear_cookie = True
     g.auth_token = None
     return ok({"state": "anonymous", "csrf_token": None})
@@ -220,12 +248,13 @@ def enroll_password():
             return error("same_password", "Choose a password other than the temporary one.", 400)
         store.update(conn, row["id"], password_hash=passwords.hash_password(new), must_change_password=0)
         sessions.close_operator_sessions(conn, row["id"], keep_hash=sess["id_hash"])
-        # an operator who keeps a confirmed second factor proves it before going further
-        state = "second_factor" if row["totp_confirmed_at"] is not None else "enrolling"
+        # a confirmed second factor was proven before this session reached enrollment
+        state = "active" if row["totp_confirmed_at"] is not None else "enrolling"
         sessions.rotate(conn, sess["id_hash"], state)
         row = store.by_id(conn, row["id"])
-    g.actor = row["id"]
-    audit_sink.record("auth.enroll.password", "ok")
+        g.actor = row["id"]
+        audit_sink.record("password_changed", "ok", details={"by": "enrollment", "next": _STATE_NAMES[state]},
+                          conn=conn)
     return ok(_view(_STATE_NAMES[state], row))
 
 
@@ -269,8 +298,8 @@ def enroll_confirm():
         lockout.clear_failures(conn, row["username"])
         sessions.rotate(conn, sess["id_hash"], "active")
         row = store.by_id(conn, row["id"])
-    g.actor = row["id"]
-    audit_sink.record("auth.enroll.second_factor", "ok")
+        g.actor = row["id"]
+        audit_sink.record("second_factor_enrolled", "ok", conn=conn)
     # backup codes in clear: here, once
     return ok({**_view("active", row), "backup_codes": codes})
 
@@ -290,15 +319,17 @@ def change_password():
         row = store.by_id(conn, g.operator.id)
         if not passwords.verify_password(row["password_hash"], body.get("current_password")):
             outcome = "refused"
+            audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"},
+                              conn=conn)
         else:
             store.update(conn, row["id"], password_hash=passwords.hash_password(body["new_password"]))
             closed = sessions.close_operator_sessions(conn, row["id"], keep_hash=sess["id_hash"])
             sessions.rotate(conn, sess["id_hash"])
             outcome = "ok"
+            audit_sink.record("password_changed", "ok", details={"by": "self", "other_sessions_closed": closed},
+                              conn=conn)
     if outcome == "refused":
-        audit_sink.record("account.password.change", "refused", details={"reason": "current_password"})
         return error("refused", "The current password is not correct.", 400)
-    audit_sink.record("account.password.change", "ok", details={"other_sessions_closed": closed})
     return ok({"other_sessions_closed": closed, "csrf_token": _csrf()})
 
 
@@ -314,7 +345,7 @@ def backup_codes_left():
 def renew_backup_codes():
     with store.transaction() as conn:
         codes = totp.new_backup_codes(conn, g.operator.id)
-    audit_sink.record("account.backup_codes.renew", "ok")
+        audit_sink.record("backup_codes_renewed", "ok", conn=conn)
     return ok({"backup_codes": codes})
 
 
@@ -337,7 +368,8 @@ def my_sessions():
 def close_my_other_sessions():
     with store.transaction() as conn:
         closed = sessions.close_operator_sessions(conn, g.operator.id, keep_hash=g.auth_session["id_hash"])
-    audit_sink.record("account.sessions.close", "ok", details={"closed": closed})
+        audit_sink.record("sessions_closed", "ok", details={"operator_id": g.operator.id, "closed": closed},
+                          conn=conn)
     return ok({"closed": closed})
 
 
@@ -349,9 +381,11 @@ def close_my_session(public_id):
             text("DELETE FROM sessions WHERE operator_id = :o AND public_id = :p"),
             {"o": g.operator.id, "p": public_id},
         ).rowcount
+        if closed:
+            audit_sink.record("sessions_closed", "ok", details={"operator_id": g.operator.id, "closed": 1},
+                              conn=conn)
     if not closed:
         return error("not_found", "Not found.", 404)
-    audit_sink.record("account.sessions.close", "ok", details={"closed": 1})
     return ok({"closed": 1})
 
 
@@ -390,11 +424,11 @@ def create_operator():
             new_id = store.create(conn, body.get("username"), body.get("display_name"), body.get("email"),
                                   body.get("role"), temporary)
             view = _operator_view(conn, store.by_id(conn, new_id))
+            audit_sink.record("operator_created", "ok", details={
+                "operator_id": new_id, "username": view["username"], "role": view["role"]}, conn=conn)
     except store.OperatorError as exc:
-        audit_sink.record("operators.create", "refused", details={"reason": exc.code})
+        audit_sink.record("operator_created", "refused", details={"reason": exc.code})
         return error(exc.code, exc.message, exc.status)
-    audit_sink.record("operators.create", "ok", details={"operator_id": new_id, "username": view["username"],
-                                                        "role": view["role"]})
     # the temporary password in clear: in this response, once
     return ok({"operator": view, "temporary_password": temporary}, 201)
 
@@ -410,8 +444,8 @@ def update_operator(operator_id):
     if not changes or set(body) - set(_EDITABLE):
         return error("invalid_operator", f"Send one or more of: {', '.join(_EDITABLE)}.", 400)
     if operator_id == g.operator.id and changes.get("state") == "disabled":
-        audit_sink.record("operators.update", "refused", details={"operator_id": operator_id,
-                                                                  "reason": "cannot_disable_self"})
+        audit_sink.record("operator_updated", "refused", details={"operator_id": operator_id,
+                                                                 "reason": "cannot_disable_self"})
         return error("cannot_disable_self", "You cannot disable your own account.", 409)
     try:
         fields = store.normalise(changes, partial=True)
@@ -426,6 +460,8 @@ def update_operator(operator_id):
         role, state = fields.get("role", row["role"]), fields.get("state", row["state"])
         if not store.keeps_an_admin(admins, operator_id, role, state):
             outcome = "last_admin"
+            audit_sink.record("operator_updated", "refused", details={"operator_id": operator_id,
+                                                                     "reason": "last_admin"}, conn=conn)
         else:
             store.update(conn, operator_id, **fields)
             if state != "active":
@@ -436,13 +472,11 @@ def update_operator(operator_id):
             outcome = "ok"
             after = store.by_id(conn, operator_id)
             view = _operator_view(conn, after)
+            audit_sink.record("operator_updated", "ok", details={
+                "operator_id": operator_id, "before": {k: row[k] for k in fields},
+                "after": {k: after[k] for k in fields}}, conn=conn)
     if outcome == "last_admin":
-        audit_sink.record("operators.update", "refused", details={"operator_id": operator_id,
-                                                                  "reason": "last_admin"})
         return error("last_admin", "The console keeps at least one active console administrator.", 409)
-    before = {k: row[k] for k in fields}
-    audit_sink.record("operators.update", "ok", details={"operator_id": operator_id, "before": before,
-                                                        "after": {k: after[k] for k in fields}})
     return ok(view)
 
 
@@ -453,7 +487,7 @@ def _admin_action(operator_id, action, work):
             return None, None
         result = work(conn, row)
         view = _operator_view(conn, store.by_id(conn, operator_id))
-    audit_sink.record(action, "ok", details={"operator_id": operator_id})
+        audit_sink.record(action, "ok", details={"operator_id": operator_id}, conn=conn)
     return view, result
 
 
@@ -466,7 +500,7 @@ def reset_second_factor(operator_id):
                      {"i": operator_id})
         return sessions.close_operator_sessions(conn, operator_id)
 
-    view, _ = _admin_action(operator_id, "operators.reset_second_factor", work)
+    view, _ = _admin_action(operator_id, "operator_second_factor_reset", work)
     return ok(view) if view else error("not_found", "Not found.", 404)
 
 
@@ -479,7 +513,7 @@ def reset_password(operator_id):
         store.update(conn, operator_id, password_hash=passwords.hash_password(temporary), must_change_password=1)
         return sessions.close_operator_sessions(conn, operator_id)
 
-    view, _ = _admin_action(operator_id, "operators.reset_password", work)
+    view, _ = _admin_action(operator_id, "operator_password_reset", work)
     if view is None:
         return error("not_found", "Not found.", 404)
     return ok({"operator": view, "temporary_password": temporary})
@@ -488,7 +522,7 @@ def reset_password(operator_id):
 @bp.post("/operators/<int:operator_id>/unlock")
 @policy(action="operators.unlock", role="console_admin")
 def unlock_operator(operator_id):
-    view, _ = _admin_action(operator_id, "operators.unlock",
+    view, _ = _admin_action(operator_id, "operator_unlocked",
                             lambda conn, row: lockout.clear_failures(conn, row["username"]))
     return ok(view) if view else error("not_found", "Not found.", 404)
 
@@ -496,7 +530,7 @@ def unlock_operator(operator_id):
 @bp.delete("/operators/<int:operator_id>/sessions")
 @policy(action="operators.sessions.close", role="console_admin", fresh_code=True)
 def close_operator_sessions(operator_id):
-    view, closed = _admin_action(operator_id, "operators.sessions.close",
+    view, closed = _admin_action(operator_id, "sessions_closed",
                                  lambda conn, row: sessions.close_operator_sessions(conn, operator_id))
     if view is None:
         return error("not_found", "Not found.", 404)

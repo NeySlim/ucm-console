@@ -144,8 +144,15 @@ def test_reset_password_shows_a_new_temporary_password(auth):
     assert other.post("/api/v1/auth/login", json={"username": "sam", "password": "correct horse battery staple"}
                       ).status_code == 401
     resp = other.post("/api/v1/auth/login", json={"username": "sam", "password": temporary})
-    assert resp.get_json()["data"]["state"] == "enrollment"
-    # the second factor stays: after the new password, it is asked for
-    resp = other.post("/api/v1/auth/enroll/password", json={"new_password": "sam chose this one"})
+    # the second factor stays: it is proven before a new password can be chosen
     assert resp.get_json()["data"]["state"] == "second_factor"
-    assert other.post("/api/v1/auth/second-factor", json={"code": auth.fresh(sam_secret)}).status_code == 200
+    resp = other.post("/api/v1/auth/enroll/password", json={"new_password": "sam chose this one"})
+    assert resp.status_code == 401 and resp.get_json()["error"]["code"] == "not_enrolling"
+    resp = other.post("/api/v1/auth/second-factor", json={"code": auth.fresh(sam_secret)})
+    assert resp.status_code == 200
+    data = resp.get_json()["data"]
+    assert data["state"] == "enrollment" and data["must_change_password"] is True
+    assert other.get("/api/v1/account/sessions").status_code == 401
+    resp = other.post("/api/v1/auth/enroll/password", json={"new_password": "sam chose this one"})
+    assert resp.status_code == 200 and resp.get_json()["data"]["state"] == "active"
+    assert other.get("/api/v1/account/sessions").status_code == 200

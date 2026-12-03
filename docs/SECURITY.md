@@ -88,7 +88,7 @@ Every route declares its minimal role, its scope and whether it needs a fresh se
 
 Named operators, each with a password and a second factor. The second factor (TOTP, RFC 6238) is mandatory on every account, with no exception and no setting to turn it off.
 
-- **First access.** An account created by an administrator, or whose second factor was reset, reaches only the enrollment routes after its password is accepted: every other route answers 401. It first replaces its temporary password, then confirms a code from its authenticator app.
+- **First access.** An account created by an administrator, or whose second factor was reset, reaches only the enrollment routes after its password is accepted: every other route answers 401. It first replaces its temporary password, then confirms a code from its authenticator app. An account whose password was reset but which keeps its second factor proves that factor before it may choose a new password.
 - **Passwords** are hashed with PBKDF2-HMAC-SHA256, 600,000 iterations and a 128-bit salt, and have at least 12 characters.
 - **TOTP secrets** are sealed under the console key like any other secret, and `rotate-key` reseals them. A code is accepted once: after it, neither the same code nor an earlier one of its window opens a session or confirms an action.
 - **Backup codes**: ten codes of 80 random bits, shown once when the second factor is set up or when the operator asks for new ones (which needs a fresh code and replaces the old ones). The database keeps only their SHA-256; each one works once.
@@ -98,7 +98,7 @@ Named operators, each with a password and a second factor. The second factor (TO
 - **Rate limit.** Each address may make 30 sign-in or second-factor attempts per minute, failed or not; beyond that it gets `rate_limited` with `Retry-After`.
 - **Step-up.** An action that needs a fresh code reads it from the header `X-Fresh-Code`: a TOTP code or a backup code, spent by the check. A missing or wrong code refuses the action before it runs, so nothing changes.
 
-The client address used for the lockout and the rate limit is the one the access list sees (see above, with `CONSOLE_TRUSTED_PROXIES`). No password, code, TOTP secret or session id is written to a log or to the audit journal; the temporary password and the backup codes appear only in the one response that creates them.
+The client address used for the lockout and the rate limit is the one the access list sees (see above, with `CONSOLE_TRUSTED_PROXIES`); an IPv6 client is counted by its /64 prefix, since one host can hold the whole prefix. Parallel attempts are counted one after the other: the threshold holds however many arrive together. No password, code, TOTP secret or session id is written to a log or to the audit journal; the temporary password and the backup codes appear only in the one response that creates them.
 
 ## Logs
 
@@ -106,7 +106,7 @@ Text that comes from an instance goes through `safe_text.clean` before a log lin
 
 ## Audit log
 
-Every action of the console that changes something is written to an audit log in the console database: today a change of the console settings (accepted or refused), a key rotation, an export and a verification of the log; each later feature adds its own actions (sign-in, instances, operators, scopes). An entry holds its rank, the UTC time, the operator (or `system`, or `cli` for a command on the host), the operator's role, the client address and browser, the action code, the result (`ok`, `failed` or `refused`), the instance and its name at that moment, and details.
+Every action of the console that changes something is written to an audit log in the console database: sign-in and its failures, changes of passwords, second factors and sessions, operators, the console settings (accepted or refused), a key rotation, an export and a verification of the log; the action codes are listed in [API.md](API.md#audit-actions). An action that changes something writes its entry in the same transaction: if the entry cannot be written, the action does not happen. An entry holds its rank, the UTC time, the operator (or `system`, or `cli` for a command on the host), the operator's role, the client address and browser, the action code, the result (`ok`, `failed` or `refused`), the instance and its name at that moment, and details.
 
 The entry is written in the same database transaction as the action: if the entry cannot be written, the action fails and nothing changes.
 

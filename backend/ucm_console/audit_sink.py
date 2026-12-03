@@ -7,6 +7,15 @@ from .safe_text import clean
 
 SINK_KEY = "ucm_console.audit_sink"
 RESULTS = ("ok", "failed", "refused")
+# the one vocabulary of audit actions (docs/API.md, "Audit actions"); a lot that audits a new act adds it here
+ACTIONS = frozenset({
+    "password_accepted", "sign_in", "sign_in_failed", "unknown_account", "sign_out", "step_up_failed",
+    "password_changed", "second_factor_enrolled", "backup_codes_renewed", "sessions_closed",
+    "operator_created", "operator_updated", "operator_password_reset", "operator_second_factor_reset",
+    "operator_unlocked",
+    "settings_changed", "key_rotated", "audit_verified", "audit_exported",
+    "instance_added", "instance_edited", "instance_removed", "tls_trusted", "scope_changed", "out_of_scope",
+})
 
 
 class MemorySink:
@@ -56,6 +65,8 @@ def record(action, result, instance=None, details=None, *, instance_name=None, c
 
     With `conn`, the entry joins that transaction and commits or rolls back with the action.
     """
+    if action not in ACTIONS:
+        raise ValueError(f"unknown audit action {action!r}")
     if result not in RESULTS:
         raise ValueError(f"unknown audit result {result!r}")
     actor, role = _actor() if has_app_context() else ("system", None)

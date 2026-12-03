@@ -16,7 +16,7 @@ def _escape(ch):
         return ch
     if code < 0x20 or code == 0x7F or 0x80 <= code <= 0x9F:
         return f"\\x{code:02x}"
-    if code in (0x2028, 0x2029):
+    if code in (0x2028, 0x2029) or 0xD800 <= code <= 0xDFFF:
         return f"\\u{code:04x}"
     return ch
 

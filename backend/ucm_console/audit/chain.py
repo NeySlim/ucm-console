@@ -29,7 +29,9 @@ _BOUNDS = {"actor": 100, "role": 40, "address": 64, "user_agent": 256, "instance
 # field names refused anywhere in the details, compared lower-case without separators
 DENIED_EXACT = frozenset({"key", "code", "codes", "pin", "authorization", "cookie", "otp"})
 DENIED_PARTS = ("password", "passwd", "passphrase", "secret", "apikey", "privatekey", "totp", "credential")
-DENIED_SUFFIXES = ("token", "cookie", "otp", "recoverycode", "recoverycodes", "backupcode", "backupcodes")
+DENIED_SUFFIXES = ("token", "cookie", "otp", "code", "codes", "key", "pwd", "recoverycodes", "backupcodes")
+# names that end like a secret but never hold one
+ALLOWED_EXACT = frozenset({"reason", "reasoncode", "errorcode", "statuscode", "exitcode", "publickey"})
 
 _URL_USERINFO = re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://)([^/@\s:]*):[^/@\s]*@")
 _URL_PARAM = re.compile(r"([?&;])([^=&#;\s]+)=([^&#;\s]*)")
@@ -56,6 +58,8 @@ class Verdict:
 
 def denied(name):
     norm = re.sub(r"[^a-z0-9]", "", str(name).lower())
+    if norm in ALLOWED_EXACT:
+        return False
     return norm in DENIED_EXACT or any(p in norm for p in DENIED_PARTS) or norm.endswith(DENIED_SUFFIXES)
 
 
@@ -223,19 +227,23 @@ def read_head(conn):
     return {"rank": row.rank, "hash": row.hash}
 
 
+def read_page(conn, after, last_rank):
+    """Up to PAGE entries of rank above `after` and up to `last_rank`, in order."""
+    return [from_row(row) for row in conn.execute(
+        select(audit_log).where(audit_log.c.rank > after, audit_log.c.rank <= last_rank)
+        .order_by(audit_log.c.rank).limit(PAGE)
+    ).all()]
+
+
 def iter_entries(conn, last_rank):
     """Entries of rank 1 to last_rank, in order, read page by page."""
     after = 0
     while after < last_rank:
-        page = conn.execute(
-            select(audit_log).where(audit_log.c.rank > after, audit_log.c.rank <= last_rank)
-            .order_by(audit_log.c.rank).limit(PAGE)
-        ).all()
+        page = read_page(conn, after, last_rank)
         if not page:
             return
-        for row in page:
-            yield from_row(row)
-        after = page[-1].rank
+        yield from page
+        after = page[-1]["rank"]
 
 
 def verify_database(engine):

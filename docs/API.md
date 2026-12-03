@@ -13,12 +13,12 @@ Routes are under `/api/v1/` and speak JSON. A success answers `{"data": …}`, a
 
 | Route | Body | Answer |
 |---|---|---|
-| `POST /auth/login` | `username`, `password` | `state`: `second_factor` or `enrollment`; `csrf_token`; `username` |
-| `POST /auth/second-factor` | `code` (TOTP or backup code) | `state: active`, `operator`, `csrf_token`, `backup_codes_left` |
+| `POST /auth/login` | `username`, `password` | `state`: `second_factor` (whenever a second factor is set up), else `enrollment`; `csrf_token`; `username` |
+| `POST /auth/second-factor` | `code` (TOTP or backup code) | `state: active` and `operator`, or `state: enrollment` when a temporary password must be replaced first; `csrf_token`, `backup_codes_left` |
 | `POST /auth/logout` | | `state: anonymous` |
 | `GET /auth/session` | | `state`: `anonymous`, `expired`, `second_factor`, `enrollment` or `active`; `csrf_token`; `idle_minutes`; `operator` when active |
 
-Refusals of `login`: 401 `refused` (the same for an unknown name and a wrong password), 403 `disabled` (right password, disabled account), 429 `locked` or `rate_limited` with `retry_after` in seconds and the `Retry-After` header. `second-factor`: 401 `refused`, 401 `no_pending_sign_in`, 429 as above.
+Refusals of `login`: 400 `bad_request` (a username or password missing, or not UTF-8 text; the latter counts as a failed attempt), 401 `refused` (the same for an unknown name and a wrong password), 403 `disabled` (right password, disabled account), 429 `locked` or `rate_limited` with `retry_after` in seconds and the `Retry-After` header. `second-factor`: 401 `refused`, 401 `no_pending_sign_in`, 429 as above.
 
 ## Enrollment
 
@@ -26,7 +26,7 @@ Open only to a session in the `enrollment` state; any other session gets 401 `no
 
 | Route | Body | Answer |
 |---|---|---|
-| `POST /auth/enroll/password` | `new_password` (12 to 1024 characters) | the session state: still `enrollment`, or `second_factor` if a second factor is already set up |
+| `POST /auth/enroll/password` | `new_password` (12 to 1024 characters) | the session state: still `enrollment`, or `active` if a second factor is already set up (it was proven before) |
 | `POST /auth/enroll/totp` | | `secret`, `otpauth_uri` (the only answer that carries the secret) |
 | `POST /auth/enroll/totp/confirm` | `code` | `state: active`, `operator`, `csrf_token`, `backup_codes` (ten, shown only here) |
 
@@ -98,6 +98,36 @@ An entry:
   "prev_hash": "…", "hash": "…"
 }
 ```
+
+### Audit actions
+
+The `action` of an entry is one of these codes, the same everywhere (filters, exports, interface):
+
+| Action | Results | When |
+|---|---|---|
+| `password_accepted` | `ok` | right password; `details.next` is `second_factor` or `enrollment` |
+| `sign_in` | `ok` | second factor accepted; `details.next` is `active`, or `enrollment` when a temporary password must be replaced |
+| `sign_in_failed` | `failed`, `refused` | wrong password or code (`failed`); locked, rate-limited, disabled or unreadable attempt (`refused`, with `reason`) |
+| `unknown_account` | `failed` | password tried for a name that has no account |
+| `sign_out` | `ok` | session closed by its operator |
+| `step_up_failed` | `refused` | missing or wrong fresh code; `details.action` names the action refused |
+| `password_changed` | `ok`, `refused` | at enrollment (`by: enrollment`) or by the operator (`by: self`) |
+| `second_factor_enrolled` | `ok` | second factor confirmed |
+| `backup_codes_renewed` | `ok` | new backup codes |
+| `sessions_closed` | `ok` | sessions of an operator closed, by themselves or by a `console_admin` |
+| `operator_created` | `ok`, `refused` | operator created (by `cli` for `create-admin`) |
+| `operator_updated` | `ok`, `refused` | name, e-mail, role or state changed; `before` and `after` |
+| `operator_password_reset` | `ok` | temporary password set by a `console_admin` |
+| `operator_second_factor_reset` | `ok` | second factor removed by a `console_admin` |
+| `operator_unlocked` | `ok` | lock of an account name lifted |
+| `settings_changed` | `ok`, `refused` | console settings |
+| `key_rotated` | `ok` | console key rotated (`cli`) |
+| `audit_verified` | `ok` | chain verified |
+| `audit_exported` | `ok` | log exported |
+| `instance_added`, `instance_edited`, `instance_removed`, `tls_trusted` | | reserved for the instances |
+| `scope_changed`, `out_of_scope` | | reserved for the scopes |
+
+An action of the console that is not in this list is refused before anything is written.
 
 The answer of `POST /api/v1/audit/verify`: `{"valid": true, "count": 12, "first_bad_rank": null, "reason": null}`; when the chain is broken, `first_bad_rank` is the first rank at fault and `reason` one of `missing`, `broken_link`, `altered`, `beyond_head`.
 

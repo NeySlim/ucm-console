@@ -29,11 +29,19 @@ def neutralise(cell):
 
 
 def _rows(engine):
-    # the head is read first: every entry up to it is committed, later ones wait for the next export
+    # the head is read first: every entry up to it is committed, later ones wait for the next export;
+    # one short connection per page, so no read transaction stays open while the body is sent
     with engine.connect() as conn:
         head = chain.read_head(conn)
-        yield head
-        yield from chain.iter_entries(conn, head["rank"])
+    yield head
+    after = 0
+    while after < head["rank"]:
+        with engine.connect() as conn:
+            page = chain.read_page(conn, after, head["rank"])
+        if not page:
+            return
+        yield from page
+        after = page[-1]["rank"]
 
 
 def _csv(engine):

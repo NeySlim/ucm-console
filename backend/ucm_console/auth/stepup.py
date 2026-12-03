@@ -18,12 +18,13 @@ def check(operator, declaration):
         row = store.by_id(conn, operator_id)
         if row is None or row["state"] != "active":
             return False
+        lockout.serialise(conn, row["username"], address)
         if lockout.locked_seconds(conn, row["username"], address):
             accepted = False
         else:
             accepted = totp.consume_code(conn, row, code)
             if not accepted:
                 lockout.record_failure(conn, row["username"], address)
-    if not accepted:
-        audit_sink.record("auth.step_up", "refused", details={"action": declaration.action})
+        if not accepted:
+            audit_sink.record("step_up_failed", "refused", details={"action": declaration.action}, conn=conn)
     return accepted

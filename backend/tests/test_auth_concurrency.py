@@ -1,0 +1,101 @@
+"""Failures counted under parallel attempts: the threshold holds however many requests arrive together."""
+import threading
+import time
+
+from sqlalchemy import text
+
+from tests.support.auth import PASSWORD
+
+from ucm_console import db
+from ucm_console.auth import lockout, passwords, sessions, totp
+
+THRESHOLD = 3
+PARALLEL = 12
+WRONG_CODE = "000000"
+
+
+def _slow(monkeypatch, module, name, seconds=0.3):
+    original = getattr(module, name)
+
+    def slow(*args, **kwargs):
+        time.sleep(seconds)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(module, name, slow)
+
+
+def _together(calls):
+    """Run the calls at once in threads; return their results."""
+    start = threading.Barrier(len(calls))
+    results = [None] * len(calls)
+
+    def run(i, call):
+        start.wait()
+        results[i] = call()
+
+    threads = [threading.Thread(target=run, args=(i, c)) for i, c in enumerate(calls)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(60)
+    return results
+
+
+def _failures(app, username):
+    with db.engine_of(app).connect() as conn:
+        return conn.execute(text("SELECT COUNT(*) FROM sign_in_failures WHERE username = :u"),
+                            {"u": username}).scalar()
+
+
+def _same_session(auth, browser):
+    """Another client on the session of `browser`: the cookie and its CSRF token."""
+    other = auth.browser()
+    other.set_cookie(sessions.COOKIE, browser.cookie())
+    other.environ_base["HTTP_X_CSRF_TOKEN"] = browser.environ_base["HTTP_X_CSRF_TOKEN"]
+    return other
+
+
+def _limits(auth):
+    auth.set(lockout.LOCKOUT_THRESHOLD, THRESHOLD)
+    auth.set(lockout.ADDRESS_LOCKOUT_THRESHOLD, 1000)
+
+
+def test_parallel_wrong_passwords_stop_at_the_threshold(auth, monkeypatch):
+    auth.operator("dana")
+    _limits(auth)
+    # a slow hash: every request is past the count before the first one is refused
+    _slow(monkeypatch, passwords, "verify_password")
+    browsers = [auth.browser() for _ in range(PARALLEL)]
+    statuses = _together([
+        (lambda b=b: b.post("/api/v1/auth/login", json={"username": "dana", "password": "wrong password!"})
+         .status_code) for b in browsers])
+    assert sorted(statuses) == [401] * THRESHOLD + [429] * (PARALLEL - THRESHOLD)
+    assert _failures(auth.app, "dana") == THRESHOLD
+
+
+def test_parallel_wrong_codes_stop_at_the_threshold(auth, monkeypatch):
+    auth.operator("dana")
+    _limits(auth)
+    b = auth.browser()
+    assert b.post("/api/v1/auth/login", json={"username": "dana", "password": PASSWORD}).status_code == 200
+    _slow(monkeypatch, totp, "consume_code")
+    clients = [_same_session(auth, b) for _ in range(PARALLEL)]
+    statuses = _together([
+        (lambda c=c: c.post("/api/v1/auth/second-factor", json={"code": WRONG_CODE}).status_code)
+        for c in clients])
+    assert sorted(statuses) == [401] * THRESHOLD + [429] * (PARALLEL - THRESHOLD)
+    assert _failures(auth.app, "dana") == THRESHOLD
+
+
+def test_parallel_wrong_fresh_codes_stop_at_the_threshold(auth, monkeypatch):
+    _, secret = auth.operator("dana")
+    b = auth.browser()
+    auth.sign_in(b, "dana", secret)
+    _limits(auth)
+    _slow(monkeypatch, totp, "consume_code")
+    clients = [_same_session(auth, b) for _ in range(PARALLEL)]
+    statuses = _together([
+        (lambda c=c: c.post("/api/v1/account/backup-codes", headers={"X-Fresh-Code": WRONG_CODE}).status_code)
+        for c in clients])
+    assert statuses == [403] * PARALLEL
+    assert _failures(auth.app, "dana") == THRESHOLD

@@ -27,7 +27,7 @@ Administration is open to `console_admin` only. Every change below asks for a fr
 - **Create an operator**: username (lower case; letters, digits, `.`, `_`, `@`, `-`), display name, optional e-mail, role. The console draws a temporary password and shows it once; give it to the person by a channel you trust. They must replace it and set up their second factor before anything else is open to them.
 - **Change the role, the name or the e-mail; disable or enable**. A change of role gives every open session of the operator a new id: their browser must sign in again. Disabling closes all their sessions.
 - **Guards**: the last active `console_admin` can be neither disabled nor given another role (`last_admin`), and nobody can disable their own account (`cannot_disable_self`).
-- **Reset the password**: a new temporary password, shown once; the operator's sessions are closed. Their second factor stays and is asked for after the new password.
+- **Reset the password**: a new temporary password, shown once; the operator's sessions are closed. Their second factor stays: they prove it first, then choose a new password.
 - **Reset the second factor**: the authenticator secret and the backup codes are deleted and the sessions closed; at the next sign-in the operator sets up a new second factor.
 - **Lift the lock** of an account name after too many failures. A lock on an address ends on its own.
 - **Close the sessions** of an operator.

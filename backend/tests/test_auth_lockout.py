@@ -83,3 +83,25 @@ def test_code_failures_count_and_an_admin_unlocks(auth):
     resp = a.post(f"/api/v1/operators/{sam['id']}/unlock")
     assert resp.status_code == 200 and resp.get_json()["data"]["locked"] is False
     assert _try(auth.browser("10.0.0.10"), "sam", PASSWORD).status_code == 200
+
+
+def test_ipv6_counts_per_64_prefix(auth):
+    auth.operator("dana")
+    auth.set(lockout.ADDRESS_LOCKOUT_THRESHOLD, 5)
+    auth.set(lockout.LOCKOUT_THRESHOLD, 50)
+    # five failures from five addresses of one /64: the whole prefix waits
+    for i in range(5):
+        assert _try(auth.browser(f"2001:db8:1:2::{i + 1:x}"), f"guess{i}").status_code == 401
+    resp = _try(auth.browser("2001:db8:1:2:ffff::9"), "dana", PASSWORD)
+    assert resp.status_code == 429 and resp.get_json()["error"]["code"] == "locked"
+    assert _try(auth.browser("2001:db8:1:3::1"), "dana", PASSWORD).status_code == 200
+
+
+def test_ipv6_rate_limit_per_64_prefix(auth):
+    auth.set(lockout.ADDRESS_LOCKOUT_THRESHOLD, 1000)
+    auth.set(lockout.LOCKOUT_THRESHOLD, 50)
+    for i in range(lockout.RATE_LIMIT):
+        assert _try(auth.browser(f"2001:db8::{i + 1:x}"), f"name{i}").status_code == 401
+    resp = _try(auth.browser("2001:db8::abcd:1"), "another")
+    assert resp.status_code == 429 and resp.get_json()["error"]["code"] == "rate_limited"
+    assert _try(auth.browser("2001:db8:0:1::1"), "another").status_code == 401

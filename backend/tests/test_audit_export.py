@@ -2,11 +2,13 @@ import csv
 import hashlib
 import io
 import json
+import sqlite3
 
 import pytest
 
+from tests.support.database import on_postgres
 from tests.support.operators import as_operator
-from ucm_console import audit_sink
+from ucm_console import audit_sink, db
 from ucm_console.audit import chain
 
 DANGEROUS = ("=", "+", "-", "@", "\t", "\r")
@@ -78,3 +80,29 @@ def test_json_export_reverifies(app, admin):
     doc["entries"][1]["instance_name"] = "Geneva"
     assert _recompute(doc) == 2
     assert chain.verify_export(doc).first_bad_rank == 2
+
+
+def test_export_holds_no_lock_while_it_streams(app, admin, monkeypatch):
+    if on_postgres():
+        pytest.skip("SQLite only: PostgreSQL readers never block a writer")
+    monkeypatch.setattr(chain, "PAGE", 2)
+    with app.app_context():
+        for i in range(5):
+            audit_sink.record("instance_edited", "ok", details={"i": i})
+    resp = admin.get("/api/v1/audit/export.json", buffered=False)
+    chunks = iter(resp.response)
+    received = [next(chunks), next(chunks)]
+    # a writer with a short wait: a reader holding the base would make it fail with "database is locked"
+    path = db.engine_of(app).url.database
+    other = sqlite3.connect(path, timeout=1, isolation_level=None)
+    try:
+        other.execute("BEGIN IMMEDIATE")
+        other.execute("INSERT INTO settings (key, value, updated_at) VALUES ('probe.export', '1', 'now')")
+        other.execute("COMMIT")
+    finally:
+        other.close()
+    received.extend(chunks)
+    resp.close()
+    doc = json.loads("".join(c.decode() if isinstance(c, bytes) else c for c in received))
+    assert len(doc["entries"]) == 6
+    assert chain.verify_export(doc).valid
