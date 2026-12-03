@@ -116,3 +116,15 @@ def test_removed_instance_takes_its_causes_along(admin):
     with db.engine_of(app).begin() as conn:
         conn.execute(text("DELETE FROM instances WHERE id = 2"))
     assert _causes(app, 2) == []
+
+
+def test_an_unread_finding_closes_nothing_in_its_dimension(admin, auth):
+    app = admin.env.app
+    put_state(app, 2, flags=("key_no_network",), certificate_days=10)
+    record(app, 2)
+    auth.clock.advance(600)
+    # the TLS certificate is still read and watched; the key was not read again
+    put_state(app, 2, flags=("key_check_failed",), certificate_days=10, at=auth.clock.t)
+    record(app, 2)
+    assert {(c["nature"], c["closed_at"]) for c in _causes(app, 2)} == {
+        ("key_no_network", None), ("tls_expires_soon", None)}

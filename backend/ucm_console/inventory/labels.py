@@ -91,8 +91,9 @@ def exists(conn, name):
 
 
 def hold_against_rename(conn):
-    """First statement of a writer of instance_labels or of instance rows the rename's cascade reaches: it then
-    runs wholly before or after a label rename (SHARE ROW EXCLUSIVE below), never holding a row the rename waits on."""
+    """First statement of a writer of instance_labels, of instance rows the rename's cascade reaches or of the
+    objectives (PUT /objectives): it then runs wholly before or after a label rename (SHARE ROW EXCLUSIVE below),
+    never holding a row the rename waits on."""
     if conn.dialect.name == "postgresql":
         conn.execute(text("LOCK TABLE operator_scopes IN ROW EXCLUSIVE MODE"))
 

@@ -14,7 +14,7 @@ def _iso(epoch):
 def sync(conn, instance_id, posture, now):
     """Record the causes of one evaluation: open the new ones, refresh those that last, close those gone.
 
-    A dimension that was not read closes nothing: what it said last is not known to be over."""
+    A dimension not wholly read (one finding unread) closes nothing: what it said last is not known to be over."""
     present = {(c["dimension"], c["nature"]): c for c in posture["causes"]}
     for (dimension, nature), cause in present.items():
         conn.execute(text(
@@ -24,7 +24,7 @@ def sync(conn, instance_id, posture, now):
             "DO UPDATE SET verdict = excluded.verdict, params = excluded.params, last_seen_at = excluded.last_seen_at"),
             {"i": instance_id, "d": dimension, "n": nature, "v": cause["verdict"],
              "p": json.dumps(cause["params"], separators=(",", ":")), "now": now})
-    read = [d for d, v in posture["dimensions"].items() if v["verdict"] != UNREAD]
+    read = [d for d, v in posture["dimensions"].items() if all(f["verdict"] != UNREAD for f in v["findings"])]
     if not read:
         return
     still = conn.execute(text(
