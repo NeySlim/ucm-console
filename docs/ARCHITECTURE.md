@@ -41,6 +41,10 @@ Migrations are numbered files, `backend/ucm_console/migrations/NNN_name.py`, eac
 
 Migration 001 creates `settings` (key, value) and `sealed_columns`, the registry of the columns that hold sealed secrets.
 
+### Aggregates
+
+`aggregates/daily.py` registers on `after_poll` and merges each written poll into the row of its instance and UTC day (`daily_aggregates`, migration 009, key `(instance_id, day)`): counts are added, end-of-day figures replaced, verdicts keep the worst. The row stores the `last_poll_at` it counted, so a replayed hook, or a collector restarted in the day, counts nothing twice. `purge.py` deletes days older than 396 under the lease, from the collector's hourly purge.
+
 ## Request path
 
 Every request goes through, in order: the client address (read behind the declared proxies), the network access list (every route except `/health`), then the access policy. Every route declares its policy with `@policy(action=…, role=…, scope=…, fresh_code=…)`; a route without a declaration is refused with 403, and a test fails when any rule of the URL map has none. The roles are `fleet_viewer`, `fleet_operator` and `console_admin`, each including the previous one; `public` routes (`/health`, the interface) need no operator.

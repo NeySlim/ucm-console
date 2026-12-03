@@ -199,6 +199,12 @@ class Collector:
             self._lost = True
         except Exception as exc:
             log.error("collector: purge failed: %s", type(exc).__name__)
+        try:
+            aggregates_purge(self.app, self.lease, now)
+        except lease_mod.LeaseLost:
+            self._lost = True
+        except Exception as exc:
+            log.error("collector: aggregates purge failed: %s", type(exc).__name__)
 
     # -- running
 
@@ -233,6 +239,13 @@ class Collector:
         if self.holding:
             self.lease.release()
         self.holding = False
+
+
+def aggregates_purge(app, lease, now):
+    # imported here: the aggregates register on this package's hooks
+    from ..aggregates.purge import purge as run
+
+    return run(app, lease, now)
 
 
 def served(app, lease, held, ident, request):

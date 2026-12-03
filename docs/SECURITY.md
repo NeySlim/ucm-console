@@ -149,6 +149,10 @@ Each entry carries the hash of the entry before it and its own hash: SHA-256 of 
 
 `POST /api/v1/audit/verify` walks the whole chain and answers with the first rank at fault and the reason (`missing`, `broken_link`, `altered`, `beyond_head`). The JSON export (`GET /api/v1/audit/export.json`) carries the entries, the starting hash and the head: the chain can be checked again from that file alone, away from the console. In the CSV export, a cell that a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, a tab or a line break) is prefixed with `'`. Both exports are themselves entries of the log.
 
+## What the console keeps over time
+
+Besides the state of each instance and its 30 days of transitions (`collector.retention_days`), the console keeps one row per instance and UTC day in `daily_aggregates`, for 13 months (396 days): the number of polls and answers, the version running at the last poll and whether it was current, the age in hours of the oldest newest-backup seen that day and whether it met the objective applied (and that objective), and the worst verdict of each dimension. It holds numbers, booleans, a version number and verdicts only: no CA name, health message or raw answer. A day the console did not poll has no row. The collector that holds the lease purges older rows every hour, and the rows go with their instance when it is removed. The rows still say when an instance was up to date; keep the volume of the database encrypted.
+
 ### Limits
 
 The chain proves that the log was not edited, cut or reordered in part. It does not stop someone who holds the database from rewriting the whole chain and its head: keep exports outside the console host and compare their head with a later export to detect that.

@@ -1,0 +1,61 @@
+"""The daily row of an instance: counts of the day, replay, restart, UTC boundary, days without a poll."""
+from tests.support.aggregates import DAY, MIDNIGHT, rows
+from tests.support.collector import make_collector, poll
+from ucm_console.collector import hooks
+
+pytest_plugins = ("tests.support.loopback", "tests.support.inventory", "tests.support.collector_fixtures")
+
+
+def test_counts_of_a_day(admin, fake_instance, enrolled, collector, auth):
+    auth.clock.t = MIDNIGHT + 3600
+    poll(collector, enrolled)
+    auth.clock.advance(60)
+    fake_instance.respond(status=503)
+    poll(collector, enrolled)
+    auth.clock.advance(60)
+    fake_instance.respond()
+    poll(collector, enrolled)
+    [row] = rows(admin.env.app, enrolled)
+    assert (row["day"], row["polls"], row["answers"]) == ("2027-01-15", 3, 2)
+    assert row["version"] == "3.4" and row["objective_hours"] == 168
+    assert row["availability"] == "action" and row["backup_in_objective"] == 0
+    assert row["backup_age_hours"] > 168
+
+
+def test_replayed_poll_is_not_counted_twice(admin, fake_instance, enrolled, collector, auth):
+    auth.clock.t = MIDNIGHT + 3600
+    outcome = poll(collector, enrolled)
+    for _ in range(3):
+        with admin.env.app.app_context():
+            hooks.run({"id": enrolled, "name": "pki"}, outcome.state, outcome)
+    assert [(r["polls"], r["answers"]) for r in rows(admin.env.app)] == [(1, 1)]
+
+
+def test_restart_midday_keeps_the_counts(admin, fake_instance, enrolled, collector, app, auth):
+    auth.clock.t = MIDNIGHT + 3600
+    poll(collector, enrolled)
+    collector.close()
+    collector.lease.release()
+    auth.clock.advance(7200)
+    restarted = make_collector(app, auth.clock)
+    try:
+        poll(restarted, enrolled)
+    finally:
+        restarted.close()
+    assert [(r["day"], r["polls"], r["answers"]) for r in rows(app)] == [("2027-01-15", 2, 2)]
+
+
+def test_day_boundary_is_utc(admin, fake_instance, enrolled, collector, app, auth):
+    auth.clock.t = MIDNIGHT + DAY - 20
+    poll(collector, enrolled)
+    auth.clock.advance(40)
+    poll(collector, enrolled)
+    assert [(r["day"], r["polls"]) for r in rows(app)] == [("2027-01-15", 1), ("2027-01-16", 1)]
+
+
+def test_day_without_poll_has_no_row(admin, fake_instance, enrolled, collector, app, auth):
+    auth.clock.t = MIDNIGHT + 3600
+    poll(collector, enrolled)
+    auth.clock.advance(3 * DAY)
+    poll(collector, enrolled)
+    assert [r["day"] for r in rows(app)] == ["2027-01-15", "2027-01-18"]

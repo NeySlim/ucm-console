@@ -53,3 +53,8 @@ tests/test_posture_expiry.py
 tests/test_posture_api.py
 tests/test_posture_dates.py
 tests/test_posture_key_check.py
+tests/test_aggregates_daily.py
+tests/test_aggregates_content.py
+tests/test_aggregates_purge.py
+tests/test_aggregates_cascade.py
+tests/test_aggregates_api.py
