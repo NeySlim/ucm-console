@@ -66,6 +66,7 @@
     "title": "Modifier {{name}}",
     "urlChange": "Changer l’adresse ou le mode de confiance efface la clé enregistrée : collez-la de nouveau et confirmez de nouveau le certificat.",
     "changeTrust": "Changer le mode de confiance",
+    "keepTrust": "Garder le mode de confiance actuel",
     "save": "Enregistrer",
     "saved": "{{name}} a été enregistrée."
   },

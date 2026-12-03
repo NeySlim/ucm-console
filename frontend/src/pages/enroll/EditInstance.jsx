@@ -43,6 +43,8 @@ function Edit({ instance, onClose, onSaved }) {
   const moved = url.trim() !== instance.url
   // a new address or a new trust mode: both are confirmed on the certificate presented now
   const reaching = moved || retrust
+  // only a trust that is sent is confirmed on the fingerprint: the same pin mode sends none
+  const sendsTrust = moved || (retrust && (trust !== instance.trust_mode || trust === 'ca'))
 
   const changes = () => {
     const body = {}
@@ -50,7 +52,7 @@ function Edit({ instance, onClose, onSaved }) {
     const next = [...parseLabels(labels).labels].sort()
     if (!sameList(next, [...(instance.labels || [])].sort())) body.labels = next
     if (moved) body.url = probe.url
-    if (moved || (retrust && (trust !== instance.trust_mode || trust === 'ca'))) {
+    if (sendsTrust) {
       body.trust = trust === 'ca' ? { mode: 'ca', ca_pem: caPem } : { mode: trust }
       body.fingerprint = probe.certificate.fingerprint
     }
@@ -64,7 +66,7 @@ function Edit({ instance, onClose, onSaved }) {
     if (!url.trim()) found.url = 'enroll:add.urlMissing'
     else if (!isHttps(url)) found.url = 'enroll:add.urlHttps'
     if (parseLabels(labels).invalid) found.labels = 'enroll:add.labelsInvalid'
-    if (probe && reaching) {
+    if (probe && sendsTrust) {
       if (!confirmed) found.confirm = 'enroll:add.confirmMissing'
       if (trust === 'ca' && !caPem.trim()) found.caPem = 'enroll:add.caInvalid'
     }
@@ -90,6 +92,16 @@ function Edit({ instance, onClose, onSaved }) {
     }
     if (!Object.keys(changes()).length) return onClose?.()
     setConfirming(true)
+  }
+
+  const keepTrust = () => {
+    setRetrust(false)
+    setProbe(null)
+    setConfirmed(false)
+    setTrust(instance.trust_mode || 'pin')
+    setCaPem(instance.ca_pem || '')
+    setIssue(null)
+    setErrors((x) => ({ ...x, confirm: null, caPem: null }))
   }
 
   const changeUrl = (value) => {
@@ -135,7 +147,7 @@ function Edit({ instance, onClose, onSaved }) {
       actions={
         <>
           <button type="button" className="btn" onClick={() => onClose?.()} disabled={busy}>{t('enroll:add.cancel')}</button>
-          <button type="submit" form={formId} className="btn pri" disabled={busy || isBlocking(issue) || (reaching && probe && !confirmed)}>
+          <button type="submit" form={formId} className="btn pri" disabled={busy || isBlocking(issue) || (sendsTrust && probe && !confirmed)}>
             <Icon name={reaching && !probe ? 'right' : 'check'} />
             {t(reaching && !probe ? (busy ? 'enroll:add.connecting' : 'enroll:add.connect') : 'enroll:edit.save')}
           </button>
@@ -154,6 +166,13 @@ function Edit({ instance, onClose, onSaved }) {
           <p>
             <button type="button" className="btn sm" onClick={() => setRetrust(true)}>
               {t('enroll:edit.changeTrust')}
+            </button>
+          </p>
+        ) : null}
+        {retrust && !moved ? (
+          <p>
+            <button type="button" className="btn sm" onClick={keepTrust} disabled={busy}>
+              {t('enroll:edit.keepTrust')}
             </button>
           </p>
         ) : null}
@@ -178,7 +197,9 @@ function Edit({ instance, onClose, onSaved }) {
               onCaPem={(v) => { setCaPem(v); setErrors((x) => ({ ...x, caPem: null })) }}
               caError={errors.caPem}
             />
-            <ConfirmFingerprint checked={confirmed} onChange={(v) => { setConfirmed(v); setErrors((x) => ({ ...x, confirm: null })) }} error={errors.confirm} />
+            {sendsTrust ? (
+              <ConfirmFingerprint checked={confirmed} onChange={(v) => { setConfirmed(v); setErrors((x) => ({ ...x, confirm: null })) }} error={errors.confirm} />
+            ) : null}
           </>
         ) : null}
       </form>

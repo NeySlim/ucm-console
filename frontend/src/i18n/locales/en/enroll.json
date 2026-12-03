@@ -66,6 +66,7 @@
     "title": "Edit {{name}}",
     "urlChange": "Changing the address or the trust mode erases the stored key: paste it again and confirm the certificate again.",
     "changeTrust": "Change the trust mode",
+    "keepTrust": "Keep the current trust mode",
     "save": "Save",
     "saved": "{{name}} was saved."
   },
