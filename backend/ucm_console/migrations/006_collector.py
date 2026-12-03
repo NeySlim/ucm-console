@@ -15,6 +15,7 @@ def upgrade(op):
         "instance_id INTEGER PRIMARY KEY REFERENCES instances (id) ON DELETE CASCADE, "
         "state VARCHAR(20) NOT NULL, cause VARCHAR(40), detail VARCHAR(300), since BIGINT NOT NULL, "
         "last_poll_at BIGINT, last_answer_at BIGINT, failures INTEGER NOT NULL DEFAULT 0, "
+        "connect_failures INTEGER NOT NULL DEFAULT 0, "
         "next_poll_at BIGINT, cert_expires_at BIGINT, identity VARCHAR(12), data TEXT, "
         "key_checked_at BIGINT, key_flags TEXT, revision INTEGER NOT NULL DEFAULT 0)"
     )

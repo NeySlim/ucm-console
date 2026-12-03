@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 KEY_EVERY = 3600   # the key is read again once an hour: scopes, networks, expiry
 MAX_FLAGGED_KEYS = 20
 STATE_COLUMNS = ("instance_id", "state", "cause", "detail", "since", "last_poll_at", "last_answer_at", "failures",
-                 "next_poll_at", "cert_expires_at", "identity", "data", "key_checked_at", "key_flags", "revision")
+                 "connect_failures", "next_poll_at", "cert_expires_at", "identity", "data", "key_checked_at", "key_flags", "revision")
 
 
 @dataclass(frozen=True)
@@ -112,6 +112,8 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
         now = clock()
         previous = before["state"] if before else states.PENDING
         failures = before["failures"] if before else 0
+        # `down` counts only failures to connect or to get an answer; any answer starts the count again
+        connect_failures = before["connect_failures"] if before else 0
         values = {
             "cert_expires_at": before["cert_expires_at"] if before else None,
             "identity": before["identity"] if before else None,
@@ -125,10 +127,11 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
             reply = client.read_state(target)
         except InstanceError as exc:
             failures += 1
-            judgement = states.of_error(exc.code, failures)
+            connect_failures = connect_failures + 1 if states.is_connection_failure(exc.code) else 0
+            judgement = states.of_error(exc.code, connect_failures)
             answered, detail, cert = False, exc.detail or None, exc.certificate
         else:
-            failures = 0
+            failures = connect_failures = 0
             judgement, identity = states.of_answer(reply.data, row["instance_id"])
             answered, detail, cert = True, None, reply.certificate
             values.update(identity=identity, data=states.kept(reply.data), last_answer_at=int(now))
@@ -148,7 +151,8 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
         due = next_due(failures) if next_due else None
         values.update(instance_id=ident, state=state, cause=cause, detail=detail,
                       since=int(now) if state != previous or before is None else before["since"],
-                      last_poll_at=int(now), failures=failures, next_poll_at=int(due) if due else None,
+                      last_poll_at=int(now), failures=failures, connect_failures=connect_failures,
+                      next_poll_at=int(due) if due else None,
                       revision=row["revision"])
         if not _write(engine, lease, row, values, previous, instance_columns, int(now)):
             return None

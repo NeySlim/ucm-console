@@ -70,8 +70,13 @@ def of_answer(data, known_id):
     return Judgement(UNSUPPORTED, errors.SCHEMA), identity
 
 
+def is_connection_failure(code):
+    """No usable answer came back (connection, time limit, unreadable reply): what `down` counts."""
+    return code not in _BY_ERROR
+
+
 def of_error(code, failures):
-    """`failures`: consecutive failures, this one included."""
+    """`failures`: consecutive connection failures, this one included."""
     state = _BY_ERROR.get(code)
     if state is not None:
         return Judgement(state, code)

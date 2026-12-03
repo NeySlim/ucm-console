@@ -67,6 +67,20 @@ def test_down_needs_three_failures(admin, fake_instance, enrolled, collector):
         assert state(admin.env.app, enrolled)["state"] == expected
 
 
+def test_down_counts_only_connection_failures(admin, fake_instance, enrolled, collector):
+    # safe mode answers: they do not bring `down` closer
+    for behaviour, expected in (({"status": 503}, "safe_mode"), ({"status": 503}, "safe_mode"),
+                                ({"close": True}, "safe_mode"), ({"close": True}, "safe_mode"),
+                                ({"status": 503}, "safe_mode"), ({"close": True}, "safe_mode"),
+                                ({"close": True}, "safe_mode"), ({"close": True}, "down")):
+        fake_instance.respond(**behaviour)
+        admin.env.clock.advance(60)
+        poll(collector, enrolled)
+        assert state(admin.env.app, enrolled)["state"] == expected, behaviour
+    kept = state(admin.env.app, enrolled)
+    assert (kept["failures"], kept["connect_failures"]) == (8, 3)
+
+
 def test_transition_written_once_per_change(admin, fake_instance, enrolled, collector):
     for behaviour in ({}, {}, {}, {"status": 401}, {"status": 401}, {}, {}):
         fake_instance.respond(**behaviour)
