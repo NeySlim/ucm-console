@@ -22,9 +22,14 @@ The console tells the two supported generations apart by the answer of `verify` 
 
 These points are checked against real instances by the bench (see [DEVELOPMENT.md](DEVELOPMENT.md#testing-against-real-ucm-instances)):
 
-- `verify` answers every key it refuses (unknown, revoked, expired, used outside its networks) with `200` and `authenticated: false`. The console therefore reads the state route first when an instance is added or its key replaced: that route answers `401` for a key refused, and a `403` that says the key is not allowed from this address for a key used from elsewhere, which the console shows as such.
+- When an instance is added, the state route answers `401` for an expired key, `403` saying the key is not allowed from this address for a key used from elsewhere, and `403` for a key without `read:instance`; the console shows the first two as such and, for the third, reads the key and names the scope it lacks.
 - Without a `base_url`, UCM sends a request made to its IP address over to its own name (`302`), as 3.1, 3.4 and the 3.5 series do on the bench. The console follows no redirect and shows the "redirect" diagnostic: add the instance by the name in its certificate.
 - A cluster reports one `instance_id` on every node and through its load balancer, so the console keeps one instance whatever address it was added by. A node stopped cleanly is listed as `stopped` and the instance stays up; a node killed is listed as `stale` after about three minutes, and the instance is shown as degraded, never unreachable, while another node answers.
+
+These points are read in UCM's code and not played by the bench:
+
+- `verify` answers every key it refuses (unknown, revoked, expired, used outside its networks) with `200` and `authenticated: false`. The console therefore reads the state route first when an instance is added or its key replaced, since that route names the cause.
+- With a `base_url`, UCM also sends a request made to its IP address or to any other name over to the host of that `base_url` when the instance resolves that host, and serves the request where it arrived when it does not. The console shows the same "redirect" diagnostic.
 
 ## Versions verified
 
