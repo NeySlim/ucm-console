@@ -32,6 +32,8 @@ class Config:
     bind: str = DEFAULT_BIND
     workers: int = 2
     frontend_dist: Path = DEFAULT_FRONTEND_DIST
+    # `serve` runs the collector in each web worker unless CONSOLE_COLLECTOR=off (one polls, under the lease)
+    collector: bool = True
 
     def __post_init__(self):
         # networks given as text (CIDR) become network objects, whichever way the Config was built
@@ -83,6 +85,16 @@ def parse_networks(raw, origin):
     return tuple(networks)
 
 
+_SWITCH = {"on": True, "1": True, "true": True, "yes": True, "off": False, "0": False, "false": False, "no": False}
+
+
+def parse_switch(raw, origin):
+    value = _SWITCH.get(raw.strip().lower()) if raw.strip() else True
+    if value is None:
+        raise ConfigError(f"{origin} is on or off")
+    return value
+
+
 def load_config(environ=None):
     env = os.environ if environ is None else environ
     data_dir = Path(env.get("CONSOLE_DATA_DIR") or DEFAULT_DATA_DIR).absolute()
@@ -111,4 +123,5 @@ def load_config(environ=None):
         bind=env.get("CONSOLE_BIND") or DEFAULT_BIND,
         workers=max(1, workers),
         frontend_dist=Path(env["CONSOLE_FRONTEND_DIST"]) if env.get("CONSOLE_FRONTEND_DIST") else DEFAULT_FRONTEND_DIST,
+        collector=parse_switch(env.get("CONSOLE_COLLECTOR", ""), "CONSOLE_COLLECTOR"),
     )

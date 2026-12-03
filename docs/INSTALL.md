@@ -21,6 +21,7 @@ python -m ucm_console serve
 | `CONSOLE_BIND` | `0.0.0.0:9443` | listening address and port |
 | `CONSOLE_WORKERS` | `2` | gunicorn worker processes |
 | `CONSOLE_FRONTEND_DIST` | `frontend/dist` of the tree | built interface |
+| `CONSOLE_COLLECTOR` | `on` | `off` stops `serve` from polling the instances; run `python -m ucm_console collector` instead |
 
 Lists (`CONSOLE_TRUSTED_PROXIES`, `CONSOLE_ALLOWED_NETWORKS`) are separated by commas or spaces, for example `10.0.0.0/8, 192.168.1.10`.
 
@@ -31,6 +32,16 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 ```
 
 The console starts without a key as long as it stores no secret; once it does, it refuses to start without the key that sealed them (see [SECURITY.md](SECURITY.md)).
+
+## Collector
+
+By default `serve` also polls the instances, from each of its workers; a lease in the database lets only one of them poll at a time. To run the collector apart, for example on another host or in another container, set `CONSOLE_COLLECTOR=off` for `serve` and start:
+
+```sh
+python -m ucm_console collector
+```
+
+with the same `CONSOLE_DATABASE_URL` and encryption key as the console (the collector unseals the keys of the instances). Several collectors may run: one polls, the others wait and take over within 30 seconds when it stops. On SQLite, collectors and console must run on the same host, as the database file is shared; across hosts, use PostgreSQL, whose clock the lease follows. `rotate-key` refuses to run while a collector holds the data directory.
 
 ## Docker
 
