@@ -1,4 +1,5 @@
 """GET /auth/session serves the operator's scope and the labels the shell offers to narrow it (docs/API.md)."""
+from tests.support.auth import PASSWORD
 
 
 def _session(auth, name, role, scope=None):
@@ -45,3 +46,13 @@ def test_operator_without_scope_sees_nothing(auth, fleet):
 def test_no_scope_before_the_session_is_active(auth, fleet):
     b = auth.browser()
     assert "scope" not in b.get("/api/v1/auth/session").get_json()["data"]
+
+
+def test_no_scope_while_the_second_factor_is_pending(auth, fleet):
+    auth.operator("pat", role="fleet_viewer")
+    b = auth.browser()
+    resp = b.post("/api/v1/auth/login", json={"username": "pat", "password": PASSWORD})
+    assert resp.get_json()["data"]["state"] == "second_factor"
+    data = b.get("/api/v1/auth/session").get_json()["data"]
+    # a password alone proves nothing: the scope, like the operator, waits for the second factor
+    assert data["state"] == "second_factor" and "scope" not in data and "operator" not in data
