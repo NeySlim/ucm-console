@@ -100,7 +100,7 @@ Each failure of the wizard, and of the boxes below, is told by one sentence.
 
 ## Editing an instance
 
-"Edit" changes the name, the address and the labels; "Save" asks for a fresh code. Changing the address shows the certificate of the new address first, to compare and confirm as in the wizard, and **erases the stored key**: the console then asks for the key again ("Replace the key", `PUT /api/v1/instances/<id>/key`), and it goes only to the new address. The erased key stays valid on the instance until you revoke it there; the audit log keeps its prefix. Changing the trust mode alone (a pasted CA included) goes through the API (`PATCH /api/v1/instances/<id>`) with the same effect.
+"Edit" changes the name, the address and the labels; "Save" asks for a fresh code. Changing the address shows the certificate of the new address first, to compare and confirm as in the wizard, and **erases the stored key**: the console then asks for the key again ("Replace the key", `PUT /api/v1/instances/<id>/key`), and it goes only to the new address. The erased key stays valid on the instance until you revoke it there; the audit log keeps its prefix. "Change the trust mode" changes it alone (a pasted CA included) on the certificate the address presents now, with the same effect on the key.
 
 "Replace the key" pastes a new key, checked as in the wizard, through the trust already confirmed.
 
