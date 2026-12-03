@@ -53,3 +53,8 @@ tests/test_posture_expiry.py
 tests/test_posture_api.py
 tests/test_posture_dates.py
 tests/test_posture_key_check.py
+tests/test_alerts_lifecycle.py
+tests/test_alerts_ack.py
+tests/test_alerts_content.py
+tests/test_alerts_api.py
+tests/test_alerts_retention.py
