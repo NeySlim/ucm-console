@@ -140,11 +140,15 @@ def test_dev_falls_back_to_the_published_3_5(tmp_path):
 
 FAKE_DOCKER = """#!/bin/sh
 python3 -I -c 'import json, sys; print(json.dumps(sys.argv[1:]))' "$@" >> "$FAKE_DOCKER_LOG"
+case "$1" in
+  inspect) echo healthy;;
+  exec) echo "temporary password (shown once): fakepassword";;
+esac
 exit 0
 """
 
 
-def _play_bench_script(tmp_path, **env):
+def _play_bench_script(tmp_path, *args, **env):
     """bench.sh with a `docker` that records its arguments and succeeds: every Docker object the script asks for."""
     bin_dir, run_dir = tmp_path / "bin", tmp_path / "run"
     bin_dir.mkdir()
@@ -156,7 +160,7 @@ def _play_bench_script(tmp_path, **env):
     base.update(PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", FAKE_DOCKER_LOG=str(log),
                 CONSOLE_RUN_PREFIX="ucm-v3-cb-fake", CONSOLE_RUN_LABEL="ucm.console.run=fake",
                 CONSOLE_RUN_DIR=str(run_dir), **env)
-    result = subprocess.run(["bash", str(REPO / "scripts/ci/bench.sh"), "tests/bench/test_bench_contract.py"],
+    result = subprocess.run(["bash", str(REPO / "scripts/ci/bench.sh"), *(args or ("tests/bench/test_bench_contract.py",))],
                             env=base, capture_output=True, text=True, timeout=120)
     assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
     return [json.loads(line) for line in log.read_text().splitlines()]
@@ -181,3 +185,35 @@ def test_bench_requires_its_tests_unless_told_otherwise(tmp_path, given, expecte
     calls = _play_bench_script(tmp_path, **env)
     tests = [c for c in calls if c[0] == "run" and "ucm-v3-cb-fake-tests" in c]
     assert len(tests) == 1 and expected in tests[0]
+
+
+def test_plan_names_the_journey_and_refuses_another_file(tmp_path):
+    compose = _compose_module()
+    plan = json.loads((REPO / "scripts/bench/plan.json").read_text())
+    compose.build(compose.load(REPO / "scripts/bench/plan.json"), str(tmp_path), "p", "l=v")
+    assert (tmp_path / "journey.txt").read_text().strip() == "e2e/journey/journey.spec.js"
+    for bad in ("../e2e/x.spec.js", "e2e/x.js", "tests/bench/test_x.py", 3):
+        path = tmp_path / "bad.json"
+        path.write_text(json.dumps({**plan, "journey": bad}))
+        with pytest.raises(compose.PlanError, match="journey"):
+            compose.load(path)
+
+
+def test_bench_journey_plays_the_console_image_in_the_browser_image(tmp_path):
+    calls = _play_bench_script(tmp_path, "tests/journey.py", BENCH_JOURNEY_COLLECTOR="off")
+    # no `docker build`: its unnamed intermediate containers would sit outside the prefix
+    assert not [c for c in calls if c[0] in ("build", "buildx", "builder")]
+    loads = [c for c in calls if c[0] == "load"]
+    assert len(loads) == 1 and loads[0][1] == "-q"
+    runs = {c[c.index("--name") + 1]: c for c in calls if c[0] == "run"}
+    builder = runs["ucm-v3-cb-fake-cbuild"]
+    assert "type=docker,name=ucm-v3-cb-fake-console:run,dest=/out/image.tar" in builder
+    assert not {"--privileged", "--network", "-p", "--publish"} & set(builder)
+    console = runs["ucm-v3-cb-fake-console"]
+    assert "CONSOLE_COLLECTOR=off" in console and console[console.index("--network-alias") + 1] == "console"
+    assert not {"-p", "--publish", "-P", "--privileged"} & set(console)
+    journey = runs["ucm-v3-cb-fake-journey"]
+    assert "JOURNEY_SPEC=e2e/journey/journey.spec.js" in journey and "ucm-v3-cb-fake-journey:run" in journey
+    assert "ucm-v3-cb-fake-tests" not in runs, "the journey alone plays no pytest file"
+    for name, c in runs.items():
+        assert name.startswith("ucm-v3-cb-fake-") and c[c.index("--label") + 1] == "ucm.console.run=fake", name
