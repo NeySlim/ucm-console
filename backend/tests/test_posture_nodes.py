@@ -23,3 +23,12 @@ def test_cluster_with_unread_nodes_is_never_ok():
         posture = judge(view("up", answer=data(mode=mode)))
         assert verdict(posture, "availability") == ("unread", "nodes_not_read"), mode
         assert posture["worst"] != "ok"
+
+
+def test_cluster_without_a_counted_node_is_never_ok():
+    every_node_stopped = data(mode=ha((True, False), (True, False)))
+    no_node_object = data(mode={"ha": True, "node_id": "n0", "nodes": ["n0", 1]})
+    for answer in (every_node_stopped, no_node_object):
+        posture = judge(view("up", answer=answer))
+        assert verdict(posture, "availability") == ("unread", "nodes_not_read")
+        assert posture["worst"] != "ok"

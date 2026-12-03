@@ -78,7 +78,8 @@ def _nodes(data):
     if not isinstance(nodes, list) or not nodes:
         return None
     counted = [n for n in nodes if isinstance(n, dict) and n.get("stopped") is not True]
-    if any(not isinstance(n.get("stale"), bool) for n in counted):
+    # no node counted is no node read: never a cluster in order
+    if not counted or any(not isinstance(n.get("stale"), bool) for n in counted):
         return None
     return sum(1 for n in counted if not n["stale"]), len(counted)
 
