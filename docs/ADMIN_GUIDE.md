@@ -25,37 +25,37 @@ The key and the backup codes are never kept by the browser: a reload of step 3 d
 
 At each later sign-in, the console asks for the password, then for a code of the authenticator app or a backup code. An unknown username and a wrong password get the same message. A code is accepted once: the same code, or a backup code already used, is refused. After a backup code, the console tells how many are left.
 
-## Roles
+## Roles and scopes
+
+Administration, Roles and scopes shows the three fixed roles and what each may do, as the console's own access table gives it:
 
 | Role | Can |
 |---|---|
 | `fleet_viewer` | read what the console shows, manage their own account |
 | `fleet_operator` | as `fleet_viewer`, and act on instances (later versions) |
-| `console_admin` | everything, including operators and console settings |
+| `console_admin` | everything, including operators, labels, console settings and the audit log |
 
-A `fleet_viewer` or `fleet_operator` sees only the instances of their scope; a `console_admin` sees them all, whatever scope is recorded for them.
-
-## Giving a role and a scope
-
-Set the role when you create the operator, or change it later. Then give the scope with `PUT /api/v1/operators/<id>/scope` (see [API.md](API.md#roles-and-scopes)), which asks for a fresh code. A scope is one of:
+A `fleet_viewer` or `fleet_operator` sees only the instances of their scope; a `console_admin` sees them all, whatever scope is recorded for them. A scope is one of:
 
 - **All instances** (`all`);
-- **Instances carrying these labels** (`labels`): an instance is in scope when it carries at least one of them, including instances labelled later;
-- **These instances** (`instances`), named by their ids.
+- **Instances with these labels** (`labels`): an instance is in scope when it carries at least one of them, including instances labelled later;
+- **These instances** (`instances`), chosen in a list.
 
-An empty scope is refused. Until a scope is given, a new `fleet_viewer` or `fleet_operator` sees no instance. Changing a scope gives every open session of the operator a new id: their browser must sign in again, and the new scope applies at once. Every change is written to the audit log with the scope before and after.
+An empty scope is refused, and the page says so before anything is sent. The scope is chosen when the operator is created, and changed later in the operator's panel (or with `PUT /api/v1/operators/<id>/scope`, see [API.md](API.md#roles-and-scopes)); both ask for a fresh code. An operator created without a scope (by the API) sees no instance until one is given. Changing a scope gives every open session of the operator a new id: their browser must sign in again, and the new scope applies at once. Every change is written to the audit log with the scope before and after.
 
 ## Operators
 
-Administration is open to `console_admin` only. Every change below asks for a fresh code from the administrator's authenticator app (or one of their backup codes), except lifting a lock.
+Administration is open to `console_admin` only: for any other role its pages and the Audit log answer as a page that does not exist, and the rail does not list them. Every change below asks for a fresh code from the administrator's authenticator app (or one of their backup codes) in the dialog of the change, except lifting a lock.
 
-- **Create an operator**: username (lower case; letters, digits, `.`, `_`, `@`, `-`), display name, optional e-mail, role. The console draws a temporary password and shows it once; give it to the person by a channel you trust. They must replace it and set up their second factor before anything else is open to them.
-- **Change the role, the name or the e-mail; disable or enable**. A change of role gives every open session of the operator a new id: their browser must sign in again. Disabling closes all their sessions.
-- **Guards**: the last active `console_admin` can be neither disabled nor given another role (`last_admin`), and nobody can disable their own account (`cannot_disable_self`).
+The Operators section lists every account with its role, scope, second factor (set up or pending), state (active, locked or disabled) and last sign-in, with a search on name, username and e-mail and a filter by role. Selecting a name opens the operator's panel.
+
+- **Create an operator**: username (lower case; letters, digits, `.`, `_`, `@`, `-`), display name, optional e-mail, role, and the scope of a fleet role. The console draws a temporary password and shows it once, in a dialog that forgets it when closed; give it to the person by a channel you trust. They must replace it and set up their second factor before anything else is open to them.
+- **Change the role, the scope, the name or the e-mail; disable or enable**. A change of role gives every open session of the operator a new id: their browser must sign in again. Disabling closes all their sessions.
+- **Guards**, shown in the panel before anything is sent: the last active `console_admin` can be neither disabled nor given another role (`last_admin`), and nobody can disable their own account (`cannot_disable_self`).
 - **Reset the password**: a new temporary password, shown once; the operator's sessions are closed. Their second factor stays: they prove it first, then choose a new password.
 - **Reset the second factor**: the authenticator secret and the backup codes are deleted and the sessions closed; at the next sign-in the operator sets up a new second factor.
-- **Lift the lock** of an account name after too many failures. A lock on an address ends on its own.
-- **Close the sessions** of an operator.
+- **Unlock** an account name locked after too many failures. A lock on an address ends on its own.
+- **Close all sessions** of an operator: their browser goes back to the sign-in page.
 
 ## Adding an instance
 
@@ -82,20 +82,31 @@ Type the name of the instance and a fresh code. The console asks the instance to
 
 ## Labels
 
-A label is `key:value` (`env:production`, `client:acme`, `site:paris`) or one word (`fips`, `partner`): lower case letters, digits, `.`, `_` and `-`, at most 64 characters. Scopes are built on labels. A label that a scope or an objective uses cannot be deleted; renaming a label renames it on the instances, in the scopes and in the objectives at once.
+A label is `key:value` (`env:production`, `client:acme`, `site:paris`) or one word (`fips`, `partner`): lower case letters, digits, `.`, `_` and `-`, at most 64 characters. Scopes are built on labels.
 
-## Settings
+Administration, Labels lists each label with the number of instances that carry it and the number of operators whose scope names it. **Rename** renames it on the instances, in the scopes and in the objectives at once. **Delete** removes it from the instances that carry it; a label that a scope or an objective uses cannot be deleted, and the page says how many operators it scopes instead of sending the deletion. Both ask for a fresh code.
 
-| Setting | Default | Range | Meaning |
-|---|---|---|---|
-| `session.idle_minutes` | 30 | 5 to 1440 | a session without any API request for this long is closed |
-| `sign_in.lockout_threshold` | 5 | 3 to 50 | failures that lock an account name |
-| `sign_in.address_lockout_threshold` | 20 | 5 to 1000 | failures that lock a client address |
-| `sign_in.lockout_minutes` | 15 | 1 to 1440 | window in which failures are counted, and length of the lock |
+## Console settings
 
-They are changed with `PUT /api/v1/settings` (see [API.md](API.md)), which needs a fresh code.
+Administration, Console settings groups what the console's own settings change; **Save** sends only the changed values and asks for a fresh code, **Discard the changes** puts the stored values back.
 
-The network access list (`access.allowed_networks`) is described in [SECURITY.md](SECURITY.md); if it locks every administrator out, `python -m ucm_console reset-access-list` on the console host puts `CONSOLE_ALLOWED_NETWORKS` back in force.
+| Setting | Shown as | Default | Range | Meaning |
+|---|---|---|---|---|
+| `access.allowed_networks` | Allowed networks | `CONSOLE_ALLOWED_NETWORKS` | 0 to 256 networks | addresses or CIDR ranges that may reach the console, one per line; empty: every address |
+| `session.idle_minutes` | Sign out after inactivity | 30 | 5 to 1440 | a session without any API request for this long is closed |
+| `sign_in.lockout_threshold` | Failed attempts before a delay | 5 | 3 to 50 | failures that lock an account name |
+| `sign_in.address_lockout_threshold` | (API only) | 20 | 5 to 1000 | failures that lock a client address |
+| `sign_in.lockout_minutes` | (API only) | 15 | 1 to 1440 | window in which failures are counted, and length of the lock |
+
+The page refuses, before sending, an access list that would leave out the address the console sees for your own session, and the server refuses it as well (`would_lock_out`). About shows the version of the console and where its encryption key was read (the key file or the environment, both outside the database), never the key. The same settings are changed with `PUT /api/v1/settings` (see [API.md](API.md)).
+
+The network access list is described in [SECURITY.md](SECURITY.md); if it locks every administrator out, `python -m ucm_console reset-access-list` on the console host puts `CONSOLE_ALLOWED_NETWORKS` back in force.
+
+## Audit log
+
+The Audit log, open to `console_admin` only, lists what was done through the console, newest first: when, by which operator, the action, its target (an instance, a label or an operator), the outcome (succeeded, failed or refused) and the client address. A search covers operator, action, address, browser, instance and details; filters choose one action or one outcome. Selecting an action opens the whole entry as text: its browser, details, chain hash and the hash of the entry before it.
+
+**Verify the chain** checks every entry from the first one: the page says how many entries were verified, or names the first entry at fault, which opens in one click. **Export the log** downloads the whole journal as CSV (cells that a spreadsheet would run as a formula are neutralised); **JSON** downloads it in a form that can be verified away from the console. Verifications and exports are entries of the log themselves. Nothing in the console edits or deletes an entry.
 
 ## Your account
 
