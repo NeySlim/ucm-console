@@ -99,6 +99,36 @@ An entry:
 }
 ```
 
+### Audit actions
+
+The `action` of an entry is one of these codes, the same everywhere (filters, exports, interface):
+
+| Action | Results | When |
+|---|---|---|
+| `password_accepted` | `ok` | right password; `details.next` is `second_factor` or `enrollment` |
+| `sign_in` | `ok` | second factor accepted; `details.next` is `active`, or `enrollment` when a temporary password must be replaced |
+| `sign_in_failed` | `failed`, `refused` | wrong password or code (`failed`); locked, rate-limited, disabled or unreadable attempt (`refused`, with `reason`) |
+| `unknown_account` | `failed` | password tried for a name that has no account |
+| `sign_out` | `ok` | session closed by its operator |
+| `step_up_failed` | `refused` | missing or wrong fresh code; `details.action` names the action refused |
+| `password_changed` | `ok`, `refused` | at enrollment (`by: enrollment`) or by the operator (`by: self`) |
+| `second_factor_enrolled` | `ok` | second factor confirmed |
+| `backup_codes_renewed` | `ok` | new backup codes |
+| `sessions_closed` | `ok` | sessions of an operator closed, by themselves or by a `console_admin` |
+| `operator_created` | `ok`, `refused` | operator created (by `cli` for `create-admin`) |
+| `operator_updated` | `ok`, `refused` | name, e-mail, role or state changed; `before` and `after` |
+| `operator_password_reset` | `ok` | temporary password set by a `console_admin` |
+| `operator_second_factor_reset` | `ok` | second factor removed by a `console_admin` |
+| `operator_unlocked` | `ok` | lock of an account name lifted |
+| `settings_changed` | `ok`, `refused` | console settings |
+| `key_rotated` | `ok` | console key rotated (`cli`) |
+| `audit_verified` | `ok` | chain verified |
+| `audit_exported` | `ok` | log exported |
+| `instance_added`, `instance_edited`, `instance_removed`, `tls_trusted` | | reserved for the instances |
+| `scope_changed`, `out_of_scope` | | reserved for the scopes |
+
+An action of the console that is not in this list is refused before anything is written.
+
 The answer of `POST /api/v1/audit/verify`: `{"valid": true, "count": 12, "first_bad_rank": null, "reason": null}`; when the chain is broken, `first_bad_rank` is the first rank at fault and `reason` one of `missing`, `broken_link`, `altered`, `beyond_head`.
 
 The JSON export: `{"format": "ucm-console-audit/1", "genesis": "000…", "head": {"rank": …, "hash": "…"}, "entries": […]}`. How to check it is in [SECURITY.md](SECURITY.md#verifying-the-chain).

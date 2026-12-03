@@ -126,18 +126,18 @@ def login():
                 outcome = "ok"
     details = {"username": clean(name, 64)}
     if outcome in ("rate_limited", "locked"):
-        audit_sink.record("auth.sign_in", "refused", details={**details, "reason": outcome})
+        audit_sink.record("sign_in_failed", "refused", details={**details, "reason": outcome})
         return _wait(outcome, wait)
     if outcome == "refused":
-        audit_sink.record("auth.sign_in", "failed", details=details)
+        audit_sink.record("sign_in_failed" if row else "unknown_account", "failed", details=details)
         return _refused()
     if outcome == "not_utf8":
-        audit_sink.record("auth.sign_in", "refused", details={**details, "reason": outcome})
+        audit_sink.record("sign_in_failed", "refused", details={**details, "reason": outcome})
         return error("bad_request", "Give a username and a password in UTF-8.", 400)
     if outcome == "disabled":
-        audit_sink.record("auth.sign_in", "refused", details={**details, "reason": "disabled"})
+        audit_sink.record("sign_in_failed", "refused", details={**details, "reason": "disabled"})
         return error("disabled", "This account is disabled.", 403)
-    audit_sink.record("auth.sign_in", "ok", details={**details, "operator_id": row["id"], "next": state})
+    audit_sink.record("password_accepted", "ok", details={**details, "operator_id": row["id"], "next": state})
     return ok(_view(_STATE_NAMES[state], row))
 
 
@@ -172,15 +172,15 @@ def second_factor():
             else:
                 lockout.record_failure(conn, row["username"], address)
                 outcome = "refused"
-    details = {"operator_id": row["id"]}
+    details = {"operator_id": row["id"], "step": "second_factor"}
     if outcome in ("rate_limited", "locked"):
-        audit_sink.record("auth.second_factor", "refused", details={**details, "reason": outcome})
+        audit_sink.record("sign_in_failed", "refused", details={**details, "reason": outcome})
         return _wait(outcome, wait)
     if outcome == "refused":
-        audit_sink.record("auth.second_factor", "failed", details=details)
+        audit_sink.record("sign_in_failed", "failed", details=details)
         return error("refused", "Incorrect code. A code can be used only once.", 401)
     g.actor = row["id"]
-    audit_sink.record("auth.second_factor", "ok", details=details)
+    audit_sink.record("sign_in", "ok", details={"operator_id": row["id"], "next": _STATE_NAMES[after]})
     return ok({**_view(_STATE_NAMES[after], row), "backup_codes_left": left})
 
 
@@ -192,7 +192,7 @@ def logout():
         with store.transaction() as conn:
             sessions.close(conn, sess["id_hash"])
         g.actor = sess["operator_id"]
-        audit_sink.record("auth.sign_out", "ok")
+        audit_sink.record("sign_out", "ok")
     g.auth_clear_cookie = True
     g.auth_token = None
     return ok({"state": "anonymous", "csrf_token": None})
@@ -248,7 +248,7 @@ def enroll_password():
         sessions.rotate(conn, sess["id_hash"], state)
         row = store.by_id(conn, row["id"])
     g.actor = row["id"]
-    audit_sink.record("auth.enroll.password", "ok")
+    audit_sink.record("password_changed", "ok", details={"by": "enrollment", "next": state})
     return ok(_view(_STATE_NAMES[state], row))
 
 
@@ -293,7 +293,7 @@ def enroll_confirm():
         sessions.rotate(conn, sess["id_hash"], "active")
         row = store.by_id(conn, row["id"])
     g.actor = row["id"]
-    audit_sink.record("auth.enroll.second_factor", "ok")
+    audit_sink.record("second_factor_enrolled", "ok")
     # backup codes in clear: here, once
     return ok({**_view("active", row), "backup_codes": codes})
 
@@ -319,9 +319,9 @@ def change_password():
             sessions.rotate(conn, sess["id_hash"])
             outcome = "ok"
     if outcome == "refused":
-        audit_sink.record("account.password.change", "refused", details={"reason": "current_password"})
+        audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"})
         return error("refused", "The current password is not correct.", 400)
-    audit_sink.record("account.password.change", "ok", details={"other_sessions_closed": closed})
+    audit_sink.record("password_changed", "ok", details={"by": "self", "other_sessions_closed": closed})
     return ok({"other_sessions_closed": closed, "csrf_token": _csrf()})
 
 
@@ -337,7 +337,7 @@ def backup_codes_left():
 def renew_backup_codes():
     with store.transaction() as conn:
         codes = totp.new_backup_codes(conn, g.operator.id)
-    audit_sink.record("account.backup_codes.renew", "ok")
+    audit_sink.record("backup_codes_renewed", "ok")
     return ok({"backup_codes": codes})
 
 
@@ -360,7 +360,7 @@ def my_sessions():
 def close_my_other_sessions():
     with store.transaction() as conn:
         closed = sessions.close_operator_sessions(conn, g.operator.id, keep_hash=g.auth_session["id_hash"])
-    audit_sink.record("account.sessions.close", "ok", details={"closed": closed})
+    audit_sink.record("sessions_closed", "ok", details={"operator_id": g.operator.id, "closed": closed})
     return ok({"closed": closed})
 
 
@@ -374,7 +374,7 @@ def close_my_session(public_id):
         ).rowcount
     if not closed:
         return error("not_found", "Not found.", 404)
-    audit_sink.record("account.sessions.close", "ok", details={"closed": 1})
+    audit_sink.record("sessions_closed", "ok", details={"operator_id": g.operator.id, "closed": 1})
     return ok({"closed": 1})
 
 
@@ -414,9 +414,9 @@ def create_operator():
                                   body.get("role"), temporary)
             view = _operator_view(conn, store.by_id(conn, new_id))
     except store.OperatorError as exc:
-        audit_sink.record("operators.create", "refused", details={"reason": exc.code})
+        audit_sink.record("operator_created", "refused", details={"reason": exc.code})
         return error(exc.code, exc.message, exc.status)
-    audit_sink.record("operators.create", "ok", details={"operator_id": new_id, "username": view["username"],
+    audit_sink.record("operator_created", "ok", details={"operator_id": new_id, "username": view["username"],
                                                         "role": view["role"]})
     # the temporary password in clear: in this response, once
     return ok({"operator": view, "temporary_password": temporary}, 201)
@@ -433,8 +433,8 @@ def update_operator(operator_id):
     if not changes or set(body) - set(_EDITABLE):
         return error("invalid_operator", f"Send one or more of: {', '.join(_EDITABLE)}.", 400)
     if operator_id == g.operator.id and changes.get("state") == "disabled":
-        audit_sink.record("operators.update", "refused", details={"operator_id": operator_id,
-                                                                  "reason": "cannot_disable_self"})
+        audit_sink.record("operator_updated", "refused", details={"operator_id": operator_id,
+                                                                 "reason": "cannot_disable_self"})
         return error("cannot_disable_self", "You cannot disable your own account.", 409)
     try:
         fields = store.normalise(changes, partial=True)
@@ -460,12 +460,12 @@ def update_operator(operator_id):
             after = store.by_id(conn, operator_id)
             view = _operator_view(conn, after)
     if outcome == "last_admin":
-        audit_sink.record("operators.update", "refused", details={"operator_id": operator_id,
-                                                                  "reason": "last_admin"})
+        audit_sink.record("operator_updated", "refused", details={"operator_id": operator_id,
+                                                                 "reason": "last_admin"})
         return error("last_admin", "The console keeps at least one active console administrator.", 409)
     before = {k: row[k] for k in fields}
-    audit_sink.record("operators.update", "ok", details={"operator_id": operator_id, "before": before,
-                                                        "after": {k: after[k] for k in fields}})
+    audit_sink.record("operator_updated", "ok", details={"operator_id": operator_id, "before": before,
+                                                       "after": {k: after[k] for k in fields}})
     return ok(view)
 
 
@@ -489,7 +489,7 @@ def reset_second_factor(operator_id):
                      {"i": operator_id})
         return sessions.close_operator_sessions(conn, operator_id)
 
-    view, _ = _admin_action(operator_id, "operators.reset_second_factor", work)
+    view, _ = _admin_action(operator_id, "operator_second_factor_reset", work)
     return ok(view) if view else error("not_found", "Not found.", 404)
 
 
@@ -502,7 +502,7 @@ def reset_password(operator_id):
         store.update(conn, operator_id, password_hash=passwords.hash_password(temporary), must_change_password=1)
         return sessions.close_operator_sessions(conn, operator_id)
 
-    view, _ = _admin_action(operator_id, "operators.reset_password", work)
+    view, _ = _admin_action(operator_id, "operator_password_reset", work)
     if view is None:
         return error("not_found", "Not found.", 404)
     return ok({"operator": view, "temporary_password": temporary})
@@ -511,7 +511,7 @@ def reset_password(operator_id):
 @bp.post("/operators/<int:operator_id>/unlock")
 @policy(action="operators.unlock", role="console_admin")
 def unlock_operator(operator_id):
-    view, _ = _admin_action(operator_id, "operators.unlock",
+    view, _ = _admin_action(operator_id, "operator_unlocked",
                             lambda conn, row: lockout.clear_failures(conn, row["username"]))
     return ok(view) if view else error("not_found", "Not found.", 404)
 
@@ -519,7 +519,7 @@ def unlock_operator(operator_id):
 @bp.delete("/operators/<int:operator_id>/sessions")
 @policy(action="operators.sessions.close", role="console_admin", fresh_code=True)
 def close_operator_sessions(operator_id):
-    view, closed = _admin_action(operator_id, "operators.sessions.close",
+    view, closed = _admin_action(operator_id, "sessions_closed",
                                  lambda conn, row: sessions.close_operator_sessions(conn, operator_id))
     if view is None:
         return error("not_found", "Not found.", 404)

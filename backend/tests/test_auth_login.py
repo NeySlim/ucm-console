@@ -33,7 +33,8 @@ def test_refusal_is_the_same_for_unknown_and_wrong_password(auth):
     assert seen[0] == seen[1] == seen[2]
     assert seen[0][0] == 401 and seen[0][1]["error"]["code"] == "refused" and seen[0][2] is None
     entries = journal.entries(auth.app)
-    assert [e for e in entries if e["action"] == "auth.sign_in" and e["result"] == "failed"]
+    failed = [(e["action"], e["details"]["username"]) for e in entries if e["result"] == "failed"]
+    assert failed == [("sign_in_failed", "dana"), ("unknown_account", "nobody"), ("unknown_account", "nobody")]
     assert not any("wrong password" in repr(e) or PASSWORD in repr(e) for e in entries)
 
 

@@ -26,5 +26,5 @@ def check(operator, declaration):
             if not accepted:
                 lockout.record_failure(conn, row["username"], address)
     if not accepted:
-        audit_sink.record("auth.step_up", "refused", details={"action": declaration.action})
+        audit_sink.record("step_up_failed", "refused", details={"action": declaration.action})
     return accepted

@@ -8,7 +8,7 @@ CONTENT = ("occurred_at", "actor", "role", "address", "user_agent", "action", "r
            "instance_id", "instance_name", "details", "prev_hash", "hash")
 
 
-def write(app, count, action="probe_written", **kwargs):
+def write(app, count, action="instance_edited", **kwargs):
     with app.app_context():
         for i in range(count):
             audit_sink.record(action, "ok", details={"i": i}, **kwargs)

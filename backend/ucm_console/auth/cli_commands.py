@@ -32,10 +32,10 @@ def create_admin(args):
                                           "console_admin", temporary)
                     username = store.by_id(conn, new_id)["username"]
             except store.OperatorError as exc:
-                audit_sink.record("operators.create", "refused", details={"reason": exc.code})
+                audit_sink.record("operator_created", "refused", details={"reason": exc.code})
                 print(f"error: {exc.message}", file=sys.stderr)
                 return 2
-            audit_sink.record("operators.create", "ok",
+            audit_sink.record("operator_created", "ok",
                               details={"operator_id": new_id, "username": username, "role": "console_admin"})
         # stdout only, never a log line: the temporary password is shown here once
         print(f"created console_admin {username}; temporary password (shown once): {temporary}")
