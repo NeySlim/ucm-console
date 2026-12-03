@@ -152,8 +152,8 @@ Administration, Console settings groups what the console's own settings change; 
 | `sign_in.lockout_threshold` | Failed attempts before a delay | 5 | 3 to 50 | failures that lock an account name |
 | `sign_in.address_lockout_threshold` | (API only) | 20 | 5 to 1000 | failures that lock a client address |
 | `sign_in.lockout_minutes` | (API only) | 15 | 1 to 1440 | window in which failures are counted, and length of the lock |
-| `collector.period_seconds` | (API only) | 60 | 10 to 3600 | how often each instance is polled (each interval drawn within 10 % of it) |
-| `collector.retention_days` | (API only) | 30 | 1 to 3650 | how long the history of state changes is kept |
+| `collector.period_seconds` | Poll every (seconds) | 60 | 10 to 3600 | how often each instance is polled (each interval drawn within 10 % of it) |
+| `collector.retention_days` | Keep state history for (days) | 30 | 1 to 3650 | how long the history of state changes is kept |
 
 The page refuses, before sending, an access list that would leave out the address the console sees for your own session, and the server refuses it as well (`would_lock_out`). About shows the version of the console and where its encryption key was read (the key file or the environment, both outside the database), never the key. The same settings are changed with `PUT /api/v1/settings` (see [API.md](API.md)).
 

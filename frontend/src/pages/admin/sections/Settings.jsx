@@ -24,8 +24,7 @@ const GROUPS = [
     { key: 'sign_in.lockout_threshold', type: 'int', label: 'admin:set.lockout' },
   ]],
   ['admin:set.collector', [
-    { key: 'collector.interval_seconds', type: 'int', label: 'admin:set.interval', unit: 'admin:set.seconds' },
-    { key: 'collector.parallel', type: 'int', label: 'admin:set.parallel' },
+    { key: 'collector.period_seconds', type: 'int', label: 'admin:set.interval', unit: 'admin:set.seconds' },
     { key: 'collector.retention_days', type: 'int', label: 'admin:set.retention', unit: 'admin:set.days' },
   ]],
 ]

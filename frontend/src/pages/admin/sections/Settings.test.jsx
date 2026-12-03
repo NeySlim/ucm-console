@@ -76,4 +76,27 @@ describe('Console settings', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(api.writes()).toEqual([])
   })
+
+  it('collector settings use the keys the server defines', async () => {
+    const api = fakeApi((c) => {
+      if (c.path === '/settings' && c.method === 'GET') return ok({ ...STORED, 'collector.period_seconds': 60, 'collector.retention_days': 30 })
+      if (c.path === '/settings/about') return ok({ key_source: 'file' })
+      if (c.path === '/account/sessions') return ok([])
+      if (c.path === '/settings' && c.method === 'PUT') return needsCode(c) || ok({ ...STORED, ...c.body })
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Settings />, { path: '/admin/settings' })
+    const period = await screen.findByLabelText('Poll every')
+    expect(period).toHaveValue('60')
+    expect(screen.getByLabelText('Keep state history for')).toHaveValue('30')
+    expect(screen.queryByText('Instances read at once')).toBeNull()
+    fireEvent.change(period, { target: { value: '120' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const dialog = screen.getByRole('dialog', { name: 'Confirm with your second factor' })
+    fireEvent.change(within(dialog).getByLabelText('Verification code'), { target: { value: '123456' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByText('Settings saved.')).toBeInTheDocument()
+    expect(api.writes()).toMatchObject([{ method: 'PUT', path: '/settings', body: { 'collector.period_seconds': 120 } }])
+  })
 })

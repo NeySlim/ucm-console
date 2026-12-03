@@ -110,7 +110,6 @@
     "lockout": "Failed attempts before a delay",
     "collector": "Collector",
     "interval": "Poll every",
-    "parallel": "Instances read at once",
     "retention": "Keep state history for",
     "days": "days",
     "seconds": "seconds",

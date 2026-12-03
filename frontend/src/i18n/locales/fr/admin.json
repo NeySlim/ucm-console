@@ -110,7 +110,6 @@
     "lockout": "Échecs avant un délai",
     "collector": "Collecteur",
     "interval": "Lire toutes les",
-    "parallel": "Instances lues à la fois",
     "retention": "Garder l’historique d’état pendant",
     "days": "jours",
     "seconds": "secondes",
