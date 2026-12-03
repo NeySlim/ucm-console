@@ -43,6 +43,8 @@ Administration is open to `console_admin` only. Every change below asks for a fr
 
 They are changed with `PUT /api/v1/settings` (see [API.md](API.md)), which needs a fresh code.
 
+The network access list (`access.allowed_networks`) is described in [SECURITY.md](SECURITY.md); if it locks every administrator out, `python -m ucm_console reset-access-list` on the console host puts `CONSOLE_ALLOWED_NETWORKS` back in force.
+
 ## Your own account
 
 Every operator can change their password (the current one and a fresh code are asked; their other sessions are closed), generate new backup codes (a fresh code is asked; the old codes stop working), see their open sessions and close any of them.

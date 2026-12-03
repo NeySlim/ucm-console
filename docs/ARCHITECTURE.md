@@ -13,6 +13,7 @@ Other commands:
 | `python -m ucm_console migrate` | applies the pending migrations and exits |
 | `python -m ucm_console rotate-key` | reseals every stored secret under a new key (see [SECURITY.md](SECURITY.md)) |
 | `python -m ucm_console create-admin` | creates a `console_admin` with a temporary password (see [ADMIN_GUIDE.md](ADMIN_GUIDE.md)) |
+| `python -m ucm_console reset-access-list` | forgets the network access list stored in the database, so `CONSOLE_ALLOWED_NETWORKS` applies again (see [SECURITY.md](SECURITY.md)) |
 
 A package adds its own commands with `@ucm_console.cli.command(name, help)`; they are registered when the package is imported.
 
@@ -23,8 +24,11 @@ A package adds its own commands with `@ucm_console.cli.command(name, help)`; the
 | File | Content |
 |---|---|
 | `console.db` | the SQLite database, when `CONSOLE_DATABASE_URL` is not set |
-| `master.key` | the encryption key, when `CONSOLE_KEY_ENCRYPTION_KEY` is not set |
-| `https_cert.pem`, `https_key.pem` | the HTTPS certificate and its key (mode 0600) |
+| `master.key` | the encryption key, when `CONSOLE_KEY_ENCRYPTION_KEY` is not set (keep it in mode 0600, as `rotate-key` writes it) |
+| `master.key.new` | the new key while `rotate-key` runs (mode 0600) |
+| `https_cert.pem` | the HTTPS certificate (mode 0644) |
+| `https_key.pem` | its private key (mode 0600) |
+| `console.lock` | held by `serve` while it runs; `rotate-key` refuses while it is held |
 
 ## Two database engines
 
@@ -55,7 +59,7 @@ Extension points that the feature packages fill without editing the base:
 - `policy.set_scope_resolver(app, fn)`: whether a route with `scope='fleet'` or `'instance'` may run; until it is set, those routes are refused;
 - `policy.set_fresh_code_checker(app, fn)`: the second-factor confirmation of `fresh_code=True` routes; until it is set, those routes are refused;
 - `audit_sink.set_sink(app, sink)`: where audit entries go; the `audit` package plugs in the chained log. `audit_sink.record(…, conn=conn)` writes the entry in the transaction of the action (on SQLite, a connection opened with `sqlite_immediate=True`), so the action fails when its entry cannot be written;
-- `settings.define(key, type, default, bounds)`: a console setting;
+- `settings.define(key, type, default, bounds)`: a console setting, whose key holds 1 to 100 characters;
 - `crypto.register(table, column)`: a column whose values are sealed.
 
 ### Instance client

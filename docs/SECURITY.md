@@ -40,6 +40,8 @@ Every response carries `Content-Security-Policy` (no inline script or style, `fr
 
 The setting `access.allowed_networks` limits which client addresses reach the console; `/health` stays reachable from anywhere for health probes. An empty list lets every address in. Its default is `CONSOLE_ALLOWED_NETWORKS`. Changing it through the API needs `console_admin` and a fresh second-factor code, and a list that would exclude the caller's own address is refused.
 
+If the stored list still shuts every administrator out (an address that changed, a proxy added later), run `python -m ucm_console reset-access-list` on the console host, with the same configuration as `serve`. It forgets the stored list, so `CONSOLE_ALLOWED_NETWORKS` applies again, prints the list now in force, and writes a `settings_changed` entry to the audit log.
+
 Behind a reverse proxy, declare it in `CONSOLE_TRUSTED_PROXIES`: the console then reads `X-Forwarded-For` from the right and stops at the first address that is not a declared proxy. The header is ignored when the connection does not come from a declared proxy, and a malformed entry makes the address unknown, which the access list refuses.
 
 ## How the console reaches an instance

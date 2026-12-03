@@ -145,6 +145,26 @@ def _rotate_locked(args, cfg):
         engine.dispose()
 
 
+@command("reset-access-list", "forget the network access list stored in the database (back to CONSOLE_ALLOWED_NETWORKS)")
+def _reset_access_list(args):
+    from . import audit_sink, db, migrate, settings
+
+    app = _app(load_config())
+    engine = db.engine_of(app)
+    try:
+        migrate.upgrade(engine)
+        # the rescue when the stored list shuts every administrator out; the entry commits with the change
+        with app.app_context():
+            g.actor = "cli"
+            _, after = settings.reset(settings.ALLOWED_NETWORKS, on_write=lambda conn, before, after: (
+                audit_sink.record("settings_changed", "ok", details={"before": before, "after": after}, conn=conn)))
+        networks = after[settings.ALLOWED_NETWORKS]
+        print("access list reset: " + (", ".join(networks) if networks else "every address may reach the console"))
+        return 0
+    finally:
+        engine.dispose()
+
+
 @command("serve", "serve the console over HTTPS")
 def _serve(args):
     cfg = load_config()

@@ -95,3 +95,34 @@ def test_settings_need_console_admin(app):
     for role in ("fleet_viewer", "fleet_operator"):
         as_operator(client, role)
         assert client.get("/api/v1/settings").status_code == 403
+
+
+def test_a_key_longer_than_its_column_is_refused(monkeypatch):
+    monkeypatch.setattr(settings, "REGISTRY", dict(settings.REGISTRY))
+    settings.define("k" * 100, "int", 1)
+    with pytest.raises(ValueError):
+        settings.define("k" * 101, "int", 1)
+
+
+def test_rescue_command_resets_a_list_that_locks_everyone_out(app, config, monkeypatch, capsys):
+    from tests.support.audit import entries
+    from ucm_console import cli
+
+    with app.app_context():
+        settings.set(NETWORKS, ["203.0.113.0/24"])
+    client = app.test_client()
+    client.environ_base["REMOTE_ADDR"] = "10.0.0.5"
+    assert client.get("/api/v1/settings").status_code == 403
+
+    monkeypatch.setenv("CONSOLE_DATA_DIR", str(config.data_dir))
+    monkeypatch.setenv("CONSOLE_DATABASE_URL", config.database_url)
+    monkeypatch.setenv("CONSOLE_KEY_ENCRYPTION_KEY", config.key.decode())
+    monkeypatch.setenv("CONSOLE_ALLOWED_NETWORKS", "10.0.0.0/8")
+    assert cli.main(["reset-access-list"]) == 0
+    assert "10.0.0.0/8" in capsys.readouterr().out
+    # the stored list is gone: the console follows CONSOLE_ALLOWED_NETWORKS again
+    assert _stored(app, NETWORKS) == []
+    assert client.get("/api/v1/settings").status_code == 401
+    reset = [e for e in entries(app) if e["action"] == "settings_changed"]
+    assert reset[-1]["actor"] == "cli" and reset[-1]["result"] == "ok"
+    assert reset[-1]["details"]["before"] == {NETWORKS: ["203.0.113.0/24"]}

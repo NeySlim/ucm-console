@@ -14,6 +14,8 @@ from .safe_text import clean
 TYPES = ("int", "bool", "str", "networks")
 ALLOWED_NETWORKS = "access.allowed_networks"
 REGISTRY = {}
+# the width of settings.key (migration 001)
+KEY_MAX = 100
 
 
 class SettingError(ValueError):
@@ -38,6 +40,8 @@ def define(key, type, default, bounds=None):
         raise ValueError(f"unknown setting type {type!r}")
     if key in REGISTRY:
         raise ValueError(f"setting {key!r} is already defined")
+    if not key or len(key) > KEY_MAX:
+        raise ValueError(f"a setting key holds 1 to {KEY_MAX} characters")
     REGISTRY[key] = Definition(key, type, default, bounds)
     return REGISTRY[key]
 
@@ -136,6 +140,18 @@ def set_many(values, on_write=None):
 
 def set(key, value):
     return set_many({key: value})
+
+
+def reset(key, on_write=None):
+    """Forget the stored value: the default applies again. `on_write(conn, before, after)` as in set_many."""
+    defn = _definition(key)
+    before = {key: get(key)}
+    with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
+        conn.execute(text("DELETE FROM settings WHERE key = :k"), {"k": key})
+        after = {key: _default(defn)}
+        if on_write is not None:
+            on_write(conn, before, after)
+    return before, after
 
 
 def _networks_default(config):
