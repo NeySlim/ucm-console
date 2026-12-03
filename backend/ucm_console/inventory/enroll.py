@@ -142,8 +142,9 @@ class Reading:
 def read(url, trust, api_key):
     """State, then key, through the trust already confirmed: the key leaves only after that.
 
-    The state route is protected, so its refusal names the cause (401, key network, no route on a 3.0); UCM's
-    verify is public and answers any refused key with `authenticated: false`."""
+    The state route is protected, so its refusal names the cause (401, key network, no route on a 3.0, a 403
+    for a scope missing, then named by reading the key); UCM's verify is public and answers any refused key
+    with `authenticated: false`."""
     target = Target(url, trust, api_key)
     client = client_for()
     try:
