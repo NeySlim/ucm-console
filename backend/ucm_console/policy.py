@@ -1,5 +1,5 @@
 """Access policy: every route declares action, minimal role, scope and fresh code; anything else is refused."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from flask import current_app, g, request
 
@@ -18,6 +18,8 @@ class Declaration:
     role: str
     scope: str
     fresh_code: bool
+    # validate(conn, operator_row) -> refusal or None: checked once the code is known good, before it is spent
+    validate: object = field(default=None, compare=False)
 
 
 @dataclass
@@ -26,11 +28,11 @@ class ExtensionPoints:
     operator_loader: object = None
     # scope_resolver(operator, declaration, view_args) -> bool (scopes, B3)
     scope_resolver: object = None
-    # fresh_code_checker(operator, declaration) -> bool (step-up, B2)
+    # fresh_code_checker(operator, declaration) -> True, False, or a refusal of its own (step-up, B2)
     fresh_code_checker: object = None
 
 
-def policy(*, action, role, scope="none", fresh_code=False):
+def policy(*, action, role, scope="none", fresh_code=False, validate=None):
     if role != PUBLIC and role not in ROLES:
         raise ValueError(f"unknown role {role!r}")
     if scope not in SCOPES:
@@ -39,7 +41,9 @@ def policy(*, action, role, scope="none", fresh_code=False):
         raise ValueError("a public route has no scope and no fresh code")
     if not action:
         raise ValueError("a route names its action")
-    declaration = Declaration(action, role, scope, bool(fresh_code))
+    if validate is not None and not fresh_code:
+        raise ValueError("validate belongs to a route with a fresh code")
+    declaration = Declaration(action, role, scope, bool(fresh_code), validate)
 
     # the function itself carries the declaration, whatever the order of the decorators
     def mark(view):
@@ -102,6 +106,7 @@ def enforce():
     if declaration.fresh_code:
         if ext.fresh_code_checker is None:
             return error("fresh_code_unavailable", "This action needs a fresh code, which cannot be checked yet.", 403)
-        if not ext.fresh_code_checker(g.operator, declaration):
-            return error("fresh_code_required", "This action needs a fresh code.", 403)
+        verdict = ext.fresh_code_checker(g.operator, declaration)
+        if verdict is not True:
+            return verdict or error("fresh_code_required", "This action needs a fresh code.", 403)
     return None

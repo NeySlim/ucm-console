@@ -46,4 +46,14 @@ describe('StepUpDialog', () => {
     expect(fetch.calls[0].init.headers['X-Fresh-Code']).toBe('654321')
     expect(screen.getByLabelText('Verification code')).toHaveAttribute('autocomplete', 'one-time-code')
   })
+
+  it('says the lock and its delay, not a wrong code', async () => {
+    const { onDone, onError } = open([429, { error: { code: 'locked', message: 'x', retry_after: 600 } }, { 'Retry-After': '600' }])
+    confirm('123456')
+    expect(await screen.findByText('Too many failed attempts. Try again in 10 min.')).toBeInTheDocument()
+    expect(screen.queryByText('Incorrect code. Nothing was changed.')).toBeNull()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(onDone).not.toHaveBeenCalled()
+    expect(onError).not.toHaveBeenCalled()
+  })
 })

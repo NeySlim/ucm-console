@@ -114,6 +114,23 @@ def remaining_backup_codes(conn, operator_id):
     ).scalar()
 
 
+def code_is_good(conn, operator, code):
+    """What consume_code would accept, read without spending it."""
+    from .. import crypto
+
+    if not operator or operator["totp_confirmed_at"] is None or not operator["totp_secret"]:
+        return False
+    if isinstance(code, str) and len(code.strip()) <= 8:
+        step = matched_step(crypto.unseal(operator["totp_secret"]), code)
+        last = operator["totp_last_step"]
+        return step is not None and (last is None or last < step)
+    value = _normalise_backup(code)
+    return value is not None and conn.execute(
+        text("SELECT 1 FROM backup_codes WHERE operator_id = :i AND code_hash = :h AND used_at IS NULL"),
+        {"i": operator["id"], "h": _backup_hash(operator["id"], value)},
+    ).first() is not None
+
+
 def consume_code(conn, operator, code):
     """A TOTP code of the confirmed secret, or a backup code; spent either way."""
     from .. import crypto

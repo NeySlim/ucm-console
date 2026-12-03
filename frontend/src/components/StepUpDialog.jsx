@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { isStepUpRefusal } from '../auth/stepup.js'
+import { isStepUpRefusal, stepUpLockMinutes } from '../auth/stepup.js'
 import Dialog from './Dialog.jsx'
 import Field from './Field.jsx'
 import Icon from './Icon.jsx'
 
 /**
  * Confirms an action with a fresh code. `onConfirm(code)` sends the action with that code (option
- * `freshCode` of the API client); a refused code keeps the dialog open with `stepup.refused`, anything
+ * `freshCode` of the API client); a refused code or a sign-in lock keeps the dialog open with its message, anything
  * else ends in `onDone(result)` or `onError(error)`. An action's own dialog passes its content as children.
  */
 export default function StepUpDialog({ open, ...rest }) {
@@ -39,8 +39,10 @@ function StepUp({ title, lead, confirmLabel, onConfirm, onDone, onError, onClose
     } catch (error) {
       setBusy(false)
       setCode('')
-      if (isStepUpRefusal(error)) {
-        setMessage('auth:stepup.refused')
+      const minutes = stepUpLockMinutes(error)
+      if (isStepUpRefusal(error) || minutes) {
+        // a lock is said as such: the code may have been right
+        setMessage(minutes ? { key: 'auth:login.locked', params: { minutes } } : 'auth:stepup.refused')
         input.current?.focus()
         return
       }
@@ -66,7 +68,7 @@ function StepUp({ title, lead, confirmLabel, onConfirm, onDone, onError, onClose
       {children}
       <form id={formId} className="stepup" noValidate onSubmit={submit}>
         <p className="muted">{lead || t('auth:stepup.lead')}</p>
-        <Field label={t('auth:stepup.code')} error={message ? t(message) : null}>
+        <Field label={t('auth:stepup.code')} error={message ? (typeof message === 'string' ? t(message) : t(message.key, message.params)) : null}>
           <input ref={input} name="fresh-code" type="text" className="ui-control mono" autoComplete="one-time-code" autoCapitalize="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} />
         </Field>
       </form>

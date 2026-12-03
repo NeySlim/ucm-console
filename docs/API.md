@@ -6,7 +6,7 @@ Routes are under `/api/v1/` and speak JSON. A success answers `{"data": …}`, a
 
 - **Session**: the cookie `__Host-ucm_console_session`, set by the console.
 - **CSRF**: with a session, every `POST`, `PUT`, `PATCH` and `DELETE` sends `X-CSRF-Token`. The console returns its value in the response header `X-CSRF-Token` whenever the session id changes, and in `GET /auth/session`. Missing or wrong: 403 `csrf_refused`.
-- **Fresh code**: routes marked "code" below need `X-Fresh-Code` with a TOTP code or a backup code; it is spent by the check. Missing or wrong: 403 `fresh_code_required`, and nothing changes.
+- **Fresh code**: routes marked "code" below need `X-Fresh-Code` with a TOTP code or a backup code; it is spent only once the request is otherwise valid (a refused password change leaves it unspent). Missing or wrong: 403 `fresh_code_required`, and nothing changes. While sign-in is locked for the account or the address: 429 `locked` with `retry_after` and `Retry-After`, whatever the code.
 - **Common refusals**: 401 `unauthenticated` (no signed-in session), 401 `session_expired` (closed after inactivity), 403 `forbidden` (role too low).
 
 ## Sign-in

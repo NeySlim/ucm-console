@@ -308,8 +308,24 @@ def enroll_confirm():
 
 # --- the operator's own account --------------------------------------------------------------------------
 
+def _password_change_refusal(conn, row):
+    """The checks of a password change, run before its fresh code is spent (and again by the view)."""
+    body = _body()
+    try:
+        store.check_new_password(body.get("new_password"))
+    except store.OperatorError as exc:
+        return error(exc.code, exc.message, exc.status)
+    current = body.get("current_password")
+    if not isinstance(current, str) or not _utf8(current) or not passwords.verify_password(row["password_hash"],
+                                                                                          current):
+        audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"},
+                          conn=conn)
+        return error("refused", "The current password is not correct.", 400)
+    return None
+
+
 @bp.put("/account/password")
-@policy(action="account.password.change", role="fleet_viewer", fresh_code=True)
+@policy(action="account.password.change", role="fleet_viewer", fresh_code=True, validate=_password_change_refusal)
 def change_password():
     body = _body()
     sess = g.auth_session
