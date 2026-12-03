@@ -27,7 +27,9 @@ export function watchErrors(page) {
 
 /** A browser context in combination `c`: viewport, and theme, mode and language as the operator chose them. */
 export async function contextFor(browser, c) {
-  const context = await browser.newContext(c.phone ? PHONE : DESKTOP)
+  // motion off and the page's clock stopped at the moment of the run: two runs differ by the date only
+  const context = await browser.newContext({ ...(c.phone ? PHONE : DESKTOP), reducedMotion: 'reduce' })
+  await context.clock.setFixedTime(new Date())
   await context.addInitScript(([theme, mode, lang]) => {
     try {
       localStorage.setItem('ucm-console-theme-family', theme)
@@ -47,9 +49,10 @@ export async function noHorizontalOverflow(page, label) {
 
 /**
  * Takes `screen` at `url` in the six combinations. `prepare(context, c)` sets up the API (static mode),
- * `ready(page, c)` waits for the screen and may open what the capture shows.
+ * `ready(page, c)` waits for the screen and may open what the capture shows; `mask(page)` lists the locators of
+ * the date zone, painted over so that two runs compare equal.
  */
-export async function shootGrid(browser, testInfo, { screen, url, prepare, ready, fullPage = true }) {
+export async function shootGrid(browser, testInfo, { screen, url, prepare, ready, mask, fullPage = true }) {
   const files = []
   for (const c of GRID) {
     const name = shotName(screen, c)
@@ -62,7 +65,7 @@ export async function shootGrid(browser, testInfo, { screen, url, prepare, ready
     await page.evaluate(() => document.fonts.ready)
     await noHorizontalOverflow(page, name)
     const file = path.join(shotDir(testInfo), name)
-    await page.screenshot({ path: file, fullPage })
+    await page.screenshot({ path: file, fullPage, animations: 'disabled', caret: 'hide', mask: mask ? mask(page) : [] })
     expect(errors, `${name}: console errors`).toEqual([])
     files.push(file)
     await context.close()

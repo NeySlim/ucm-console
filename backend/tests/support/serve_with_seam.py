@@ -64,8 +64,9 @@ def apply(fakes, line):
     return "refused: unknown command or arguments"
 
 
-def _serve_control(directory, fakes):
+def _serve_control(directory, fakes, handler=None):
     """Each `<n>.req` is read once, removed, and answered in `<n>.done` (written aside, then renamed)."""
+    handler = handler or apply
     directory.mkdir(parents=True, exist_ok=True)
     while True:
         for req in sorted(directory.glob("*.req")):
@@ -75,7 +76,7 @@ def _serve_control(directory, fakes):
             except OSError:
                 continue
             try:
-                answer = apply(fakes, line)
+                answer = handler(fakes, line)
             except Exception as exc:   # an answer, never a dead channel
                 answer = f"failed: {type(exc).__name__}"
             part = req.with_suffix(".part")
@@ -108,6 +109,13 @@ def main(argv=None):
         with open(args.manifest, "w", encoding="utf-8") as f:
             json.dump(manifest, f, indent=2)
 
+    serve(seam)
+    return 0
+
+
+def serve(seam, collector=False):
+    """The console over HTTPS on the configured bind, reaching the seam's fake instances; returns at exit.
+    `collector`: poll the instances in a thread of each worker, as `serve` does (the E2E fleet needs it)."""
     cfg = load_config()
     app = create_app(cfg)
     try:
@@ -128,11 +136,16 @@ def main(argv=None):
                 self.cfg.set(name, value)
 
         def load(self):
-            return app_with_seam(cfg, seam)
+            app = app_with_seam(cfg, seam)
+            if collector:
+                from ucm_console.collector import scheduler
+                scheduler.start_thread(app)
+            return app
 
     # the fake instances run as threads of this (master) process, which the workers reach by the seam
     Server().run()
-    return 0
+
+
 
 
 if __name__ == "__main__":

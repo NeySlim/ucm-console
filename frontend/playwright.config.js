@@ -1,14 +1,19 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Two projects (scripts/ci/e2e.sh):
+// Three projects (scripts/ci/e2e.sh):
 // - static: the built interface served alone by `vite preview` with the console's CSP, every /api/v1 call
 //   answered by the test (e2e/support/static.js);
 // - real: the console started by e2e.sh over HTTPS (CONSOLE_E2E_URL, self-signed certificate) with its fake
-//   instances, for the specs of REAL_SPECS; absent when no console runs.
+//   instances, for the specs of REAL_SPECS; absent when no console runs;
+// - fleet: the same console in front of the simulated fleet (e2e/fleet), for the specs of FLEET_SPECS; mode `fleet` only.
 const PORT = Number(process.env.CONSOLE_E2E_PORT || 4173)
 const REAL_URL = process.env.CONSOLE_E2E_URL || ''
 const REAL_SPECS = /(^|[\\/])(auth|account|admin|audit|enroll|shots-auth|shots-admin|shots-audit|shots-enroll)\.spec\.js$/
+const FLEET_SPECS = /(^|[\\/])(fleet|shots-grid)\.spec\.js$/
+const FLEET = process.env.CONSOLE_E2E_FLEET ? REAL_URL : ''
 const executablePath = process.env.CONSOLE_E2E_CHROMIUM || undefined
+// one raster thread, no GPU: the same pixels at every run (the grid's files are compared by hash)
+const steady = ['--disable-gpu', '--num-raster-threads=1', '--force-color-profile=srgb', '--disable-partial-raster', '--disable-skia-runtime-opts', '--disable-lcd-text']
 const browser = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
 
 export default defineConfig({
@@ -24,9 +29,10 @@ export default defineConfig({
     launchOptions: executablePath ? { executablePath } : {},
   },
   projects: [
-    { name: 'static', testIgnore: REAL_SPECS, use: browser },
+    { name: 'static', testIgnore: [REAL_SPECS, FLEET_SPECS], use: browser },
     // a password costs a real hash there (600 000 iterations): answers take seconds while tests run side by side
-    ...(REAL_URL ? [{ name: 'real', testMatch: REAL_SPECS, timeout: 60000, expect: { timeout: 20000 }, use: { ...browser, baseURL: REAL_URL, ignoreHTTPSErrors: true } }] : []),
+    ...(REAL_URL ? [{ name: 'real', testMatch: REAL_SPECS, testIgnore: FLEET_SPECS, timeout: 60000, expect: { timeout: 20000 }, use: { ...browser, baseURL: REAL_URL, ignoreHTTPSErrors: true } }] : []),
+    ...(FLEET ? [{ name: 'fleet', testMatch: FLEET_SPECS, timeout: 180000, expect: { timeout: 20000 }, use: { ...browser, baseURL: FLEET, ignoreHTTPSErrors: true, launchOptions: { args: steady, ...(executablePath ? { executablePath } : {}) } } }] : []),
   ],
   webServer: {
     command: `npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
