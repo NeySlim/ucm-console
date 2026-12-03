@@ -8,3 +8,4 @@ tests/test_policy.py
 tests/test_settings.py
 tests/test_http.py
 tests/test_startup_logs.py
+tests/test_client_guard.py

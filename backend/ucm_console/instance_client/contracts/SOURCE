@@ -1,0 +1,8 @@
+# Copied from NeySlim/ultimate-ca-manager, contracts/api/, commit 41aa3fea2e07aa3a8d209abadfa73e1574dd5c46.
+# Each line: file, then the SHA-256 of its bytes, identical to the file at that commit.
+account_apikey.json  f0545a86c57160a861edef88d6a70f7c4c9b08e21b3eaabc3523c3db6e4c2d55
+auth_verify_api_key.json  11f1be249dd52f4ce21e72290f8458d69b5fa5e14a8d0d45d5f2300a243d0b2f
+system_instance_database_down.json  20d811441b69100ca2e6059f04fe058b2cd0deb91cf53f42d0a62590b5f66e5a
+system_instance_ha.json  e1d0f0423b32950927565502af9aad2642eabf9b8ad59d19998d9e3af3663060
+system_instance_ha_maintenance.json  e9d6e1596687600be2b769d370c310d53ff02c372a5b5006826e2f0a973dac98
+system_instance.json  484f9f11288a692b0d1fb807d25545c9286f2eebbec162e320d80dbbc989bc3a
