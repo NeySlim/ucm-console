@@ -8,7 +8,8 @@
 #           (backend/tests/support/serve_with_seam.py); only the specs of the real console run;
 #   fleet   the real console in front of the simulated fleet (frontend/e2e/fleet): the mockup's twelve instances
 #           served, enrolled by the API and read by the collector for several rounds; the fleet specs run;
-#   all     (default) static and real.
+#   all     (default) static and real, then fleet with a console started again in front of the simulated fleet;
+#           with spec arguments, static and real only.
 # CONSOLE_E2E_CHROMIUM: a Chromium to use instead of the one Playwright downloads.
 set -euo pipefail
 mode=${CONSOLE_E2E_MODE:-all}
@@ -31,6 +32,7 @@ work=
 stop_console() {
   if [ -n "$console_pid" ]; then kill "$console_pid" 2>/dev/null || true; wait "$console_pid" 2>/dev/null || true; fi
   if [ -n "$work" ]; then rm -rf "$work"; fi
+  console_pid= work=
 }
 
 # The real console: its own data directory, key and base, removed at the exit
@@ -96,9 +98,21 @@ case $mode in
   all) start_console ;;
 esac
 status=0
-npx playwright test "${projects[@]}" "$@" || status=$?
-if [ "$status" != 0 ] && [ -n "$work" ] && [ -f "$work/console.log" ]; then
-  echo "--- console log (tail) ---" >&2
-  tail -n 40 "$work/console.log" >&2
+play() {
+  local rc=0
+  npx playwright test "$@" || rc=$?
+  if [ "$rc" != 0 ] && [ -n "$work" ] && [ -f "$work/console.log" ]; then
+    echo "--- console log (tail) ---" >&2
+    tail -n 40 "$work/console.log" >&2
+  fi
+  [ "$rc" = 0 ] || status=$rc
+}
+play "${projects[@]}" "$@"
+# the whole suite also plays the simulated fleet, which needs a console of its own
+if [ "$mode" = all ] && [ $# -eq 0 ]; then
+  stop_console
+  mode=fleet
+  start_console
+  play --project=fleet
 fi
 exit "$status"

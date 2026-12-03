@@ -77,7 +77,7 @@ The script builds the interface, installs Playwright's Chromium unless `CONSOLE_
 
 The console runs there with twelve fake instances, `https://enroll-01.example.com` to `enroll-12.example.com`, reached through the loopback seam: the address guard stays whole, so `https://127.0.0.1:…` is still refused. Their manifest (`CONSOLE_E2E_MANIFEST`) gives each one's API key, certificate fingerprint and public key hash; the control channel (`CONSOLE_E2E_CONTROL`, `e2e/support/enroll.js`) gives one a new certificate, other scopes or another `instance_id`, and counts the requests that carried its key. Each fake reports an `instance_id` of its own, and each test takes fake instances no other test uses.
 - `fleet`: the real console in front of the simulated fleet (below), for `e2e/fleet.spec.js` and `e2e/shots-grid.spec.js`.
-- `all` (the default): `static` and `real`.
+- `all` (the default): `static` and `real`, then `fleet` with a console started again in front of the simulated fleet; given test files or names, `static` and `real` only.
 
 In the real mode, each test starts from nothing another test left: it creates its own accounts with `create-admin` (`e2e/support/real.js`) and sends its requests from an address of its own in `X-Forwarded-For`, which the console reads because the script declares `127.0.0.1` as a trusted proxy. Lockouts, rate limits and spent codes therefore never cross tests. TOTP codes are computed by the tests from the key the console shows.
 
@@ -112,11 +112,11 @@ The bench proves against real UCM instances what the tests with fake instances a
 
 `next` runs the image named by `CONSOLE_UCM_DEV_IMAGE` (a build of UCM's development branch), else the published 3.5. When a new stable release is out, its number goes into the plan.
 
-`scripts/bench/seed.py` then prepares each instance through its API: it signs in the initial administrator with the run's password, changes that password, creates a CA, turns the scheduled backup on and makes the keys of the tests (`read:instance`, the Instance management preset, one too wide, one limited to a network the bench does not use, one that expires, which the script then ages in the instance's database because UCM's API takes no past expiry). Finally `backend/tests/bench/` runs in a test container of the run's network, with an in-process console that reaches the instances through the instance client, and the collector's own poll function, the one `python -m ucm_console collector` runs.
+`scripts/bench/seed.py` then prepares each instance through its API: it signs in the initial administrator with the run's password, changes that password, creates a CA, turns the scheduled backup on and makes the keys of the tests (`read:instance`, the Instance management preset, one too wide, one without `read:instance`, one limited to a network the bench does not use, one that expires, which the script then ages in the instance's database because UCM's API takes no past expiry). Finally `backend/tests/bench/` runs in a test container of the run's network, with an in-process console that reaches the instances through the instance client, and the collector's own poll function, the one `python -m ucm_console collector` runs.
 
 Tests stop, kill, restart or give a new certificate to an instance through the command channel the script serves (`backend/tests/bench/ctl.py`). Everything is named after `CONSOLE_RUN_PREFIX` and labelled `CONSOLE_RUN_LABEL` (random when unset); no port is published, the network is internal, no container gets the Docker socket, the run's passwords and keys are masked in the output, and everything is removed at the exit.
 
-Outside the bench these tests are skipped, with the reason. With `BENCH_REQUIRED=1`, which the bench sets in CI, a skipped test fails: an instance missing from the plan or a key the seed did not make never passes as green. What the bench found about UCM is in [COMPATIBILITY.md](COMPATIBILITY.md).
+Outside the bench these tests are skipped, with the reason. With `BENCH_REQUIRED=1`, which `bench.sh` sets unless run with `BENCH_REQUIRED=0`, a skipped test fails: an instance missing from the plan or a key the seed did not make never passes as green. What the bench found about UCM is in [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Scope leak probe
 

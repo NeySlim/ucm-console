@@ -149,3 +149,10 @@ def test_the_view_and_the_audit_show_every_scope_judged(admin, fake_instance):
     assert resp.status_code == 200 and resp.get_json()["data"]["key_scopes"] == judged
     entry = journal.entries(admin.env.app)[-1]
     assert entry["action"] == "key_replaced" and entry["details"]["scopes"] == judged
+
+
+def test_state_refused_for_another_reason_keeps_its_diagnostic(admin, fake_instance):
+    # a 403 of the state route with a key that holds read:instance is not a scope diagnostic
+    fake_instance.respond(state_refused=True)
+    error = admin.add(fake_instance).get_json()["error"]
+    assert error["code"] == "invalid"

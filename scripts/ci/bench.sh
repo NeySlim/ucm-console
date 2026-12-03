@@ -62,7 +62,7 @@ for line in sys.stdin:
 
 cleanup() {
   [ -n "$CHANNEL_PID" ] && kill "$CHANNEL_PID" 2>/dev/null
-  docker rm -f -v "$P-seed" "$P-tests" >/dev/null 2>&1
+  docker rm -f -v "$P-build" "$P-seed" "$P-tests" >/dev/null 2>&1
   [ -f "$W/compose.json" ] && dc down -v --remove-orphans -t 5 >/dev/null 2>&1
   docker network rm "$NET" >/dev/null 2>&1
   docker rmi -f "$IMG" >/dev/null 2>&1
@@ -96,20 +96,20 @@ CTX=$W/image
 mkdir -p "$CTX/req/requirements.d"
 cp "$ROOT"/backend/requirements*.txt "$ROOT"/backend/requirements*.lock "$CTX/req/" 2>/dev/null
 cp "$ROOT"/backend/requirements.d/*.txt "$CTX/req/requirements.d/" 2>/dev/null
-cat > "$CTX/Dockerfile" <<'EOF'
-FROM python:3.13-trixie
-ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONDONTWRITEBYTECODE=1 LC_ALL=C.UTF-8
-COPY req/ /req/
-RUN set -e; cd /req; python -m venv /opt/venv; \
-    if [ -f requirements-dev.lock ]; then /opt/venv/bin/pip install -q --require-hashes -r requirements-dev.lock; \
-    else /opt/venv/bin/pip install -q -r requirements-dev.txt; fi; \
-    for f in requirements.d/*.txt; do if [ -f "$f" ]; then /opt/venv/bin/pip install -q -r "$f"; fi; done
-RUN useradd -u 1001 -m bench
-ENV PATH=/opt/venv/bin:$PATH
-EOF
 say "building the test image"
-# no label on the build: the legacy builder copies it to its intermediate containers, named outside the prefix
-docker build -q -t "$IMG" "$CTX" >/dev/null || { echo "bench: test image build failed" >&2; exit 2; }
+# one named, labelled container committed as the image: a Dockerfile build would leave unnamed intermediate
+# containers outside the prefix (legacy builder), and BuildKit is not on every host
+docker run --name "$P-build" --label "$LABEL" --security-opt no-new-privileges --memory 4g \
+  -e PIP_NO_CACHE_DIR=1 -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$CTX/req:/req:ro" python:3.13-trixie sh -ec '
+    cd /req; python -m venv /opt/venv
+    if [ -f requirements-dev.lock ]; then /opt/venv/bin/pip install -q --require-hashes -r requirements-dev.lock
+    else /opt/venv/bin/pip install -q -r requirements-dev.txt; fi
+    for f in requirements.d/*.txt; do if [ -f "$f" ]; then /opt/venv/bin/pip install -q -r "$f"; fi; done
+    useradd -u 1001 -m bench' </dev/null >/dev/null || { echo "bench: test image build failed" >&2; exit 2; }
+docker commit --change 'ENV PYTHONDONTWRITEBYTECODE=1 LC_ALL=C.UTF-8 PIP_NO_CACHE_DIR=1' \
+  --change 'ENV PATH=/opt/venv/bin:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin' \
+  --change 'CMD ["python3"]' "$P-build" "$IMG" >/dev/null || { echo "bench: test image commit failed" >&2; exit 2; }
+docker rm -f -v "$P-build" >/dev/null 2>&1
 
 # --- the instances
 say "starting the instances"
@@ -129,7 +129,7 @@ run_in_net() { # <name> [docker run options] -- <command...>: a container of the
   while [ "$1" != "--" ]; do opts+=("$1"); shift; done; shift
   docker run --rm --name "$P-$name" --network "$NET" --label "$LABEL" --user 1001:1001 --init \
     --security-opt no-new-privileges --memory 4g -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
-    --env-file "$W/tests.env" -e "BENCH_REQUIRED=${BENCH_REQUIRED:-0}" -v "$ROOT:/work:ro" "${opts[@]}" "$IMG" "$@"
+    --env-file "$W/tests.env" -e "BENCH_REQUIRED=${BENCH_REQUIRED:-1}" -v "$ROOT:/work:ro" "${opts[@]}" "$IMG" "$@"
 }
 
 # --- seed, then age the keys UCM's API cannot make already expired

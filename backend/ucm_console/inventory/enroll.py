@@ -7,7 +7,7 @@ from flask import jsonify
 
 from .. import crypto
 from ..auth import clock
-from ..instance_client import InstanceError, Target, Trust, client_for
+from ..instance_client import InstanceError, Target, Trust, client_for, errors
 from ..instance_client.client import parse_url
 from ..instance_client.tls import PINNED, PROVIDED_CA, SYSTEM, MODES, normalize_pin
 from . import width
@@ -147,7 +147,11 @@ def read(url, trust, api_key):
     target = Target(url, trust, api_key)
     client = client_for()
     try:
-        state = client.read_state(target).data
+        try:
+            state = client.read_state(target).data
+        except InstanceError as exc:
+            _scope_refusal(client, target, exc)
+            raise
         key = client.read_key(target)
         if not key.found:
             raise EnrollError("keyNotFound", "The key could not be found among its owner's keys.", 400)
@@ -158,6 +162,19 @@ def read(url, trust, api_key):
     state = {**state, "instance_id": reported if is_instance_id(reported) else None}
     ha = bool((state.get("mode") or {}).get("ha"))
     return Reading(key, state, width.judge(key, ha, clock.now()))
+
+
+def _scope_refusal(client, target, exc):
+    """A 403 of the state route names keyMissingScope when the key, read through verify, lacks a scope."""
+    if exc.code != errors.INVALID or exc.params.get("status") != 403:
+        return
+    try:
+        key = client.read_key(target)
+    except InstanceError:
+        return
+    verdict = width.judge(key, False, clock.now())
+    if verdict.missing:
+        raise refusal_of(verdict) from None
 
 
 def refusal_of(verdict):

@@ -24,6 +24,7 @@ KEYS = {
     "instance": (["read:instance"], 30, None),
     "preset": (PRESET, 30, None),
     "wide": (["read:instance", "write:certificates"], 30, None),
+    "missing": (["write:backups"], 30, None),    # without read:instance: UCM refuses it the state route
     "expired": (["read:instance"], 1, None),    # aged by bench.sh: UCM's API takes no past expiry
     "network": (["read:instance"], 30, ["192.0.2.0/24"]),
     "spare1": (["read:instance"], 30, None),
