@@ -91,7 +91,7 @@ The enrolment's accounts (the administrator and the two operators, each with a T
 
 To change an instance while the console runs, send a command on the control channel (`change(host, 'stop')` in `fleet.js`, or write `<n>.req` in `CONSOLE_E2E_CONTROL`): `stop` and `start` (the instance accepts the connection and never answers), `mode HOST up|maintenance|degraded|refused|no_route|down|certificate_changed`, `new-cert`, `backup HOST unscheduled|scheduled` (its scheduled backup off and never run, or back as the fleet file says). A node the cluster reports late is `stale` with a heartbeat 8 minutes old (UCM reports it from about the 3rd to the 15th minute, then drops it). The collector declares an instance `down` at its third consecutive failure: `waitRound` in `fleet.js` waits for one pass at a time.
 
-Captures of the grid take the browser's clock stopped at the moment of the run, motion off and animations disabled; `mask` paints the date zone over, so two runs compare equal by SHA-256 (`e2e/shots-grid.spec.js`).
+Captures of the grid take the browser's clock stopped at the moment of the run, motion off and animations disabled; `mask` paints the date zone over, so two runs compare equal by SHA-256 (`e2e/shots-grid.spec.js`, whose files take the prefix `grid-` so they never overwrite a zone's captures of the same screen).
 
 ## Testing against real UCM instances
 
