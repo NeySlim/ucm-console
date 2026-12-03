@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Every test file that uses the database fixtures is listed in scripts/ci/pg-tests.txt, and every listed file exists.
+# A fixture uses the database when it asks, directly or through other fixtures, for one of the base fixtures.
 # Usage: check-pg-list.sh [root]
 set -euo pipefail
 ROOT=${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
@@ -15,21 +16,89 @@ for line in (root / "scripts/ci/pg-tests.txt").read_text().splitlines():
     if line and not line.startswith("#"):
         listed.add(line)
 
+
+def _dotted(node):
+    if isinstance(node, ast.Call):
+        node = node.func
+    parts = []
+    while isinstance(node, ast.Attribute):
+        parts.append(node.attr)
+        node = node.value
+    if isinstance(node, ast.Name):
+        parts.append(node.id)
+    return ".".join(reversed(parts))
+
+
+def _params(node):
+    args = node.args
+    return {a.arg for a in args.posonlyargs + args.args + args.kwonlyargs}
+
+
+def _usefixtures(node):
+    names = set()
+    for deco in node.decorator_list:
+        if isinstance(deco, ast.Call) and _dotted(deco).endswith("usefixtures"):
+            names |= {a.value for a in deco.args if isinstance(a, ast.Constant) and isinstance(a.value, str)}
+    return names
+
+
+def _uses_helper(node):
+    return any(isinstance(n, ast.Name) and n.id in HELPERS for n in ast.walk(node))
+
+
+def fixtures_of(tree):
+    """{fixture name: (fixtures it asks for, whether it calls a database helper)}."""
+    found = {}
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for deco in node.decorator_list:
+            if _dotted(deco).split(".")[-1] != "fixture":
+                continue
+            name = node.name
+            if isinstance(deco, ast.Call):
+                for kw in deco.keywords:
+                    if kw.arg == "name" and isinstance(kw.value, ast.Constant):
+                        name = kw.value.value
+            found[name] = (_params(node) | _usefixtures(node), _uses_helper(node))
+    return found
+
+
+def database_fixtures(known):
+    """The closure: base fixtures, fixtures that call a helper, and every fixture asking for one of them."""
+    db = set(FIXTURES) | {name for name, (_, helper) in known.items() if helper}
+    grown = True
+    while grown:
+        grown = False
+        for name, (asks, _) in known.items():
+            if name not in db and asks & db:
+                db.add(name)
+                grown = True
+    return db
+
+
+tests = root / "backend/tests"
+shared = {}
+for path in sorted([tests / "conftest.py", *(tests / "support").glob("*.py")]):
+    if path.is_file():
+        shared.update(fixtures_of(ast.parse(path.read_text())))
+
+
 def uses_database(path):
     tree = ast.parse(path.read_text())
+    known = {**shared, **fixtures_of(tree)}
+    db = database_fixtures(known)
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            args = node.args
-            names = {a.arg for a in args.posonlyargs + args.args + args.kwonlyargs}
-            if node.name.startswith("test") and names & FIXTURES:
+            if node.name.startswith("test") and (_params(node) | _usefixtures(node)) & db:
                 return True
         elif isinstance(node, ast.ImportFrom):
             if any(a.name in HELPERS for a in node.names):
                 return True
     return False
 
+
 bad = 0
-tests = root / "backend/tests"
 for path in sorted(tests.glob("test_*.py")):
     rel = f"tests/{path.name}"
     if uses_database(path) and rel not in listed:

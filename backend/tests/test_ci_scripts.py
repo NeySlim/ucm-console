@@ -79,6 +79,40 @@ def test_the_repository_pg_list_is_complete():
     assert run("check-pg-list.sh").returncode == 0
 
 
+INDIRECT_SUPPORT = (
+    "import pytest\n\n\n@pytest.fixture\ndef app(config):\n    return config\n\n\n"
+    "@pytest.fixture\ndef auth(app, monkeypatch):\n    return app\n\n\n"
+    "@pytest.fixture(name='operator')\ndef _operator(auth):\n    return auth\n"
+)
+
+
+@pytest.mark.parametrize("body", [
+    "def test_x(auth):\n    pass\n",
+    "def test_x(operator):\n    pass\n",
+    "import pytest\n\n\n@pytest.fixture\ndef admin(auth):\n    return auth\n\n\ndef test_x(admin):\n    pass\n",
+    "import pytest\n\n\n@pytest.mark.usefixtures('auth')\ndef test_x():\n    pass\n",
+], ids=["support-fixture", "renamed-fixture", "local-fixture", "usefixtures"])
+def test_indirect_database_fixture_is_caught(tmp_path, body):
+    pg_tree(tmp_path, [], body)
+    write(tmp_path / "backend/tests/support/auth.py", INDIRECT_SUPPORT)
+    write(tmp_path / "backend/tests/conftest.py", "from tests.support.auth import auth  # noqa: F401\n")
+    result = run("check-pg-list.sh", str(tmp_path))
+    assert result.returncode != 0
+    assert "tests/test_db.py" in result.stderr
+    assert "test_plain" not in result.stderr
+
+
+def test_unlisting_an_auth_test_is_caught(tmp_path):
+    shutil.copytree(REPO / "backend/tests", tmp_path / "backend/tests")
+    listed = (REPO / "scripts/ci/pg-tests.txt").read_text().splitlines()
+    assert "tests/test_auth_session.py" in listed
+    write(tmp_path / "scripts/ci/pg-tests.txt",
+          "".join(f"{line}\n" for line in listed if line != "tests/test_auth_session.py"))
+    result = run("check-pg-list.sh", str(tmp_path))
+    assert result.returncode != 0
+    assert "tests/test_auth_session.py" in result.stderr
+
+
 def lock_tree(root):
     for name in ("requirements.txt", "requirements-dev.txt", "requirements.lock", "requirements-dev.lock"):
         write(root / "backend" / name, (REPO / "backend" / name).read_text())
