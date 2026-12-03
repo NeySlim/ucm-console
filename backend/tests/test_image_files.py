@@ -126,7 +126,7 @@ def test_dockerignore_matcher_follows_docker():
     assert excluded(dockerignore_patterns("a*\n"), "a/b") and excluded(dockerignore_patterns("**\n"), "x/y")
 
 
-def test_dockerignore_excludes_state_and_secrets_in_every_directory(tmp_path):
+def test_dockerignore_excludes_state_and_secrets(tmp_path):
     patterns = dockerignore_patterns((REPO / ".dockerignore").read_text())
     kept = {"backend/ucm_console/app.py", "frontend/src/main.jsx", "frontend/package.json", "Dockerfile",
             "docker/entrypoint.sh"}
