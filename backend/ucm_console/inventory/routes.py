@@ -423,13 +423,15 @@ def remove_instance(instance_id):
         return error("name_mismatch", "Type the name of the instance to confirm.", 400)
     revocation, diagnostic = _revoke(r)
     with _transaction() as conn:
+        # only the revision whose key was revoked is erased: a key pasted meanwhile is not left behind
+        # state, history, alerts and aggregates go with it: every table that names it cascades
+        gone = conn.execute(text("DELETE FROM instances WHERE id = :i AND revision = :rev"),
+                            {"i": instance_id, "rev": r["revision"]}).rowcount
+        if not gone:
+            return _changed() if store.row(conn, instance_id) is not None else error("not_found", "Not found.", 404)
         # a scope that listed it loses it; one left empty is no scope, so that operator sees nothing
         conn.execute(text("DELETE FROM operator_scopes WHERE kind = 'instances' AND value = :v"),
                      {"v": str(instance_id)})
-        # state, history, alerts and aggregates go with it: every table that names it cascades
-        gone = conn.execute(text("DELETE FROM instances WHERE id = :i"), {"i": instance_id}).rowcount
-        if not gone:
-            return error("not_found", "Not found.", 404)
         audit_sink.record("instance_removed", "ok", instance=r, details={
             "url": r["url"], "key_prefix": r["key_prefix"], "revocation": revocation,
             **({"diagnostic": diagnostic} if diagnostic else {})}, conn=conn)

@@ -1,4 +1,6 @@
 """Removing an instance: the instance revokes its key, then the console erases it and everything that names it."""
+import threading
+
 from sqlalchemy import inspect, text
 
 from tests.support import audit as journal
@@ -130,3 +132,31 @@ def test_ids_are_never_reused(admin, fake_instance):
     fake_instance.respond()
     second = admin.added(fake_instance)
     assert second["id"] > first["id"]
+
+
+def test_remove_refuses_when_the_key_changed_meanwhile(admin, fake_instance, auth, monkeypatch):
+    from tests.support.inventory import sign_in_admin
+    from ucm_console.inventory import routes
+
+    data = admin.added(fake_instance)
+    other = sign_in_admin(auth, "erin")
+    revoke = routes._revoke
+
+    def key_replaced_first(r):
+        # another admin pastes the key again between the removal's read and its DELETE; a thread of its
+        # own, so its request does not share the removal's application context
+        answers = []
+        put = threading.Thread(target=lambda: answers.append(other.browser.put(
+            f"/api/v1/instances/{data['id']}/key", json={"api_key": fake_instance.api_key}, headers=other.code())))
+        put.start()
+        put.join(30)
+        assert answers and answers[0].status_code == 200, answers and answers[0].get_json()
+        return revoke(r)
+
+    monkeypatch.setattr(routes, "_revoke", key_replaced_first)
+    resp = admin.remove(data["id"], "pki")
+    assert resp.status_code == 409 and resp.get_json()["error"]["code"] == "changed"
+    app = admin.env.app
+    assert _count(app, "SELECT COUNT(*) FROM instances") == 1
+    assert _count(app, "SELECT revision FROM instances WHERE id = :i", {"i": data["id"]}) == 1
+    assert journal.entries(app)[-1]["action"] == "key_replaced"
