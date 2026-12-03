@@ -41,8 +41,8 @@ export default function Horizon({ lines, maxd }) {
           <div className="hz-row" key={kind} data-kind={kind}>
             <div className="lab">{t(name)}</div>
             <div className="hz-track">
-              <div className="hz-zone" style={{ width: `${pct(EXPIRY_THRESHOLDS[kind].bad)}%` }} />
-              <div className="hz-zone w" style={{ left: `${pct(EXPIRY_THRESHOLDS[kind].bad)}%`, width: `${pct(EXPIRY_THRESHOLDS[kind].warn) - pct(EXPIRY_THRESHOLDS[kind].bad)}%` }} />
+              <div className="hz-zone" style={{ width: `${pct((EXPIRY_THRESHOLDS[kind].bad ?? 0))}%` }} />
+              <div className="hz-zone w" style={{ left: `${pct((EXPIRY_THRESHOLDS[kind].bad ?? 0))}%`, width: `${pct(EXPIRY_THRESHOLDS[kind].warn) - pct((EXPIRY_THRESHOLDS[kind].bad ?? 0))}%` }} />
               {lines
                 .filter((l) => l.kind === kind)
                 .map((l) => {

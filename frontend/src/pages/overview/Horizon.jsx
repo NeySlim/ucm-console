@@ -53,10 +53,10 @@ export default function Horizon({ expiries, maxd = 365, compact = false, now: gi
           <div className="hz-row" key={k.kind} data-kind={k.kind}>
             <div className="lab">{t(k.label)}</div>
             <div className="hz-track">
-              <div className="hz-zone" style={{ width: pct(EXPIRY_THRESHOLDS[k.kind].bad, maxd) }} />
+              <div className="hz-zone" style={{ width: pct((EXPIRY_THRESHOLDS[k.kind].bad ?? 0), maxd) }} />
               <div
                 className="hz-zone w"
-                style={{ left: pct(EXPIRY_THRESHOLDS[k.kind].bad, maxd), width: `calc(${pct(EXPIRY_THRESHOLDS[k.kind].warn, maxd)} - ${pct(EXPIRY_THRESHOLDS[k.kind].bad, maxd)})` }}
+                style={{ left: pct((EXPIRY_THRESHOLDS[k.kind].bad ?? 0), maxd), width: `calc(${pct(EXPIRY_THRESHOLDS[k.kind].warn, maxd)} - ${pct((EXPIRY_THRESHOLDS[k.kind].bad ?? 0), maxd)})` }}
               />
               {items
                 .filter((e) => e.kind === k.kind && Number.isFinite(e.days) && e.days <= maxd)
