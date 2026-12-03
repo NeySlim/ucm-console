@@ -2,11 +2,11 @@
 import datetime
 from dataclasses import dataclass
 
+import ucm_console
+
 from ..inventory import store
 from ..safe_text import clean
 
-# the console's own version, written in the head of each report
-CONSOLE_VERSION = "0.1.0-dev"
 NAME_LIMIT = 120
 
 
@@ -54,7 +54,7 @@ class Context:
         t = self.t
         return [(t("header.scope"), self.scope_text()), (t("header.period"), self.period_text()),
                 (t("header.instances"), len(self.ids)), (t("header.author"), self.author),
-                (t("header.produced"), self.produced), (t("header.console_version"), CONSOLE_VERSION), *extra]
+                (t("header.produced"), self.produced), (t("header.console_version"), ucm_console.__version__), *extra]
 
 
 def load_instances(conn, ids):
