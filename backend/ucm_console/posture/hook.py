@@ -13,7 +13,7 @@ _KEY = "posture.current_versions"
 _lock = threading.Lock()
 
 
-def _current(conn, now):
+def current_versions(conn, now):
     """The fleet's current versions, read once per collector round (one period) rather than once per poll."""
     with _lock:
         cached = current_app.extensions.get(_KEY)
@@ -29,6 +29,6 @@ def _current(conn, now):
 def record_causes(instance, state, outcome):
     now = clock.now()
     with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
-        found = reading.read(conn, [instance["id"]], now, _current(conn, now))
+        found = reading.read(conn, [instance["id"]], now, current_versions(conn, now))
         if found:
             queue.sync(conn, found[0].id, found[0].posture, now)
