@@ -23,7 +23,7 @@ export function session({ state = 'active', role = 'console_admin', name = 'Dana
   const answer = {
     state,
     operator: { id: 1, username: name.toLowerCase().replace(/\s+/g, '.'), display_name: name, role },
-    scope: { whole_fleet: wholeFleet, instances: FLEET.length, labels: labels.map((l) => ({ name: l, instances: inScope(l).length })) },
+    scope: { whole_fleet: wholeFleet, instances: wholeFleet ? FLEET.length : FLEET.filter(([, ls]) => ls.some((l) => labels.includes(l))).length, labels: labels.map((l) => ({ name: l, instances: inScope(l).length })) },
     csrf_token: 'static-mode-token',
     idle_minutes: 30,
   }

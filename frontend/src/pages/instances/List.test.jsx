@@ -135,5 +135,16 @@ describe('List', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset the filters' }))
     expect(await screen.findByText('Production PKI')).toBeInTheDocument()
     expect(fetch.calls.filter((c) => c.path === '/instances').at(-1).query.scope).toBeUndefined()
+
+    // a label chosen from a scope of two labels: the reset goes back to the whole scope
+    vi.unstubAllGlobals()
+    document.body.innerHTML = ''
+    const two = sessionOf('fleet_viewer', { wholeFleet: false, labels: [{ name: 'client:a', instances: 0 }, { name: 'client:b', instances: 1 }] })
+    const again = show({ 'GET /instances': (call) => (call.query.scope ? ok({ instances: [], total: 0 }) : ok({ instances: [FLEET[0]], total: 1 })), 'GET /instances/1/state': ok(stateView()) }, two)
+    act(() => setScope('client:a'))
+    expect(await screen.findByText('No instance matches')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reset the filters' }))
+    expect(await screen.findByText('Production PKI')).toBeInTheDocument()
+    expect(again.calls.filter((c) => c.path === '/instances').at(-1).query.scope).toBeUndefined()
   })
 })

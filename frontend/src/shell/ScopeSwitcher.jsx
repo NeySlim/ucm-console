@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import Icon from '../components/Icon.jsx'
 import { useScope } from '../scope/index.js'
 
-/** "Scope": whole fleet (when the operator may) or one label of the operator's scope. */
+/** "Scope": whole fleet (when the operator may), the whole scope of two labels or more, or one of its labels. */
 export default function ScopeSwitcher({ total = null }) {
   const { t } = useTranslation()
   const { scope, options, setScope } = useScope()
@@ -30,7 +30,8 @@ export default function ScopeSwitcher({ total = null }) {
 
   if (!options.wholeFleet && !options.labels.length) return null
   const chosen = scope === null ? null : options.labels.find((l) => l.name === scope)
-  const value = scope === null ? t('shell:wholeFleet') : scope
+  const head = options.wholeFleet ? t('shell:wholeFleet') : options.wholeScope ? t('shell:wholeScope') : null
+  const value = scope === null ? head : scope
   const count = scope === null ? total : (chosen?.instances ?? null)
   const choose = (label) => {
     setScope(label)
@@ -49,9 +50,9 @@ export default function ScopeSwitcher({ total = null }) {
       </button>
       {open ? (
         <div className="scope-menu" id={menuId}>
-          {options.wholeFleet ? (
+          {head ? (
             <button type="button" className={scope === null ? 'on' : ''} aria-current={scope === null ? 'true' : undefined} onClick={() => choose(null)}>
-              <span>{t('shell:wholeFleet')}</span>
+              <span>{head}</span>
               {total != null ? <span className="muted num">{total}</span> : null}
             </button>
           ) : null}

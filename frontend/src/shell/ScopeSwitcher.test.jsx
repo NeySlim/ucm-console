@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react'
 import ScopeSwitcher from './ScopeSwitcher.jsx'
 import { api } from '../api/client.js'
+import { currentScope, setScope } from '../scope/store.js'
 import { fakeFetch, renderWithSession, sessionOf } from '../test-utils.jsx'
 
 const open = () => fireEvent.click(screen.getByRole('button', { name: /Scope/ }))
@@ -10,14 +11,31 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('ScopeSwitcher', () => {
   it('lists the labels of the operator scope', () => {
+    // two labels or more: the whole scope comes first and is chosen, with the count of the scope
     const scoped = sessionOf('fleet_viewer', { wholeFleet: false, labels: [{ name: 'client:a', instances: 2 }, { name: 'env:lab', instances: 2 }] })
-    const { unmount } = renderWithSession(<ScopeSwitcher total={12} />, { session: scoped })
-    expect(screen.getByRole('button', { name: /Scope/ })).toHaveTextContent('client:a')
+    let view = renderWithSession(<ScopeSwitcher total={3} />, { session: scoped })
+    expect(screen.getByRole('button', { name: /Scope/ })).toHaveTextContent('My whole scope3')
+    expect(currentScope()).toBe(null)
     open()
-    expect(optionNames()).toEqual(['client:a', 'env:lab'])
+    expect(optionNames()).toEqual(['My whole scope', 'client:a', 'env:lab'])
     expect(screen.getByText('By label')).toBeInTheDocument()
     expect(screen.queryByText('Whole fleet')).toBeNull()
-    unmount()
+    fireEvent.click(screen.getByRole('button', { name: /client:a/ }))
+    expect(currentScope()).toBe('client:a')
+    open()
+    fireEvent.click(screen.getByRole('button', { name: /My whole scope/ }))
+    expect(currentScope()).toBe(null)
+    view.unmount()
+
+    // one label: no head entry, the label is the scope
+    const single = sessionOf('fleet_viewer', { wholeFleet: false, labels: [{ name: 'client:a', instances: 2 }] })
+    view = renderWithSession(<ScopeSwitcher total={2} />, { session: single })
+    expect(screen.getByRole('button', { name: /Scope/ })).toHaveTextContent('client:a')
+    expect(currentScope()).toBe('client:a')
+    open()
+    expect(optionNames()).toEqual(['client:a'])
+    expect(setScope(null)).toBe(false)
+    view.unmount()
 
     renderWithSession(<ScopeSwitcher total={12} />, { session: sessionOf('console_admin') })
     expect(screen.getByRole('button', { name: /Scope/ })).toHaveTextContent('Whole fleet')

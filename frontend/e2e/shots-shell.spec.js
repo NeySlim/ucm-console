@@ -34,3 +34,23 @@ test('shell with its menus open', async ({ browser }, testInfo) => {
     await context.close()
   }
 })
+
+// The scope selector of an operator limited to two labels: its whole scope heads the list and is chosen
+test('shell scope of an operator of two labels', async ({ browser }, testInfo) => {
+  const files = await shootGrid(browser, testInfo, {
+    screen: 'shell-scope-two-labels',
+    url: '/overview',
+    fullPage: false,
+    prepare: (context) => staticApi(context, { role: 'fleet_viewer', wholeFleet: false, labels: ['client:a', 'client:b'] }),
+    ready: async (page, c) => {
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      if (c.phone) await page.getByRole('button', { name: 'Menu' }).click()
+      const scope = page.getByRole('button', { name: /Scope|Périmètre/ })
+      await expect(scope).toContainText(c.lang === 'fr' ? 'Tout mon périmètre' : 'My whole scope')
+      await expect(scope.locator('.cnt')).toHaveText('3')
+      await scope.click()
+      await expect(page.locator('.scope-menu button')).toHaveCount(3)
+    },
+  })
+  expect(files.map((f) => path.basename(f))).toEqual(GRID.map((c) => shotName('shell-scope-two-labels', c)))
+})

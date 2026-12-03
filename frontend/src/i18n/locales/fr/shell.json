@@ -26,6 +26,7 @@
   "scope": "Périmètre",
   "byLabel": "Par étiquette",
   "wholeFleet": "Tout le parc",
+  "wholeScope": "Tout mon périmètre",
   "collectorRunning": "Collecteur en marche",
   "collectorLate": "Collecteur en retard : dernier passage {{ago}}",
   "collectorStopped": "Collecteur arrêté",

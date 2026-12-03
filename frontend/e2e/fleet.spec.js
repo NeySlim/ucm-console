@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { adminSession, change, fleet, fleetData, signedInContext, stateOf, waitRound } from './support/fleet.js'
+import { createByApi, enrol, adminApi } from './support/admin.js'
+import { account, adminSession, change, fleet, fleetData, signedInContext, stateOf, waitRound } from './support/fleet.js'
+import { freshAddress } from './support/real.js'
 
 // The real console in front of the simulated fleet (mode `fleet` of scripts/ci/e2e.sh): twelve fake instances
 // enrolled by the API and read by the collector. The tests of this file run one after the other and put back
@@ -51,6 +53,38 @@ test('the scoped operator lists the two client A instances only', async ({ brows
     await expect(page.locator('[data-instance]')).toHaveCount(2)
     const names = await page.locator('[data-instance]').evaluateAll((items) => items.map((i) => i.dataset.instance).sort())
     expect(names).toEqual(['Client A', 'Client A, recovery site'])
+    // one label: it is the scope, with no head entry above it
+    const scope = page.getByRole('button', { name: /Scope/ })
+    await expect(scope).toContainText('client:a')
+    await scope.click()
+    await expect(page.locator('.scope-menu button')).toHaveCount(1)
+    await expect(page.locator('.scope-menu')).not.toContainText('My whole scope')
+  } finally {
+    await context.close()
+  }
+})
+
+test('an operator of two labels sees both by default, then one', async ({ browser, baseURL }) => {
+  const admin = await adminSession(baseURL)
+  const made = await createByApi(admin, account('admin'), { role: 'fleet_viewer', scope: { kind: 'labels', values: ['client:a', 'client:b'] } })
+  await admin.api.dispose()
+  const viewer = await adminApi(baseURL, await enrol(baseURL, made))
+  const state = await viewer.api.storageState()
+  await viewer.api.dispose()
+  const context = await browser.newContext({ storageState: state, extraHTTPHeaders: { 'X-Forwarded-For': freshAddress() } })
+  const page = await context.newPage()
+  const names = () => page.locator('[data-instance]').evaluateAll((items) => items.map((i) => i.dataset.instance).sort())
+  try {
+    await page.goto('/instances')
+    const scope = page.getByRole('button', { name: /Scope/ })
+    await expect(scope).toContainText('My whole scope')
+    await expect(scope.locator('.cnt')).toHaveText('3')
+    await expect(page.locator('[data-instance]')).toHaveCount(3)
+    expect(await names()).toEqual(['Client A', 'Client A, recovery site', 'Client B'])
+    await scope.click()
+    await page.locator('.scope-menu').getByRole('button', { name: /client:b/ }).click()
+    await expect(page.locator('[data-instance]')).toHaveCount(1)
+    expect(await names()).toEqual(['Client B'])
   } finally {
     await context.close()
   }

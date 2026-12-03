@@ -124,7 +124,7 @@ export default function List() {
     )
   } else if (!fleet.rows.length) {
     // a narrowed scope with nothing in it is a filter to reset; else the scope itself is empty
-    const narrowed = scope !== null && options.wholeFleet
+    const narrowed = scope !== null && (options.wholeFleet || options.wholeScope)
     if (narrowed) {
       body = (
         <EmptyState

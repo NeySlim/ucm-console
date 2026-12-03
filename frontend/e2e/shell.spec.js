@@ -77,7 +77,8 @@ test('a page of another role is not found and its entry is absent', async ({ pag
   await page.goto('/admin')
   await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
   await expect(page.locator('a[href="/admin"], a[href="/audit"]')).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Scope/ })).toContainText('client:a')
+  // two labels: the operator's whole scope is chosen first
+  await expect(page.getByRole('button', { name: /Scope/ })).toContainText('My whole scope')
 })
 
 test('theme, mode, language and scope survive a reload', async ({ page }) => {

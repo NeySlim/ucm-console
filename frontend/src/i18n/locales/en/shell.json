@@ -26,6 +26,7 @@
   "scope": "Scope",
   "byLabel": "By label",
   "wholeFleet": "Whole fleet",
+  "wholeScope": "My whole scope",
   "collectorRunning": "Collector running",
   "collectorLate": "Collector late: last round {{ago}}",
   "collectorStopped": "Collector stopped",
