@@ -7,7 +7,8 @@ import Icon from '../../components/Icon.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { VerdictMark } from '../../components/Verdict.jsx'
 import Horizon from './Horizon.jsx'
-import { KINDS, objectText, urgency, whenText } from './lines.js'
+import { KINDS, objectText, whenText } from './lines.js'
+import { urgencyOf } from './urgency.js'
 import { useScopedGet } from './shared.js'
 import '../../styles/views.css'
 
@@ -49,7 +50,7 @@ export default function Expiry() {
         <>
           {/* a CA date from a state not read again is the last one known: never shown as current */}
           {l.kind === 'ca' && l.fresh === false ? <><VerdictMark value="na" />{' '}</> : null}
-          <time className={`strong ${urgency(l.days) ? `t-${urgency(l.days)}` : ''}`.trim()} dateTime={l.expires_at} title={l.expires_at}>
+          <time className={`strong ${urgencyOf(l.kind, l.days) ? `t-${urgencyOf(l.kind, l.days)}` : ''}`.trim()} dateTime={l.expires_at} title={l.expires_at}>
             {whenText(t, l.days)}
           </time>
         </>

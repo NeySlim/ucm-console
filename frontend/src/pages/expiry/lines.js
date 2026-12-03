@@ -21,4 +21,3 @@ export function whenText(t, days) {
   return days < 0 ? t('common:time.daysAgo', { d: -days }) : inDaysText(t, days)
 }
 
-export const urgency = (days) => (days < 30 ? 'bad' : days < 90 ? 'warn' : '')

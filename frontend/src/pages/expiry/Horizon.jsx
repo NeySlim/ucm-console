@@ -1,7 +1,9 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useNow } from '../../components/Ago.jsx'
-import { KINDS, objectText, urgency, whenText } from './lines.js'
+import { VERDICT_LABEL } from '../../components/Verdict.jsx'
+import { KINDS, objectText, whenText } from './lines.js'
+import { EXPIRY_THRESHOLDS, urgencyOf } from './urgency.js'
 
 const DAY = 86400000
 
@@ -25,7 +27,8 @@ function ticks(t, maxd, now, language) {
 
 /**
  * The horizon of `maxd` days: one row per kind, a mark per line placed by its days left (a past end at today),
- * red within 30 days, amber within 90; each mark opens its instance and names the object, the instance and the date.
+ * coloured by the thresholds of the verdicts of its kind; each mark opens its instance and names the object, the
+ * instance and the date.
  */
 export default function Horizon({ lines, maxd }) {
   const { t, i18n } = useTranslation()
@@ -38,14 +41,14 @@ export default function Horizon({ lines, maxd }) {
           <div className="hz-row" key={kind} data-kind={kind}>
             <div className="lab">{t(name)}</div>
             <div className="hz-track">
-              <div className="hz-zone" style={{ width: `${(30 / maxd) * 100}%` }} />
-              <div className="hz-zone w" style={{ left: `${(30 / maxd) * 100}%`, width: `${(Math.min(60, maxd - 30) / maxd) * 100}%` }} />
+              <div className="hz-zone" style={{ width: `${pct(EXPIRY_THRESHOLDS[kind].bad)}%` }} />
+              <div className="hz-zone w" style={{ left: `${pct(EXPIRY_THRESHOLDS[kind].bad)}%`, width: `${pct(EXPIRY_THRESHOLDS[kind].warn) - pct(EXPIRY_THRESHOLDS[kind].bad)}%` }} />
               {lines
                 .filter((l) => l.kind === kind)
                 .map((l) => {
                   const label = [objectText(t, l), l.name, whenText(t, l.days)].join(' · ')
                   return (
-                    <Link key={`${l.instance_id}:${l.kind}`} className={`hz-dot ${urgency(l.days)}`.trim()} to={`/instances/${l.instance_id}`} style={{ left: `${pct(l.days)}%` }} title={label} aria-label={label} />
+                    <Link key={`${l.instance_id}:${l.kind}`} className={`hz-dot ${urgencyOf(l.kind, l.days)}`.trim()} to={`/instances/${l.instance_id}`} style={{ left: `${pct(l.days)}%` }} title={label} aria-label={label} />
                   )
                 })}
             </div>
@@ -65,15 +68,15 @@ export default function Horizon({ lines, maxd }) {
       <div className="legend hz-legend">
         <span>
           <i className="hz-dot bad" />
-          {t('posture:horizon.within30')}
+          {t(VERDICT_LABEL.bad)}
         </span>
         <span>
           <i className="hz-dot warn" />
-          {t('posture:horizon.within90')}
+          {t(VERDICT_LABEL.warn)}
         </span>
         <span>
           <i className="hz-dot" />
-          {t('posture:horizon.later')}
+          {t(VERDICT_LABEL.ok)}
         </span>
         <span>{t('posture:horizon.hover')}</span>
       </div>

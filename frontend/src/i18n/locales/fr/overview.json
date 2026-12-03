@@ -35,9 +35,6 @@
     "all": "Toutes les échéances",
     "today": "auj.",
     "plusDays": "+{{count}} j",
-    "within30": "sous 30 jours",
-    "within90": "sous 90 jours",
-    "later": "plus tard",
     "hover": "Survolez une marque pour voir l’objet et son instance.",
     "mark": "{{object}} · {{instance}} · {{when}}"
   },

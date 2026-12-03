@@ -131,9 +131,6 @@
   "horizon": {
     "today": "today",
     "plusDays": "+{{d}} d",
-    "within30": "within 30 days",
-    "within90": "within 90 days",
-    "later": "later",
     "hover": "Hover a mark for the object and its instance."
   },
   "expiry": {
