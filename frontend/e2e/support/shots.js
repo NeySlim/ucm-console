@@ -26,10 +26,10 @@ export function watchErrors(page) {
 }
 
 /** A browser context in combination `c`: viewport, and theme, mode and language as the operator chose them. */
-export async function contextFor(browser, c) {
-  // motion off and the page's clock stopped at the moment of the run: two runs differ by the date only
+export async function contextFor(browser, c, at = new Date()) {
+  // motion off and the page's clock stopped at `at` (the moment of the run): two runs differ by the date only
   const context = await browser.newContext({ ...(c.phone ? PHONE : DESKTOP), reducedMotion: 'reduce' })
-  await context.clock.setFixedTime(new Date())
+  await context.clock.setFixedTime(at)
   await context.addInitScript(([theme, mode, lang]) => {
     try {
       localStorage.setItem('ucm-console-theme-family', theme)
@@ -50,13 +50,14 @@ export async function noHorizontalOverflow(page, label) {
 /**
  * Takes `screen` at `url` in the six combinations. `prepare(context, c)` sets up the API (static mode),
  * `ready(page, c)` waits for the screen and may open what the capture shows; `mask(page)` lists the locators of
- * the date zone, painted over so that two runs compare equal.
+ * the date zone, painted over so that two runs compare equal; `at` stops the page's clock at one instant for every
+ * capture (the moment of each context otherwise).
  */
-export async function shootGrid(browser, testInfo, { screen, url, prepare, ready, mask, fullPage = true }) {
+export async function shootGrid(browser, testInfo, { screen, url, prepare, ready, mask, fullPage = true, at }) {
   const files = []
   for (const c of GRID) {
     const name = shotName(screen, c)
-    const context = await contextFor(browser, c)
+    const context = await contextFor(browser, c, at)
     if (prepare) await prepare(context, c)
     const page = await context.newPage()
     const errors = watchErrors(page)

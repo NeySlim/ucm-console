@@ -108,6 +108,7 @@ A `fleet_viewer` or `fleet_operator` sees only the instances of their scope: the
 - **Outside and unknown answer alike.** A request about an instance outside the scope gets the same 404 `not_found`, with the same body, as a request about an instance that does not exist. Both are written to the audit log as `out_of_scope`, with whether the instance exists. Every such request is written, without a rate limit: a request about an unknown instance does the same work as one about an existing instance outside the scope, so the time of the answer does not tell them apart. A signed-in operator who probes identifiers therefore adds one audit entry per request; the entries name the operator, and an administrator can disable the account.
 - **Who changes a scope.** Only a `console_admin`, with a fresh second-factor code. The audit log keeps the scope before and after. The operator's open sessions get new ids, so their browser must sign in again.
 - **Renaming or deleting a label** also needs a fresh code, since labels make scopes. A scope may name a label that does not exist yet: a rename onto that name widens it, and the audit entry `label_renamed` names each operator whose scope widens.
+- **Who acknowledged an alert.** The name of the operator who acknowledged an alert is shown to every role that reads the alerts of that instance, `fleet_viewer` included; the audit log, with the rest of what that operator did, stays reserved to `console_admin`.
 
 ## Who can sign in
 

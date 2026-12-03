@@ -94,7 +94,7 @@ projects=()
 case $mode in
   static) unset CONSOLE_E2E_URL ;;
   real) start_console; projects=(--project=real) ;;
-  fleet) start_console; projects=(--project=fleet --project=fleet-grid) ;;
+  fleet) start_console; projects=(--project=fleet-at-rest --project=fleet --project=fleet-grid) ;;
   all) start_console ;;
 esac
 status=0
@@ -113,6 +113,6 @@ if [ "$mode" = all ] && [ $# -eq 0 ]; then
   stop_console
   mode=fleet
   start_console
-  play --project=fleet --project=fleet-grid
+  play --project=fleet-at-rest --project=fleet --project=fleet-grid
 fi
 exit "$status"

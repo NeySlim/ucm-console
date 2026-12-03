@@ -21,15 +21,18 @@
     "acknowledged": "Acknowledged",
     "closed": "Closed by itself"
   },
+  "closedTitle": "Cause gone: {{title}}",
   "acknowledge": "Acknowledge",
   "foot": "An alert carries the instance, the state and the time. Never a log line, a subject or anything an instance answered.",
   "emptyOpen": "No open alert",
-  "emptyOpenText": "An alert opens when three polls in a row see a cause of the queue “To handle”, and closes by itself when three polls in a row no longer see it.",
+  "emptyOpenText": "An alert opens when three polls in a row see a cause of the queue “To handle”, and closes by itself when three polls in a row no longer see it. A changed TLS certificate or identity opens its alert at the first poll: the console then stops polling the instance until an administrator confirms.",
   "emptyAll": "No alert in the last 30 days",
   "loadError": "The alerts could not be read.",
+  "shortened": "Some titles are shortened: the queue “To handle” could not be read.",
   "retry": "Try again",
   "ackClosed": "This alert closed by itself in the meantime.",
   "ackFailed": "The alert was not acknowledged. Try again.",
-  "count_one": "{{count}} open alert",
-  "count_other": "{{count}} open alerts"
+  "count_one": "{{count}} alert not acknowledged",
+  "countNotRead": "Alert count not read",
+  "count_other": "{{count}} alerts not acknowledged"
 }

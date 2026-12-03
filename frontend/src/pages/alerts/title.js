@@ -21,10 +21,13 @@ export function lineOf(alert, queue) {
   return queue.find((l) => l.instance_id === alert.instance_id && l.nature === alert.nature) ?? null
 }
 
+/** Whether `alert`, without its `line`, can only be titled by its dimension and severity. */
+export const shortened = (alert, line) => !line && !WITHOUT_PARAMS.has(alert.nature)
+
 /** The title of `alert`: its cause's sentence, else (parameters unknown) its dimension and severity. */
 export function alertTitle(t, alert, line, now) {
   if (line) return cause(t, line, now).title
-  if (WITHOUT_PARAMS.has(alert.nature)) {
+  if (!shortened(alert, line)) {
     return cause(t, { instance_id: alert.instance_id, dimension: alert.dimension, nature: alert.nature, verdict: alert.severity, params: {}, since: null }, now).title
   }
   const dim = DIMENSIONS[alert.dimension]

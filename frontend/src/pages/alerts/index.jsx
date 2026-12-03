@@ -12,7 +12,7 @@ import { useScope } from '../../scope/index.js'
 import { REFRESH_MS } from '../../shell/collector.jsx'
 import { refreshAlertsCount } from '../../shell/alertsCount.js'
 import { useSession } from '../../shell/session.jsx'
-import { alertTitle, glyphOf, lineOf } from './title.js'
+import { alertTitle, glyphOf, lineOf, shortened } from './title.js'
 import './alerts.css'
 
 export const DAYS = 30
@@ -20,6 +20,7 @@ const STATE = { open: 'alerts:state.open', acknowledged: 'alerts:state.acknowled
 // the server lets a fleet operator acknowledge, and a console administrator above it
 const ACKNOWLEDGES = new Set(['fleet_operator', 'console_admin'])
 const list = (v) => (Array.isArray(v) ? v : [])
+const UNREAD = Symbol('queue not read')
 
 /**
  * The alerts of the chosen scope (`open`: the live ones, acknowledged included; `all`: plus those closed in the
@@ -35,10 +36,10 @@ function useAlerts(view) {
   useEffect(() => {
     let live = true
     const query = view === 'all' ? { state: 'all', days: DAYS } : { state: 'open' }
-    Promise.all([api.get('/alerts', { query }), api.get('/posture/overview').catch(() => null)]).then(
+    Promise.all([api.get('/alerts', { query }), api.get('/posture/overview').catch(() => UNREAD)]).then(
       ([listed, overview]) => {
         if (!live) return
-        setHeld({ key, status: 'ready', alerts: list(listed?.alerts), queue: list(overview?.queue) })
+        setHeld({ key, status: 'ready', alerts: list(listed?.alerts), queue: list(overview?.queue), queueRead: overview !== UNREAD })
         refreshAlertsCount()
       },
       () => live && setHeld((h) => (h.key === key && h.status === 'ready' ? h : { key, status: 'error' })),
@@ -83,6 +84,8 @@ export default function Alerts() {
   const mayAcknowledge = ACKNOWLEDGES.has(operator?.role)
   const alerts = state.status === 'ready' ? state.alerts : []
   const live = state.status === 'ready' ? alerts.filter((a) => a.state !== 'closed').length : null
+  // the queue "To handle" holds the parameters of the titles: without it some live alerts are titled generically
+  const short = state.status === 'ready' && !state.queueRead && alerts.some((a) => a.state !== 'closed' && shortened(a, null))
 
   const acknowledge = async (alert) => {
     setBusy(alert.id)
@@ -102,11 +105,14 @@ export default function Alerts() {
       key: 'alert',
       label: t('alerts:col.alert'),
       render: (a) => {
-        const glyph = glyphOf(a.severity)
+        const title = alertTitle(t, a, lineOf(a, state.queue ?? []), now)
+        // a closed alert: the mockup's check, named by its state; a live one: the glyph of its severity
+        const closed = a.state === 'closed'
+        const glyph = closed ? 'ok' : glyphOf(a.severity)
         return (
           <span className="alert-title" data-alert={a.id} data-severity={a.severity}>
-            <VerdictMark value={glyph} label={t(VERDICT_LABEL[glyph])} />
-            <b>{alertTitle(t, a, lineOf(a, state.queue ?? []), now)}</b>
+            <VerdictMark value={glyph} label={closed ? t(STATE.closed) : t(VERDICT_LABEL[glyph])} />
+            <b>{closed ? t('alerts:closedTitle', { title }) : title}</b>
           </span>
         )
       },
@@ -144,6 +150,11 @@ export default function Alerts() {
       {notice ? (
         <div className="note bad alerts-notice" role="status">
           {t(notice)}
+        </div>
+      ) : null}
+      {short ? (
+        <div className="note alerts-notice" role="status">
+          {t('alerts:shortened')}
         </div>
       ) : null}
       <Card title={t('alerts:card')} foot={t('alerts:foot')} flush data-card="alerts">

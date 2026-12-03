@@ -61,8 +61,9 @@ describe('Alerts', () => {
     expect(await screen.findByRole('link', { name: 'All, 30 days', current: true })).toBeInTheDocument()
     await waitFor(async () => expect(await rows()).toHaveLength(4))
     expect(api.calls.filter((c) => c.path === '/alerts').map((c) => c.query)).toEqual([{ state: 'open' }, { state: 'all', days: '30' }])
-    const closed = await rowOf('Maintenance in progress')
-    expect(within(closed).getByText('Closed by itself')).toBeInTheDocument()
+    const closed = await rowOf('Cause gone: Maintenance in progress')
+    expect(within(closed).getAllByRole('cell')[0]).toHaveTextContent(/^Cause gone: Maintenance in progress$/)
+    expect(within(closed).getByText('Closed by itself', { selector: '[data-state]' })).toBeInTheDocument()
     // the open count is the live alerts of the list, whatever the filter
     expect(screen.getByRole('link', { name: 'Open · 3' })).toBeInTheDocument()
     expect(within(closed).getByRole('link', { name: 'Staging' })).toHaveAttribute('href', '/instances/8')
@@ -154,16 +155,43 @@ describe('Alerts', () => {
     const watch = await mark('Console key expires in 9 days')
     expect(watch).toHaveAccessibleName('Needs attention')
     expect(watch.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', 'alert')
-    // a closed alert keeps its severity: never a check
-    const closed = await mark('Maintenance in progress')
-    expect(closed).toHaveAccessibleName('Needs attention')
-    expect(document.querySelector('[data-glyph="check"]')).toBeNull()
+    // a closed alert: the check of the mockup, its state for a name
+    const closed = await mark('Cause gone: Maintenance in progress')
+    expect(closed).toHaveAccessibleName('Closed by itself')
+    expect(closed.querySelector('[data-glyph]')).toHaveAttribute('data-glyph', 'check')
+    expect(document.querySelectorAll('[data-glyph="check"]')).toHaveLength(1)
   })
 
   it('titles a cause whose parameters are gone by its dimension and severity', async () => {
     const gone = alert({ id: 9, nature: 'key_expires_soon', severity: 'watch', state: 'closed', closed_at: ago(30) })
     vi.stubGlobal('fetch', server({ alerts: [gone], queue: QUEUE }).fetch)
     renderWithSession(<Alerts />, { path: '/alerts?state=all', session: sessionOf('fleet_viewer') })
-    expect((await texts())[0][0]).toBe('Console link: Needs attention')
+    expect((await texts())[0][0]).toBe('Cause gone: Console link: Needs attention')
+  })
+
+  it('says when titles are shortened because the queue could not be read', async () => {
+    const SHORT = 'Some titles are shortened: the queue “To handle” could not be read.'
+    const answer = (queueFails, alerts) => fakeApi((c) => {
+      if (c.path === '/alerts') return ok({ alerts })
+      if (c.path === '/posture/overview') return queueFails ? refuse(500, 'internal') : ok({ queue: QUEUE })
+      return null
+    }).fetch
+    // the queue unread and a live alert with parameters: titled by its dimension, and the line says why
+    vi.stubGlobal('fetch', answer(true, [TLS, KEY]))
+    const first = renderWithSession(<Alerts />, { path: '/alerts', session: sessionOf('fleet_viewer') })
+    expect(await screen.findByRole('status')).toHaveTextContent(SHORT)
+    expect((await texts()).map((r) => r[0])).toEqual(['TLS certificate changed', 'Console link: Needs attention'])
+    first.unmount()
+    // the queue unread, no title shortened: nothing to say
+    vi.stubGlobal('fetch', answer(true, [TLS]))
+    const second = renderWithSession(<Alerts />, { path: '/alerts', session: sessionOf('fleet_viewer') })
+    await rows()
+    expect(screen.queryByText(SHORT)).toBeNull()
+    second.unmount()
+    // the queue read: the full title, nothing to say
+    vi.stubGlobal('fetch', answer(false, [TLS, KEY]))
+    renderWithSession(<Alerts />, { path: '/alerts', session: sessionOf('fleet_viewer') })
+    expect(await screen.findByText('Console key expires in 9 days')).toBeInTheDocument()
+    expect(screen.queryByText(SHORT)).toBeNull()
   })
 })

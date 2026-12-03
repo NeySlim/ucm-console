@@ -12,4 +12,5 @@ def step_alerts(instance, state, outcome):
     with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
         outcome.guard(conn)
         # no posture recorded for this poll: no dimension was read, nothing is counted
-        lifecycle.step(conn, instance["id"], now, outcome.shared.get(posture_hook.READ, frozenset()))
+        lifecycle.step(conn, instance["id"], now, outcome.shared.get(posture_hook.READ, frozenset()),
+                       outcome.state)
