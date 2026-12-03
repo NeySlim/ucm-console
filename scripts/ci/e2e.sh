@@ -6,14 +6,16 @@
 #   real    the console itself on a new base: migrate, a first console_admin by the CLI (random temporary
 #           password), served over HTTPS on 127.0.0.1 with the loopback seam and fake instances
 #           (backend/tests/support/serve_with_seam.py); only the specs of the real console run;
-#   all     (default) both.
+#   fleet   the real console in front of the simulated fleet (frontend/e2e/fleet): the mockup's twelve instances
+#           served, enrolled by the API and read by the collector for several rounds; the fleet specs run;
+#   all     (default) static and real.
 # CONSOLE_E2E_CHROMIUM: a Chromium to use instead of the one Playwright downloads.
 set -euo pipefail
 mode=${CONSOLE_E2E_MODE:-all}
 cd "$(dirname "$0")/../../frontend"
 case $mode in
-  static|real|all) ;;
-  *) echo "e2e.sh: unknown mode '$mode' (static, real, all)" >&2; exit 2 ;;
+  static|real|fleet|all) ;;
+  *) echo "e2e.sh: unknown mode '$mode' (static, real, fleet, all)" >&2; exit 2 ;;
 esac
 [ -d node_modules ] || npm ci --no-audit --no-fund
 npm run build
@@ -51,16 +53,21 @@ start_console() {
   CONSOLE_E2E_ADMIN_PASSWORD=$(printf '%s\n' "$out" | sed -n 's/.*(shown once): //p')
   [ -n "$CONSOLE_E2E_ADMIN_PASSWORD" ] || { echo "e2e.sh: create-admin gave no temporary password" >&2; exit 2; }
   export CONSOLE_E2E_ADMIN_USERNAME=admin CONSOLE_E2E_ADMIN_PASSWORD
-  # fake instances reached by names reserved for examples; the address guard stays whole
-  local fakes=()
-  for n in $(seq -w 1 12); do fakes+=(--fake "enroll-$n.example.com"); done
   export CONSOLE_E2E_MANIFEST=$work/instances.json CONSOLE_E2E_CONTROL=$work/control
-  (cd "$backend" && exec "$py" -m tests.support.serve_with_seam "${fakes[@]}" \
-    --manifest "$CONSOLE_E2E_MANIFEST" --control "$CONSOLE_E2E_CONTROL") >"$work/console.log" 2>&1 &
+  # fake instances reached by names reserved for examples; the address guard stays whole
+  if [ "$mode" = fleet ]; then
+    (cd "$backend" && exec "$py" ../frontend/e2e/fleet/serve.py \
+      --manifest "$CONSOLE_E2E_MANIFEST" --control "$CONSOLE_E2E_CONTROL") >"$work/console.log" 2>&1 &
+  else
+    local fakes=()
+    for n in $(seq -w 1 12); do fakes+=(--fake "enroll-$n.example.com"); done
+    (cd "$backend" && exec "$py" -m tests.support.serve_with_seam "${fakes[@]}" \
+      --manifest "$CONSOLE_E2E_MANIFEST" --control "$CONSOLE_E2E_CONTROL") >"$work/console.log" 2>&1 &
+  fi
   console_pid=$!
   export CONSOLE_E2E_URL=https://127.0.0.1:$port
   for _ in $(seq 1 120); do
-    if curl -ksf "$CONSOLE_E2E_URL/health" >/dev/null 2>&1; then return 0; fi
+    if curl -ksf "$CONSOLE_E2E_URL/health" >/dev/null 2>&1; then enrol_fleet; return 0; fi
     kill -0 "$console_pid" 2>/dev/null || break
     sleep 0.5
   done
@@ -69,10 +76,23 @@ start_console() {
   exit 2
 }
 
+# the fleet is enrolled by the API, then read by the collector: the accounts the specs sign in with are kept
+enrol_fleet() {
+  [ "$mode" = fleet ] || return 0
+  export CONSOLE_E2E_FLEET=$work/fleet-accounts.json
+  "$CONSOLE_E2E_PYTHON" ../frontend/e2e/fleet/enroll.py --url "$CONSOLE_E2E_URL" --manifest "$CONSOLE_E2E_MANIFEST" \
+    --control "$CONSOLE_E2E_CONTROL" --out "$CONSOLE_E2E_FLEET" || {
+    echo "e2e.sh: the fleet was not enrolled" >&2
+    tail -n 30 "$work/console.log" >&2
+    exit 2
+  }
+}
+
 projects=()
 case $mode in
   static) unset CONSOLE_E2E_URL ;;
-  real) start_console; projects=(--project real) ;;
+  real) start_console; projects=(--project=real) ;;
+  fleet) start_console; projects=(--project=fleet) ;;
   all) start_console ;;
 esac
 status=0

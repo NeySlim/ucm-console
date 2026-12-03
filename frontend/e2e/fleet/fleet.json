@@ -1,0 +1,392 @@
+{
+  "current_version": "3.5",
+  "instances": [
+    {
+      "id": "prod",
+      "name": "Production PKI",
+      "host": "pki.example.com",
+      "labels": [
+        "env:production",
+        "site:paris"
+      ],
+      "expected_state": "up",
+      "version": "3.4",
+      "family": "deb",
+      "database": {
+        "engine": "postgresql",
+        "server_version": "16.4"
+      },
+      "nodes": {
+        "total": 3,
+        "late": 0,
+        "late_minutes": null
+      },
+      "fips": {
+        "requested": false,
+        "active": false
+      },
+      "cas": {
+        "total": 9,
+        "next_expiry_days": 75
+      },
+      "backup": {
+        "age_hours": 5,
+        "outcome": "ok"
+      },
+      "key_expiry_days": 88,
+      "certificate_days": 210,
+      "answers": "up"
+    },
+    {
+      "id": "eu",
+      "name": "Issuing EU",
+      "host": "issuing-eu.example.com",
+      "labels": [
+        "env:production",
+        "site:frankfurt",
+        "fips"
+      ],
+      "expected_state": "up",
+      "version": "3.4",
+      "family": "rpm-el9",
+      "database": {
+        "engine": "postgresql",
+        "server_version": "16.4"
+      },
+      "nodes": {
+        "total": 2,
+        "late": 0,
+        "late_minutes": null
+      },
+      "fips": {
+        "requested": true,
+        "active": true
+      },
+      "cas": {
+        "total": 6,
+        "next_expiry_days": 540
+      },
+      "backup": {
+        "age_hours": 7,
+        "outcome": "ok"
+      },
+      "key_expiry_days": 163,
+      "certificate_days": 301,
+      "answers": "up"
+    },
+    {
+      "id": "root",
+      "name": "Root authority",
+      "host": "root.example.com",
+      "labels": [
+        "env:production",
+        "tier:root"
+      ],
+      "expected_state": "up",
+      "version": "3.4",
+      "family": "deb",
+      "database": {
+        "engine": "sqlite",
+        "server_version": "3.46"
+      },
+      "nodes": null,
+      "fips": {
+        "requested": false,
+        "active": false
+      },
+      "cas": {
+        "total": 4,
+        "next_expiry_days": 1810
+      },
+      "backup": {
+        "age_hours": 20,
+        "outcome": "ok"
+      },
+      "key_expiry_days": 240,
+      "certificate_days": 120,
+      "answers": "up"
+    },
+    {
+      "id": "branch",
+      "name": "Branch office",
+      "host": "pki.branch.example.net",
+      "labels": [
+        "env:production",
+        "site:lyon"
+      ],
+      "expected_state": "up",
+      "version": "3.4",
+      "family": "container",
+      "database": {
+        "engine": "sqlite",
+        "server_version": "3.46"
+      },
+      "nodes": null,
+      "fips": {
+        "requested": false,
+        "active": false
+      },
+      "cas": {
+        "total": 3,
+        "next_expiry_days": 21
+      },
+      "backup": {
+        "age_hours": 46,
+        "outcome": "ok"
+      },
+      "key_expiry_days": 120,
+      "certificate_days": 65,
+      "answers": "up"
+    },
+    {
+      "id": "cla",
+      "name": "Client A",
+      "host": "ucm.client-a.example",
+      "labels": [
+        "env:production",
+        "client:a"
+      ],
+      "expected_state": "tls_mismatch",
+      "version": "3.5",
+      "family": "deb",
+      "database": {
+        "engine": "postgresql",
+        "server_version": "15.8"
+      },
+      "nodes": null,
+      "fips": {
+        "requested": false,
+        "active": false
+      },
+      "cas": {
+        "total": 5,
+        "next_expiry_days": 210
+      },
+      "backup": {
+        "age_hours": 26,
+        "outcome": "ok"
+      },
+      "key_expiry_days": 200,
+      "certificate_days": 365,
+      "answers": "certificate_changed"
+    },
+    {
+      "id": "cladr",
+      "name": "Client A, recovery site",
+      "host": "dr.client-a.example",
+      "labels": [
+        "env:production",
+        "client:a",
+        "role:dr"
+      ],
+      "expected_state": "up",
+      "version": "3.5",
+      "family": "deb",
+      "database": {
+        "engine": "postgresql",
+        "server_version": "15.8"
+      },
+      "nodes": null,
+      "fips": {
+        "requested": false,
+        "active": false
+      },
+      "cas": {
+        "total": 5,
+        "next_expiry_days": 210
+      },
+      "backup": {
+        "age_hours": 216,
+        "outcome": "failed"
+      },
+      "key_expiry_days": 200,
+      "certificate_days": 190,
+      "answers": "up"
+    },
+    {
+      "id": "clb",
+      "name": "Client B",
+      "host": "pki.client-b.example",
+      "labels": [
+        "env:production",
+        "client:b",
+        "fips"
+      ],
+      "expected_state": "up",
+      "version": "3.5",
+      "family": "rpm-el9",
+      "database": {
+        "engine": "postgresql",
+        "server_version": "16.4"
+      },
+      "nodes": null,
+      "fips": {
+        "requested": true,
+        "active": true
+      },
+      "cas": {
+        "total": 3,
+        "next_expiry_days": 820
+      },
+      "backup": {
+        "age_hours": 3,
+        "outcome": "ok"
+      },
+      "key_expiry_days": 9,
+      "certificate_days": 150,
+      "answers": "up"
+    },
+    {
+      "id": "staging",
+      "name": "Staging",
+      "host": "pki-staging.example.com",
+      "labels": [
+        "env:staging"
+      ],
+      "expected_state": "maintenance",
+      "version": "3.4",
+      "family": "deb",
+      "database": {
+        "engine": "postgresql",
+        "server_version": "16.4"
+      },
+      "nodes": {
+        "total": 2,
+        "late": 0,
+        "late_minutes": null
+      },
+      "fips": {
+        "requested": false,
+        "active": false
+      },
+      "cas": {
+        "total": 4,
+        "next_expiry_days": 400
+      },
+      "backup": {
+        "age_hours": 11,
+        "outcome": "ok"
+      },
+      "key_expiry_days": 300,
+      "certificate_days": 34,
+      "answers": "maintenance"
+    },
+    {
+      "id": "lab",
+      "name": "Lab cluster",
+      "host": "ucm.lab.example.org",
+      "labels": [
+        "env:lab"
+      ],
+      "expected_state": "degraded",
+      "version": "3.5",
+      "family": "rpm-el9",
+      "database": {
+        "engine": "postgresql",
+        "server_version": "15.8"
+      },
+      "nodes": {
+        "total": 3,
+        "late": 1,
+        "late_minutes": 8
+      },
+      "fips": {
+        "requested": false,
+        "active": false
+      },
+      "cas": {
+        "total": 5,
+        "next_expiry_days": 290
+      },
+      "backup": {
+        "age_hours": 30,
+        "outcome": "ok"
+      },
+      "key_expiry_days": 310,
+      "certificate_days": 260,
+      "answers": "degraded"
+    },
+    {
+      "id": "edge",
+      "name": "Edge container",
+      "host": "edge.example.net",
+      "port": 8443,
+      "labels": [
+        "env:edge",
+        "site:remote"
+      ],
+      "expected_state": "down",
+      "version": "3.3",
+      "family": "container",
+      "database": {
+        "engine": "sqlite",
+        "server_version": "3.45"
+      },
+      "nodes": null,
+      "fips": {
+        "requested": false,
+        "active": false
+      },
+      "cas": {
+        "total": 1,
+        "next_expiry_days": 600
+      },
+      "backup": {
+        "age_hours": 50,
+        "outcome": "failed"
+      },
+      "key_expiry_days": 44,
+      "certificate_days": 80,
+      "answers": "down"
+    },
+    {
+      "id": "partner",
+      "name": "Partner sandbox",
+      "host": "sandbox.partner.example",
+      "labels": [
+        "env:lab",
+        "partner"
+      ],
+      "expected_state": "auth_failed",
+      "version": "3.5",
+      "family": "container",
+      "database": {
+        "engine": "sqlite",
+        "server_version": "3.46"
+      },
+      "nodes": null,
+      "fips": {
+        "requested": false,
+        "active": false
+      },
+      "cas": {
+        "total": 2,
+        "next_expiry_days": 340
+      },
+      "backup": null,
+      "key_expiry_days": null,
+      "certificate_days": 340,
+      "answers": "refused"
+    },
+    {
+      "id": "legacy",
+      "name": "Legacy",
+      "host": "legacy-pki.example.org",
+      "labels": [
+        "env:production",
+        "to-retire"
+      ],
+      "expected_state": "unsupported",
+      "version": "3.0",
+      "family": "deb",
+      "database": null,
+      "nodes": null,
+      "fips": null,
+      "cas": null,
+      "backup": null,
+      "key_expiry_days": 400,
+      "certificate_days": 500,
+      "answers": "no_route"
+    }
+  ]
+}
