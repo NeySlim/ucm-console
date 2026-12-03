@@ -86,7 +86,7 @@ Every route declares its minimal role, its scope and whether it needs a fresh se
 
 Named operators, each with a password and a second factor. The second factor (TOTP, RFC 6238) is mandatory on every account, with no exception and no setting to turn it off.
 
-- **First access.** An account created by an administrator, or whose second factor was reset, reaches only the enrollment routes after its password is accepted: every other route answers 401. It first replaces its temporary password, then confirms a code from its authenticator app.
+- **First access.** An account created by an administrator, or whose second factor was reset, reaches only the enrollment routes after its password is accepted: every other route answers 401. It first replaces its temporary password, then confirms a code from its authenticator app. An account whose password was reset but which keeps its second factor proves that factor before it may choose a new password.
 - **Passwords** are hashed with PBKDF2-HMAC-SHA256, 600,000 iterations and a 128-bit salt, and have at least 12 characters.
 - **TOTP secrets** are sealed under the console key like any other secret, and `rotate-key` reseals them. A code is accepted once: after it, neither the same code nor an earlier one of its window opens a session or confirms an action.
 - **Backup codes**: ten codes of 80 random bits, shown once when the second factor is set up or when the operator asks for new ones (which needs a fresh code and replaces the old ones). The database keeps only their SHA-256; each one works once.

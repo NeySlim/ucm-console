@@ -67,7 +67,8 @@ _STATE_NAMES = {"second_factor": "second_factor", "enrolling": "enrollment", "ac
 
 
 def _start_state(row):
-    if row["must_change_password"] or row["totp_confirmed_at"] is None:
+    # a confirmed second factor is proven first, even before a temporary password is replaced
+    if row["totp_confirmed_at"] is None:
         return "enrolling"
     return "second_factor"
 
@@ -163,8 +164,9 @@ def second_factor():
             if isinstance(code, str) and totp.consume_code(conn, row, code):
                 lockout.clear_failures(conn, row["username"])
                 store.update(conn, row["id"], last_sign_in_at=clock.now())
-                # a new id when the session becomes signed in
-                sessions.rotate(conn, sess["id_hash"], "active")
+                # a new id when the session moves on; a temporary password is replaced before going further
+                after = "enrolling" if row["must_change_password"] else "active"
+                sessions.rotate(conn, sess["id_hash"], after)
                 left = totp.remaining_backup_codes(conn, row["id"])
                 outcome = "ok"
             else:
@@ -179,7 +181,7 @@ def second_factor():
         return error("refused", "Incorrect code. A code can be used only once.", 401)
     g.actor = row["id"]
     audit_sink.record("auth.second_factor", "ok", details=details)
-    return ok({**_view("active", row), "backup_codes_left": left})
+    return ok({**_view(_STATE_NAMES[after], row), "backup_codes_left": left})
 
 
 @bp.post("/auth/logout")
@@ -241,8 +243,8 @@ def enroll_password():
             return error("same_password", "Choose a password other than the temporary one.", 400)
         store.update(conn, row["id"], password_hash=passwords.hash_password(new), must_change_password=0)
         sessions.close_operator_sessions(conn, row["id"], keep_hash=sess["id_hash"])
-        # an operator who keeps a confirmed second factor proves it before going further
-        state = "second_factor" if row["totp_confirmed_at"] is not None else "enrolling"
+        # a confirmed second factor was proven before this session reached enrollment
+        state = "active" if row["totp_confirmed_at"] is not None else "enrolling"
         sessions.rotate(conn, sess["id_hash"], state)
         row = store.by_id(conn, row["id"])
     g.actor = row["id"]
