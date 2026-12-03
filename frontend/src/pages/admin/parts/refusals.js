@@ -15,11 +15,15 @@ const REFUSALS = {
   not_found: 'admin:err.notFound',
   changed: 'admin:err.changed',
   forbidden: 'admin:err.forbidden',
+  session_expired: 'admin:err.sessionExpired',
+  csrf_refused: 'admin:err.csrfRefused',
 }
 
 /** A refusal in the interface's language; a code without words is named, an unanswered request is said as such. */
 export function refusalText(t, error) {
   if (!(error instanceof ApiError)) return t('common:loadError')
+  // the console failed: nothing was refused, so no refusal is named
+  if (error.status >= 500 || error.code === 'internal_error') return t('admin:err.failed')
   const key = REFUSALS[error.code]
   return key ? t(key) : t('admin:err.other', { code: String(error.code).slice(0, 40) })
 }

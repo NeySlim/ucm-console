@@ -130,6 +130,9 @@
   },
   "err": {
     "other": "The console refused this change ({{code}}).",
+    "failed": "The console could not make this change. Try again; if it fails again, read the console's log.",
+    "sessionExpired": "Your session expired. Sign in again, then retry.",
+    "csrfRefused": "This page lost the token of its session. Load the page again and retry.",
     "notFound": "This item no longer exists. The page was loaded again.",
     "changed": "Another change came first. Load the page again and retry.",
     "forbidden": "Your role does not allow this action.",

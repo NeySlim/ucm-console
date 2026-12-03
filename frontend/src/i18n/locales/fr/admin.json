@@ -130,6 +130,9 @@
   },
   "err": {
     "other": "La console a refusé ce changement ({{code}}).",
+    "failed": "La console n’a pas pu faire cette modification. Réessayez ; si l’échec se répète, lisez le journal de la console.",
+    "sessionExpired": "Votre session a expiré. Reconnectez-vous, puis réessayez.",
+    "csrfRefused": "Cette page a perdu le jeton de sa session. Rechargez la page et réessayez.",
     "notFound": "Cet élément n’existe plus. La page a été rechargée.",
     "changed": "Un autre changement est passé avant. Rechargez la page et réessayez.",
     "forbidden": "Votre rôle ne permet pas cette action.",
