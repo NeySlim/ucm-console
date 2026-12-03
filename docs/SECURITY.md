@@ -49,3 +49,27 @@ Every route declares its minimal role, its scope and whether it needs a fresh se
 ## Logs
 
 Text that comes from an instance goes through `safe_text.clean` before a log line: it is bounded in length, and CR, LF, other control characters and terminal escape sequences are neutralised.
+
+## Audit log
+
+Every action of the console that changes something is written to an audit log in the console database: today a change of the console settings (accepted or refused), a key rotation, an export and a verification of the log; each later feature adds its own actions (sign-in, instances, operators, scopes). An entry holds its rank, the UTC time, the operator (or `system`, or `cli` for a command on the host), the operator's role, the client address and browser, the action code, the result (`ok`, `failed` or `refused`), the instance and its name at that moment, and details.
+
+The entry is written in the same database transaction as the action: if the entry cannot be written, the action fails and nothing changes.
+
+What is never written:
+
+- a field whose name says it holds a secret (`password`, `secret`, `token`, `api_key`, `private_key`, `totp`, `key`, `code`, `authorization` and their variants, at any depth of the details): the entry is refused, and the action with it;
+- the password of a URL (`https://user:***@host`), or the value of a URL parameter with such a name;
+- raw text typed by someone, such as an unknown account name: every text is cut to 256 characters, and control characters and terminal escapes are neutralised as in the logs.
+
+No API route edits or deletes an entry, and the console never purges the log.
+
+### Verifying the chain
+
+Each entry carries the hash of the entry before it and its own hash: SHA-256 of the previous hash (64 hexadecimal characters, 64 zeros for the first entry), a line feed, and the canonical form of the entry. The canonical form is the JSON object of `at`, `actor`, `role`, `address`, `user_agent`, `action`, `result`, `instance_id`, `instance_name` and `details`, with sorted keys, no spaces (`,` and `:` as separators), non-ASCII characters written as UTF-8, and integers only (a decimal number in the details is stored as text). Ranks start at 1 and have no gap. The last rank and hash are kept apart as the head of the chain; writers take a lock on it in turn, so several console processes write one valid chain.
+
+`POST /api/v1/audit/verify` walks the whole chain and answers with the first rank at fault and the reason (`missing`, `broken_link`, `altered`, `beyond_head`). The JSON export (`GET /api/v1/audit/export.json`) carries the entries, the starting hash and the head: the chain can be checked again from that file alone, away from the console. In the CSV export, a cell that a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, a tab or a line break) is prefixed with `'`. Both exports are themselves entries of the log.
+
+### Limits
+
+The chain proves that the log was not edited, cut or reordered in part. It does not stop someone who holds the database from rewriting the whole chain and its head: keep exports outside the console host and compare their head with a later export to detect that.

@@ -4,6 +4,10 @@ A central web console to register, monitor and administer several [Ultimate CA M
 
 Work in progress, tracked in [ultimate-ca-manager#403](https://github.com/NeySlim/ultimate-ca-manager/issues/403). It relies on the instance API that UCM 3.1 and later provide ([Managing several instances](https://github.com/NeySlim/ultimate-ca-manager/blob/main/docs/MANAGING_INSTANCES.md)).
 
+## Features
+
+- Audit log of every change made through the console, chained so that an edited, missing or reordered entry is found, with CSV and JSON exports.
+
 ## License
 
 UCM Console is free software under the [GNU AGPL v3.0 only](LICENSE), like UCM. The [UCM commercial licence](https://github.com/NeySlim/ultimate-ca-manager/blob/main/COMMERCIAL-LICENSE.md) covers it for those who modify it and cannot publish their changes. Contributions are accepted under the [UCM Contributor License Agreement](https://github.com/NeySlim/ultimate-ca-manager/blob/main/CLA.md).

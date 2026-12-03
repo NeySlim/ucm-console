@@ -53,6 +53,6 @@ Extension points that the feature packages fill without editing the base:
 - `policy.set_operator_loader(app, fn)`: who is calling (sessions);
 - `policy.set_scope_resolver(app, fn)`: whether a route with `scope='fleet'` or `'instance'` may run; until it is set, those routes are refused;
 - `policy.set_fresh_code_checker(app, fn)`: the second-factor confirmation of `fresh_code=True` routes; until it is set, those routes are refused;
-- `audit_sink.set_sink(app, sink)`: where audit entries go (memory until the audit log is plugged in);
+- `audit_sink.set_sink(app, sink)`: where audit entries go; the `audit` package plugs in the chained log. `audit_sink.record(…, conn=conn)` writes the entry in the transaction of the action (on SQLite, a connection opened with `sqlite_immediate=True`), so the action fails when its entry cannot be written;
 - `settings.define(key, type, default, bounds)`: a console setting;
 - `crypto.register(table, column)`: a column whose values are sealed.
