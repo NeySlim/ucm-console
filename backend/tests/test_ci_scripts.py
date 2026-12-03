@@ -51,6 +51,35 @@ def test_the_repository_actions_are_pinned():
     assert run("check-action-pins.sh").returncode == 0
 
 
+DIGEST = "sha256:" + "b" * 64
+SERVICE = ("jobs:\n  a:\n    services:\n      postgres:\n        image: {image}\n"
+           "    steps:\n      - uses: actions/checkout@" + PIN + " # v7.0.1\n")
+
+
+@pytest.mark.parametrize("image,ok", [
+    (f"postgres:16@{DIGEST} # 16.16", True),
+    ("postgres:16", False),
+    ("'postgres:16'", False),
+    (f"postgres@{DIGEST}", False),
+    ("postgres:16@sha256:abc # 16", False),
+])
+def test_service_image_is_pinned_by_digest(tmp_path, image, ok):
+    write(tmp_path / ".github/workflows/t.yml", SERVICE.format(image=image))
+    result = run("check-action-pins.sh", str(tmp_path))
+    assert (result.returncode == 0) is ok, result.stderr
+    if not ok:
+        assert "postgres" in result.stderr
+
+
+def test_checkout_keeps_no_credentials():
+    wf = yaml.safe_load((REPO / ".github/workflows/tests.yml").read_text())
+    checkouts = [step for job in wf["jobs"].values() for step in job["steps"]
+                 if step.get("uses", "").startswith("actions/checkout@")]
+    assert len(checkouts) == len(wf["jobs"])
+    for step in checkouts:
+        assert step.get("with", {}).get("persist-credentials") is False, step
+
+
 def pg_tree(root, listed, body):
     write(root / "scripts/ci/pg-tests.txt", "# comment\n" + "".join(f"{n}\n" for n in listed))
     write(root / "backend/tests/test_db.py", body)
