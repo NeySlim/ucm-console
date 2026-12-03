@@ -1,0 +1,47 @@
+{
+  "verdict": {
+    "ok": "In order",
+    "warn": "Needs attention",
+    "bad": "Action required",
+    "na": "Not read"
+  },
+  "state": {
+    "up": "Up",
+    "degraded": "Degraded",
+    "maintenance": "Maintenance",
+    "safe_mode": "Safe mode",
+    "down": "Unreachable",
+    "auth_failed": "Access refused",
+    "tls_mismatch": "Certificate changed",
+    "identity_changed": "Identity changed",
+    "unsupported": "Unsupported",
+    "pending": "First poll pending"
+  },
+  "role": {
+    "console_admin": "Console administrator",
+    "fleet_operator": "Fleet operator",
+    "fleet_viewer": "Fleet viewer"
+  },
+  "time": {
+    "today": "today",
+    "inDays": "in {{d}} d",
+    "never": "never",
+    "underHour": "under 1 h ago",
+    "hoursAgo": "{{h}} h ago",
+    "daysAgo": "{{d}} d ago",
+    "secondsAgo": "{{s}} s ago",
+    "minutesAgo": "{{m}} min ago"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "lead": "This page does not exist, or it is outside what your account may see.",
+    "back": "Back to the overview"
+  },
+  "page": {
+    "signIn": "Sign in"
+  },
+  "loading": "Loading…",
+  "loadError": "The console did not answer. Check your connection and try again.",
+  "close": "Close",
+  "dismiss": "Dismiss"
+}
