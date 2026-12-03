@@ -1,9 +1,11 @@
 """The callbacks of a real collector poll: one instant for all, in the order posture then alerts."""
+import time
+
 from sqlalchemy import text
 
 from tests.support.aggregates import rows
 from tests.support.alerts import live
-from tests.support.collector import poll
+from tests.support.collector import make_collector, poll
 from ucm_console import db
 from ucm_console.alerts.hook import step_alerts
 from ucm_console.collector import hooks
@@ -73,3 +75,14 @@ def test_daily_row_counts_the_poll_it_was_handed(admin, fake_instance, enrolled,
     with app.app_context():
         hooks.run({"id": enrolled, "name": "pki"}, outcome.state, outcome)
     assert [(r["polls"], r["last_poll_at"]) for r in rows(app)] == [(1, outcome.polled_at)]
+
+
+def test_alerts_step_after_the_posture_on_a_real_poll(admin, fake_instance, enrolled, app):
+    # the collector on the real clock: the alerts count what the posture of the same poll read
+    collector = make_collector(app, time.time)
+    try:
+        for _ in range(3):
+            poll(collector, enrolled)
+    finally:
+        collector.close()
+    assert ("expiry", "ca_expiring_critical") in [(a["dimension"], a["nature"]) for a in live(app, enrolled)]

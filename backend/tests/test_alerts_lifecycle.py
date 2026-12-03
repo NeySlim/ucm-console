@@ -168,10 +168,3 @@ def test_alert_carries_its_severity_in_list_and_count(world, auth):
     assert admin.browser.get("/api/v1/alerts/count").get_json()["data"] == {
         "total": 2, "by_severity": {"action": 1, "watch": 1}}
 
-
-def test_alerts_step_after_the_posture_records_its_causes():
-    from ucm_console.alerts.hook import step_alerts
-    from ucm_console.collector import hooks
-    from ucm_console.posture.hook import record_causes
-
-    assert hooks._CALLBACKS.index(record_causes) < hooks._CALLBACKS.index(step_alerts)
