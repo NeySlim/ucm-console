@@ -146,6 +146,7 @@ class FakeInstance:
         self.key_id = key_id
         self.permissions = tuple(permissions)
         self.listed_prefix = None   # the prefix the legacy list shows for the key, when not its own
+        self.row_missing = False    # verify takes the key, its own row answers 404 "API key not found"
         self.revoked = []
         self.connections = []
         self.behaviour = {}
@@ -347,7 +348,7 @@ class FakeInstance:
             return _ok([self._row(3, "ucm_ak_ZZZZ"), self._row(self.key_id, self.listed_prefix or self.key_prefix)])
         if path.startswith("/api/v2/account/apikeys/"):
             key_id = path.rsplit("/", 1)[1]
-            if not key_id.isdigit() or int(key_id) != self.key_id:
+            if not key_id.isdigit() or int(key_id) != self.key_id or self.row_missing:
                 return _problem(404, "API key not found")
             if method == "GET":
                 return _ok(self._row(self.key_id, self.key_prefix))

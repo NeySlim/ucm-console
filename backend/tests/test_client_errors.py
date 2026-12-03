@@ -45,6 +45,8 @@ def scenario(code, fake, seam):
         fake.respond(status=503)
     elif code == "redirect":
         fake.respond(redirect="https://elsewhere.example.net/api/v2/system/instance")
+    elif code == "keyNotFound":
+        fake.row_missing = True
     elif code == "noRoute":
         fake.respond(status=404)
     elif code == "schema":
@@ -61,6 +63,13 @@ def scenario(code, fake, seam):
     return target
 
 
+def attempt(client, code, target):
+    """The call that fails with `code`: the key's own row for keyNotFound, the state route otherwise."""
+    if code == "keyNotFound":
+        return client.read_own_key(target, 7)
+    return client.read_state(target)
+
+
 def short_client(seam):
     return InstanceClient(seam.resolver, seam.connector, connect_timeout=1, read_timeout=1, total_timeout=2,
                           max_answer=64 * 1024)
@@ -70,12 +79,12 @@ def short_client(seam):
 def test_each_failure_has_its_type(code, fake_instance, loopback_seam):
     target = scenario(code, fake_instance, loopback_seam)
     with pytest.raises(InstanceError) as err:
-        short_client(loopback_seam).read_state(target)
+        attempt(short_client(loopback_seam), code, target)
     assert err.value.code == code, err.value
 
 
-def test_fifteen_diagnostics():
-    assert len(set(CODES)) == 15
+def test_sixteen_diagnostics():
+    assert len(set(CODES)) == 16
 
 
 def test_503_carries_the_reason(fake_instance, seam_client):

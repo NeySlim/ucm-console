@@ -4,7 +4,7 @@ import traceback
 
 import pytest
 
-from tests.test_client_errors import scenario, short_client
+from tests.test_client_errors import attempt, scenario, short_client
 from ucm_console.instance_client import CODES, InstanceError, Target, Trust
 
 # fake_instance, loopback_seam, seam_client
@@ -31,7 +31,7 @@ def test_key_never_in_exception_or_logs(fake_instance, loopback_seam, caplog):
             key = target.api_key
         assert target.api_key in (fake_instance.api_key, key)
         with pytest.raises(InstanceError) as err:
-            short_client(loopback_seam).read_state(target)
+            attempt(short_client(loopback_seam), code, target)
         seen.append(err.value.code)
         for text in _texts(err.value):
             assert fake_instance.api_key not in text and target.api_key not in text, code

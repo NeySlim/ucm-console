@@ -33,6 +33,7 @@ MAX_ITEMS = 1000
 # UCM's refusals (auth/api_key_networks.py, utils/admin_allowlist.py): the two 403 an operator must tell apart
 _KEY_NETWORK_REFUSAL = "This API key is not allowed from this address"
 _ALLOWLIST_REFUSAL = "Access to the administration interface is not allowed from this address"
+_KEY_NOT_FOUND = "API key not found"   # api/v2/account/apikeys.py, 404 on a key row
 # what stands for the key when an instance or a proxy echoes the Authorization header back
 KEY_MARK = "[api key]"
 _PATH_CHARS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~/%")
@@ -272,7 +273,11 @@ class InstanceClient:
         row, forbidden = None, False
         if info.generation == RECENT:
             if info.key_id is not None:
-                row = self.read_own_key(target, info.key_id).data
+                try:
+                    row = self.read_own_key(target, info.key_id).data
+                except InstanceError as exc:
+                    if exc.code != errors.KEY_NOT_FOUND:
+                        raise
         else:
             listing = self.list_keys_legacy(target)
             forbidden = listing.forbidden
@@ -373,7 +378,7 @@ class InstanceClient:
             status, headers, body = self._receive(sock, method, deadline, cert)
         finally:
             sock.close()
-        return self._judge(status, headers, body, cert, want_data, key)
+        return self._judge(path, status, headers, body, cert, want_data, key)
 
     def _receive(self, sock, method, deadline, cert):
         response = http.client.HTTPResponse(_Reader(_DeadlineIO(sock, self.read_timeout, deadline)), method=method)
@@ -410,7 +415,7 @@ class InstanceClient:
         except (http.client.HTTPException, OSError, ValueError):
             raise InstanceError(errors.INVALID, "the answer is not HTTP", certificate=cert) from None
 
-    def _judge(self, status, headers, body, cert, want_data, key):
+    def _judge(self, path, status, headers, body, cert, want_data, key):
         if 300 <= status < 400:
             raise InstanceError(errors.REDIRECT, f"HTTP {status}", certificate=cert, status=status,
                                 location=clean(_masked(headers.get("Location", ""), key), 200))
@@ -427,8 +432,15 @@ class InstanceClient:
             raise InstanceError(errors.INVALID, f"HTTP 403: {_message(body, key)}", certificate=cert,
                                 status=status)
         if status == 404:
-            raise InstanceError(errors.NO_ROUTE, "the instance has no such route", certificate=cert,
-                                status=status)
+            # only an absent state route tells a UCM older than 3.1; a missing row is a key diagnostic
+            if path == STATE_PATH:
+                raise InstanceError(errors.NO_ROUTE, "the instance has no state route", certificate=cert,
+                                    status=status)
+            message = _message(body, key)
+            if path.startswith(KEYS_PATH + "/") and message == _KEY_NOT_FOUND:
+                raise InstanceError(errors.KEY_NOT_FOUND, "the instance does not hold this key",
+                                    certificate=cert, status=status)
+            raise InstanceError(errors.INVALID, f"HTTP 404: {message}", certificate=cert, status=status)
         if status == 503:
             reason = _message(body, key)
             raise InstanceError(errors.SAFE_MODE, reason, certificate=cert, status=status, reason=reason)
