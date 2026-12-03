@@ -388,6 +388,7 @@ def test_no_setting_or_environment_installs_the_seam(tmp_path, db_url, monkeypat
         "CONSOLE_BIND": "127.0.0.1:9443",
         "CONSOLE_TRUSTED_PROXIES": "127.0.0.0/8",
         "CONSOLE_ALLOWED_NETWORKS": "127.0.0.0/8",
+        "CONSOLE_COLLECTOR": "off",
     }
     documented = _documented_variables()
     assert documented, "the docs name no CONSOLE_ variable"
