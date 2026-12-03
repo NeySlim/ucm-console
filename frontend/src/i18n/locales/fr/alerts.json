@@ -24,7 +24,7 @@
   "acknowledge": "Prendre en compte",
   "foot": "Une alerte porte l’instance, l’état et l’heure. Jamais une ligne de journal, un sujet ni une réponse d’instance.",
   "emptyOpen": "Aucune alerte ouverte",
-  "emptyOpenText": "Une alerte s’ouvre quand trois interrogations de suite voient une cause de la file « À traiter », et se ferme d’elle-même quand trois interrogations de suite ne la voient plus.",
+  "emptyOpenText": "Une alerte s’ouvre quand trois interrogations de suite voient une cause de la file « À traiter », et se ferme d’elle-même quand trois interrogations de suite ne la voient plus. Un certificat TLS ou une identité changés ouvrent leur alerte dès la première interrogation : la console cesse ensuite d’interroger l’instance tant qu’un administrateur n’a pas confirmé.",
   "emptyAll": "Aucune alerte ces 30 derniers jours",
   "loadError": "Les alertes n’ont pas pu être lues.",
   "retry": "Réessayer",

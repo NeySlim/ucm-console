@@ -59,6 +59,7 @@ tests/test_alerts_content.py
 tests/test_alerts_api.py
 tests/test_alerts_retention.py
 tests/test_alerts_hooks.py
+tests/test_alerts_suspend.py
 tests/test_aggregates_daily.py
 tests/test_aggregates_content.py
 tests/test_aggregates_purge.py
