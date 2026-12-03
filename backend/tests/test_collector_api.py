@@ -187,3 +187,26 @@ def test_poll_now_during_a_poll_is_not_lost(admin, fake_instance, enrolled, coll
     assert collector.drain(10)
     fake_instance.respond()
     assert _polls(collector, fake_instance) == 1
+
+
+def test_poll_now_with_an_unsealable_key_is_served_once(admin, fake_instance, enrolled, app):
+    operator = _signed_in(admin.env, "fleet_operator", "olga")
+    collector = make_collector(app, admin.env.clock)
+    polled, poller = [], collector.poller
+    collector.poller = lambda ident, *rest: polled.append(ident) or poller(ident, *rest)
+    try:
+        collector.step()
+        with db.engine_of(app).begin() as conn:
+            conn.execute(text("UPDATE instances SET api_key_sealed = 'not-a-sealed-key' WHERE id = :i"),
+                         {"i": enrolled})
+        assert operator.post(f"/api/v1/instances/{enrolled}/poll").status_code == 202
+        assert _polls(collector, fake_instance) == 0
+        # the request is withdrawn, not tried again at every step, and the state says why
+        assert polled == [enrolled]
+        with db.engine_of(app).connect() as conn:
+            assert conn.execute(text("SELECT token FROM poll_requests")).scalar_one() is None
+        view = admin.browser.get(f"/api/v1/instances/{enrolled}/state").get_json()["data"]
+        assert view["state"] == "pending" and view["last_poll_at"]
+        assert view["key"]["flags"] == [{"code": "key_unsealable"}] and "unsealed" in view["detail"]
+    finally:
+        collector.close()

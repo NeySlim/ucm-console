@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 
 KEY_EVERY = 3600   # the key is read again once an hour: scopes, networks, expiry
 MAX_FLAGGED_KEYS = 20
+KEY_UNSEALABLE = "key_unsealable"
 STATE_COLUMNS = ("instance_id", "state", "cause", "detail", "since", "last_poll_at", "last_answer_at", "failures",
                  "connect_failures", "next_poll_at", "cert_expires_at", "identity", "data", "key_checked_at", "key_flags", "revision")
 
@@ -102,11 +103,11 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
         if row is None or suspended(row["revision"], before):
             return None
         try:
-            target = enroll.target_of(row)
+            target, unsealed = enroll.target_of(row), True
         except SealError:
             log.error("instance %s: its key cannot be unsealed", ident)
-            return None
-        if target is None:
+            target, unsealed = None, False
+        if target is None and unsealed:
             return None
         client = client or client_for(app)
         now = clock()
@@ -123,30 +124,36 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
             "key_flags": before["key_flags"] if before else None,
         }
         instance_columns = {}
-        try:
-            reply = client.read_state(target)
-        except InstanceError as exc:
-            failures += 1
-            connect_failures = connect_failures + 1 if states.is_connection_failure(exc.code) else 0
-            judgement = states.of_error(exc.code, connect_failures)
-            answered, detail, cert = False, exc.detail or None, exc.certificate
+        if not unsealed:
+            # the instance is asked nothing; the state says why, and the next readable key is checked at once
+            judgement = states.Judgement(None, "")
+            answered, detail, cert = False, "the key cannot be unsealed with the console key", None
+            values.update(key_checked_at=None, key_flags=json.dumps([{"code": KEY_UNSEALABLE}]))
         else:
-            failures = connect_failures = 0
-            judgement, identity = states.of_answer(reply.data, row["instance_id"])
-            answered, detail, cert = True, None, reply.certificate
-            values["identity"] = identity
-        # an identity_changed answer comes from another instance: only its state and cause are kept
-        if answered and judgement.state != states.IDENTITY_CHANGED:
-            values.update(data=states.kept(reply.data), last_answer_at=int(now))
-            mode = reply.data.get("mode") or {}
-            version = reply.data.get("version")
-            instance_columns.update(version=clean(version, 40) if isinstance(version, str) else None,
-                                    ha=1 if mode.get("ha") else 0)
-            checked = values["key_checked_at"]
-            if checked is None or now - checked >= KEY_EVERY:
-                columns, flags = _reread_key(client, target, bool(mode.get("ha")), now)
-                instance_columns.update(columns)
-                values.update(key_checked_at=int(now), key_flags=json.dumps(flags))
+            try:
+                reply = client.read_state(target)
+            except InstanceError as exc:
+                failures += 1
+                connect_failures = connect_failures + 1 if states.is_connection_failure(exc.code) else 0
+                judgement = states.of_error(exc.code, connect_failures)
+                answered, detail, cert = False, exc.detail or None, exc.certificate
+            else:
+                failures = connect_failures = 0
+                judgement, identity = states.of_answer(reply.data, row["instance_id"])
+                answered, detail, cert = True, None, reply.certificate
+                values["identity"] = identity
+            # an identity_changed answer comes from another instance: only its state and cause are kept
+            if answered and judgement.state != states.IDENTITY_CHANGED:
+                values.update(data=states.kept(reply.data), last_answer_at=int(now))
+                mode = reply.data.get("mode") or {}
+                version = reply.data.get("version")
+                instance_columns.update(version=clean(version, 40) if isinstance(version, str) else None,
+                                        ha=1 if mode.get("ha") else 0)
+                checked = values["key_checked_at"]
+                if checked is None or now - checked >= KEY_EVERY:
+                    columns, flags = _reread_key(client, target, bool(mode.get("ha")), now)
+                    instance_columns.update(columns)
+                    values.update(key_checked_at=int(now), key_flags=json.dumps(flags))
         if cert is not None:
             values["cert_expires_at"] = _epoch(cert.not_after)
         state = judgement.state or previous
