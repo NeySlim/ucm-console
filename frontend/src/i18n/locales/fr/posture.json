@@ -142,6 +142,7 @@
     "report": "Rapport d’échéances",
     "horizon": "Horizon",
     "covers": "dates d’AC, clés de console, TLS des instances",
+    "thresholds": "AC : action sous {{caBad}} jours, à surveiller sous {{caWarn}}. Clés de console : à surveiller sous {{keyWarn}} jours. TLS des instances : à surveiller sous {{tlsWarn}} jours.",
     "list": "Ce qui expire, du plus proche au plus lointain",
     "colObject": "Objet",
     "colKind": "Nature",

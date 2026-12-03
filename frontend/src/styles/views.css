@@ -9,6 +9,7 @@
 .obj-concerned { margin: 0 0 10px; }
 .obj-concerned .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .hz-legend { margin-top: 8px; }
+.hz-note { margin: 6px 0 0; }
 .strong { font-weight: 600; }
 .bar u.mark { left: 50%; }
 .dist-legend { margin-top: 9px; }

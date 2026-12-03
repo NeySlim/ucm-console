@@ -142,6 +142,7 @@
     "report": "Expiry report",
     "horizon": "Horizon",
     "covers": "authority dates, console keys, instance TLS",
+    "thresholds": "Authorities: action within {{caBad}} days, attention within {{caWarn}}. Console keys: attention within {{keyWarn}} days. Instance TLS: attention within {{tlsWarn}} days.",
     "list": "What expires, soonest first",
     "colObject": "Object",
     "colKind": "Kind",

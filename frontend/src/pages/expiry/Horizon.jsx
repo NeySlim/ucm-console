@@ -80,6 +80,14 @@ export default function Horizon({ lines, maxd }) {
         </span>
         <span>{t('posture:horizon.hover')}</span>
       </div>
+      <p className="legend hz-note">
+        {t('posture:expiry.thresholds', {
+          caBad: EXPIRY_THRESHOLDS.ca.bad,
+          caWarn: EXPIRY_THRESHOLDS.ca.warn,
+          keyWarn: EXPIRY_THRESHOLDS.console_key.warn,
+          tlsWarn: EXPIRY_THRESHOLDS.tls_certificate.warn,
+        })}
+      </p>
     </>
   )
 }

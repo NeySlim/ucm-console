@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import Expiry from './index.jsx'
+import { EXPIRY_THRESHOLDS } from './urgency.js'
 import { fakeApi, ok } from '../admin/testing.js'
 import { renderWithSession } from '../../test-utils.jsx'
 
@@ -49,6 +50,20 @@ describe('Expiry', () => {
     expect(screen.getByText('in 9 d')).toHaveClass('t-warn')
     expect(screen.getByText('in 21 d')).toHaveClass('t-bad')
     expect(screen.getByRole('link', { name: 'Client B' })).toHaveAttribute('href', '/instances/7')
+    // under the legend, the thresholds of each kind
+    expect(screen.getByText('Authorities: action within 90 days, attention within 365. Console keys: attention within 14 days. Instance TLS: attention within 45 days.')).toHaveClass('legend')
+  })
+
+  it('reads the thresholds from the shared constant', async () => {
+    const before = EXPIRY_THRESHOLDS.console_key.warn
+    EXPIRY_THRESHOLDS.console_key.warn = 7
+    try {
+      vi.stubGlobal('fetch', server().fetch)
+      renderWithSession(<Expiry />, { path: '/expiry' })
+      expect(await screen.findByText(/Console keys: attention within 7 days\./)).toBeInTheDocument()
+    } finally {
+      EXPIRY_THRESHOLDS.console_key.warn = before
+    }
   })
 
   it('horizon filter', async () => {
