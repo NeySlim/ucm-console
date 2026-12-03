@@ -73,13 +73,7 @@ test('tiles, queue and matrix match the simulated fleet', async ({ browser, base
 test('changing the scope changes every figure', async ({ browser, baseURL }) => {
   const { context, page } = await signedInContext(browser, baseURL, 'admin')
   try {
-    // the session route serves no scope yet: the shell is given the scope choice its contract describes
-    await page.route('**/api/v1/auth/session', async (route) => {
-      const response = await route.fetch()
-      const body = await response.json()
-      if (body?.data?.state === 'active') body.data.scope = { whole_fleet: true, instances: 12, labels: [{ name: 'client:a', instances: 2 }, { name: 'env:lab', instances: 2 }] }
-      await route.fulfill({ response, json: body })
-    })
+    // the scope choices come from the session route as the console serves them
     await opened(page)
     await expect(page.locator('.matrix a.nm')).toHaveCount(12)
     await expect(tile(page, 'Authorities')).toContainText('/ 12')

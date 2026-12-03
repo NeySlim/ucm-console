@@ -1,4 +1,6 @@
 """Routes: sign-in, second factor, enrollment, the operator's own account, and operators (console_admin)."""
+from types import SimpleNamespace
+
 from flask import g, jsonify, request
 from sqlalchemy import text
 
@@ -214,7 +216,12 @@ def session_state():
                    "idle_minutes": idle})
     with store.transaction() as conn:
         row = store.by_id(conn, sess["operator_id"])
-    return ok({**_view(_STATE_NAMES[sess["state"]], row), "idle_minutes": idle})
+    out = {**_view(_STATE_NAMES[sess["state"]], row), "idle_minutes": idle}
+    if out["state"] == "active":
+        # the shell's scope selector: computed on the base at each read, like every list
+        from ..rbac import scope_of
+        out["scope"] = scope_of(SimpleNamespace(id=row["id"], role=row["role"]))
+    return ok(out)
 
 
 # --- enrollment: the only routes an enrolling session reaches -------------------------------------------
