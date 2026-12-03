@@ -119,8 +119,10 @@ def _faults(resp, fleet, visible, not_counts=frozenset(), not_ids=frozenset()):
             continue
         if isinstance(value, bool):
             continue
-        # a bare list of integers as the whole answer (`ok([1, 3])`) is a list of instance ids
-        if kind == "item" and path in ((), ("data",)) and isinstance(value, int) and str(value) in hidden_ids:
+        # a bare list as the whole answer (`ok([1, 3])`, `ok(["1"])`) is a list of instance ids, unless not_ids
+        # names its place ("data", or "" for the top)
+        if kind == "item" and path in ((), ("data",)) and isinstance(value, (int, str)) \
+                and str(value) in hidden_ids and key not in not_ids:
             faults.append(f"identifier {value} in a bare list under {key or 'the top'!r}")
         if not path:
             continue
@@ -160,7 +162,7 @@ def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", 
     `not_counts`: key names whose integers, and those of everything under them, are not counts of instances
     (`certificates_total`, `by_severity`, `cas`); identifiers under them are still checked.
     `not_ids`: key names whose own dictionary keys are buckets, not instance ids (`{"30": 2}`); the values
-    under those keys are still checked."""
+    under those keys are still checked. `"data"` (or `""` for the top) also exempts a bare list answer."""
     not_counts, not_ids = frozenset(not_counts), frozenset(not_ids)
     app = client.application
     with app.app_context():

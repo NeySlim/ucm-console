@@ -29,6 +29,7 @@ FAULTY = {
     "bare_ids": lambda: ok({"ids": [1, 3]}),
     "bare_list_under_data": lambda: ok([1, 3, 4]),
     "bare_list_top_level": lambda: jsonify([1, 3, 4]),
+    "bare_string_ids": lambda: ok(["1", "3", "4"]),
     "instance_path": lambda: ok({"links": ["/ui/instances/4"]}),
     "header_total": lambda: (jsonify({"data": []}), 200, {"X-Total-Count": "6"}),
     "header_link": lambda: (jsonify({"data": []}), 200, {"Link": "</api/v1/instances/3>; rel=next"}),
@@ -160,3 +161,14 @@ def test_keys_named_not_ids_hold_buckets_not_instances(probed):
     assert "identifier 3 under 'id'" in str(caught.value)
     assert "identifier 3 as a key under 'states'" in str(caught.value)
     assert "under 'expiring_within'" not in str(caught.value)
+
+
+def test_not_ids_exempts_a_bare_list_of_other_numbers(probed):
+    # [3, 30] is a list of day thresholds here, not instances 3 and 30
+    _add(probed, "thresholds", lambda: ok([3, 30]))
+    _add(probed, "thresholds_top", lambda: jsonify([3, 30]))
+    client = probed.test_client()
+    for name, key in (("thresholds", "data"), ("thresholds_top", "")):
+        with pytest.raises(AssertionError, match="identifier 3 in a bare list"):
+            assert_no_leak(client, f"/api/v1/test-probe/{name}", label="env:production")
+        assert_no_leak(client, f"/api/v1/test-probe/{name}", label="env:production", not_ids=(key,))
