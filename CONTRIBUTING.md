@@ -8,7 +8,7 @@ as described in the
 [UCM contributing guide](https://github.com/NeySlim/ultimate-ca-manager/blob/main/CONTRIBUTING.md).
 
 Before sending a change, run the backend tests (`pytest` in `backend/`) and, in `frontend/`,
-`npm run lint`, `npm test` and `npm run build`.
+`npm run lint`, `npm run check:i18n`, `npm test` and `npm run build`; see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Commit messages
 

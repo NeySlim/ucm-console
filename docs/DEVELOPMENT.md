@@ -1,0 +1,75 @@
+# Development
+
+## Running the interface
+
+The interface is a React application in `frontend/`, built with Vite.
+
+```sh
+cd frontend
+npm ci
+npm run dev        # development server; /api is sent to CONSOLE_DEV_API (default https://127.0.0.1:9443)
+npm run build      # frontend/dist, served by the console (CONSOLE_FRONTEND_DIST)
+npm run lint
+npm test           # unit tests (Vitest)
+npm run check:i18n # strings, see below
+```
+
+Start a console for the development server with `python -m ucm_console serve` (see [INSTALL.md](INSTALL.md)); its certificate is self-signed, which the development proxy accepts.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `src/shell/` | the frame of every page: rail, scope selector, top bar, account menu, phone menu, collector state |
+| `src/components/` | shared components: `Verdict`, `StateBadge`, `PageHeader`, `Card`, `Tile`, `DataTable`, `Chips`, `EmptyState`, `Dialog`, `Toast`, `Field`, `Ago`, `NotFound` |
+| `src/pages/<zone>/index.jsx` | one page per zone, loaded by `src/routes.jsx` |
+| `src/routes.jsx` | every route; a route ending in `/*` lets its zone draw sub-routes without editing this file |
+| `src/api/client.js` | every call to the console's API |
+| `src/scope/` | the scope chosen by the operator |
+| `src/i18n/` | strings, one file per zone and language |
+| `src/styles/` | UCM's tokens and base styles (copied), the console's own rules (`console.css`) |
+
+Who reaches which page is written once, in `src/shell/access.js`: the rail does not render an entry the operator's role may not open, and the route answers with the common "not found" page. The server refuses the same requests on its side.
+
+A rail entry shows a counter when a file `src/shell/<name>Count.jsx` calls `registerCounter(entryId, Component)` from `src/shell/counters.js`; such files are loaded without editing the rail.
+
+## Talking to the API
+
+`src/api/client.js` prefixes `/api/v1`, returns the `data` of `{"data": …}`, throws an `ApiError` (`status`, `code`, `message`) for `{"error": {"code", "message"}}`, and on a 401 sends the browser to `/sign-in?next=<path>`. Writes (any method but `GET`, `HEAD`, `OPTIONS`) carry the session's CSRF token in the `X-CSRF-Token` header. The chosen scope is added to every call as the `scope` query parameter (nothing for the whole fleet); pass `{ scope: false }` for a call that is not about instances.
+
+The shell reads two routes:
+
+- `GET /api/v1/auth/session`: `{ operator: { username, name, role }, scope: { whole_fleet, instances, labels: [{ name, instances }] }, csrf_token }`;
+- `GET /api/v1/collector`: `{ state: "running" | "late" | "stopped", last_round_at, period_seconds, instances: { answering, total } }`, counted in the chosen scope. The shell reads it again every 30 seconds and whenever the scope changes.
+
+Nothing that comes from the API is inserted as HTML: every value is rendered as text by React.
+
+## Theme, language and scope
+
+The families (Atelier, Aurore) and modes (System, Dark, Light) are UCM's, applied as `data-theme` and `data-mode` on `<html>`. The theme, the language and the scope chosen are kept in the browser's local storage and survive a reload; the scope is kept per operator and is ignored when it is no longer in the operator's scope. When the storage is not available, the interface works with the defaults. At the first visit the language is the first of the browser's languages that the console has, else English.
+
+## Adding strings
+
+Strings live in `src/i18n/locales/<language>/<zone>.json`, one file per zone (`shell`, `common`, then one per page zone). A new file is loaded without editing `src/i18n/index.js`. The code names every key in full, with its zone: `t('shell:nav.overview')`, never a key built at run time; a map of keys (`{ up: 'common:state.up' }`) is the way to pick one by value.
+
+`npm run check:i18n` fails when a key of `en` is missing in `fr` or holds other `{{parameters}}`, when the code names a key that has no English text, when a key is never named by the code, or when a text holds an em dash. English and French are complete; other languages show English until they are translated. In French, a certification authority is an "AC".
+
+## Styles copied from UCM
+
+`src/styles/tokens.css`, `preflight.css`, `primitives.css`, the fonts and licences in `public/fonts/` and `public/favicon.svg` are copies of UCM's files, unchanged. `src/styles/SOURCE` names the UCM commit and each file. To check the copies against a clone of UCM:
+
+```sh
+scripts/check-ucm-styles.sh <path of an UCM clone>
+```
+
+It prints each file that differs or is missing and exits with 1; to take newer files, copy them again and update the commit in `SOURCE`. `console.css` holds the console's own rules (rail, scope, top bar, states, tables, tiles) on UCM's tokens only; it defines no colour of its own.
+
+## End-to-end tests and captures
+
+```sh
+scripts/ci/e2e.sh [test files or names]
+```
+
+The script builds the interface, installs Playwright's Chromium unless `CONSOLE_E2E_CHROMIUM` names one, and runs `playwright test`. In the `static` mode (the default, `CONSOLE_E2E_MODE`), the built interface is served alone by `vite preview` with the console's Content-Security-Policy, and Playwright answers every `/api/v1` call (`e2e/support/static.js`).
+
+Captures use the common grid of `e2e/support/shots.js`: 1440 px in Atelier dark (en), Atelier light (fr), Aurore dark (fr) and Aurore light (en), 390 px in Atelier light (en) and Aurore dark (fr). Each capture fails on a console error or a horizontal scroll. Files are named `<screen>-<theme>-<mode>-<language>[-390].png` and written to `frontend/test-results/shots/`. A zone takes its screens in `e2e/shots-<zone>.spec.js`.
