@@ -9,3 +9,8 @@ gunicorn==27.0.1
 pyotp==2.12.0
 # The authenticator key drawn as a QR code at enrollment (SVG, no imaging library); BSD licence; the version UCM installs
 qrcode==8.2
+# PDF reports (docs/REPORTS.md): fpdf2 (LGPL-3.0) and what it needs, at the versions UCM's CI resolves
+fpdf2==2.9.0
+fonttools==4.68.0
+Pillow==13.0.0
+defusedxml==0.7.1
