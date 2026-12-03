@@ -90,6 +90,8 @@ The console holds one UCM API key per instance, sealed under the console key lik
 
 **UCM 3.1 to 3.4.** On these versions a key reaches more than its scopes (it can list and revoke the account's other keys), and nothing in the key says so. The console accepts such an instance with a warning; update the instance to 3.5 or later.
 
+**Current version.** The current version of the fleet, against which each instance's versions behind are counted, comes from what the instances announce (`update.latest_version`) or run; an instance could announce any value, so the console keeps only values of UCM's version form, names their source, and triggers nothing from it.
+
 **Removal.** The console asks the instance to revoke its own key before erasing its copy. An instance that does not answer keeps the key valid: the console says so, with the prefix to revoke by hand.
 
 ## Access policy

@@ -20,6 +20,8 @@ See [docs/INSTALL.md](docs/INSTALL.md) for PostgreSQL, your own certificate, a r
 - Named operators who sign in with a password and a mandatory second factor (an authenticator app, with backup codes), set up at their first sign-in; every sensitive change asks for a fresh code.
 - Instances enrolled with a narrow API key, sent only once the operator has confirmed the certificate of the instance; labels that define each operator's scope, and removal that revokes the key on the instance.
 - Each instance polled every minute for its state (up, degraded, maintenance, safe mode, unreachable, access refused, certificate or identity changed, unsupported), with a history of every change; a changed certificate or identity stops all requests until an administrator confirms it.
+- Posture of each instance in seven dimensions (availability, CA expiries, revocation, backup, version, compliance, console link), each verdict justified by a phrase and never "in order" on data not read; a queue of causes to handle, expiries within 30, 90 or 365 days, versions behind the current one of each update channel.
+- Backup objectives per label (the strictest applies, 7 days by default, 24 hours preset for `env:production`), changed by an administrator with a fresh code.
 - Audit log of every change made through the console, chained so that an edited, missing or reordered entry is found, with CSV and JSON exports.
 
 ## License
