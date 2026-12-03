@@ -205,7 +205,7 @@ Opened from the causes of the queue "To handle", on the caller's scope (`?scope=
 
 ## Reports
 
-PDF and CSV reports for people who do not sign in to the console; what each holds is in [REPORTS.md](REPORTS.md). All three routes take `scope` (a label of the caller's scope; a label outside it, or one nobody carries, answers 404 `unknown_scope`), `period` (a calendar month `YYYY-MM`, the previous month by default, the future and a year before 2000 refused with 400 `invalid_period`) and `lang` (`en` or `fr`, else the `Accept-Language` header, else English).
+PDF and CSV reports for people who do not sign in to the console; what each holds is in [REPORTS.md](REPORTS.md). All three routes take `scope` (a label of the caller's scope; a label outside it answers 404 `unknown_scope`, a label of the scope no instance carries an empty report), `period` (a calendar month `YYYY-MM`, the previous month by default, the future and a year before 2000 refused with 400 `invalid_period`) and `lang` (`en` or `fr`, else the `Accept-Language` header, else English).
 
 | Route | Role | Answer |
 |---|---|---|

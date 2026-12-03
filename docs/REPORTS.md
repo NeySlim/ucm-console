@@ -4,7 +4,7 @@ Five reports for people who do not sign in to the console, each as PDF or CSV, a
 
 ## Scope, period, language
 
-- **Scope**: the instances the caller sees, or one label of that scope (`scope`). A label outside the scope, or one nobody carries, is refused with 404 `unknown_scope`. The head of each report names the labels it covers (for someone limited to part of the fleet, never "Whole fleet").
+- **Scope**: the instances the caller sees, or one label of that scope (`scope`). A label outside the scope is refused with 404 `unknown_scope`; a label of the scope that no instance carries gives a report with no instance. The head of each report names the labels it covers (for someone limited to part of the fleet, never "Whole fleet").
 - **Period**: a calendar month (`period=YYYY-MM`), the previous month by default, from 2000-01; the month under way stops today. The console keeps 13 months of daily rows, so older months are mostly "No measure".
 - **Language**: English or French (`lang`, else `Accept-Language` by its weights, a language at `q=0` never chosen, else English). The words are in `backend/ucm_console/reports/locales/`.
 - **Head**: scope, period, number of instances, author, date and time of production, console version. Backup evidence adds the objective applied; console activity adds the result of the chain check and the number of entries verified.
@@ -31,5 +31,6 @@ Contents are what the console computed: verdicts, numbers, dates, names and addr
 
 ## Library and fonts
 
-- PDF library: [fpdf2](https://github.com/py-pdf/fpdf2) 2.9.0, licence LGPL-3.0, the version UCM installs; it is linked as a library, which the AGPL-3.0 of this repository allows. Its dependencies (fontTools, Pillow, defusedxml) are at UCM's versions. The pins are in `backend/requirements.d/B11.txt` until the requirements are merged.
-- Fonts, in `backend/ucm_console/reports/fonts/` with their origin, version, SHA-256 and licence text (`SOURCES.txt`): DejaVu Sans, regular and bold, 2.37 (Bitstream Vera licence with public domain changes), for Latin, Greek and Cyrillic (English, French, German, Spanish, Italian, Portuguese, Russian, Ukrainian); and a subset of Noto Sans SC (SIL Open Font License 1.1), cut to the GB 2312 and JIS X 0208 characters, kana and punctuation by `scripts/fonts/subset-cjk.py`, used when DejaVu lacks a glyph (Japanese, Simplified Chinese). The fonts add about 4.8 MB to the image.
+- PDF library: [fpdf2](https://github.com/py-pdf/fpdf2) 2.9.0, licence LGPL-3.0, the version UCM installs; it is linked as a library, which the AGPL-3.0 of this repository allows. Its dependencies (fontTools, Pillow, defusedxml) are at UCM's versions, pinned in `backend/requirements.txt`.
+- Fonts, in `backend/ucm_console/reports/fonts/` with their origin, version, SHA-256 and licence text (`SOURCES.txt`): DejaVu Sans, regular and bold, 2.37 (Bitstream Vera licence with public domain changes), for Latin, Greek and Cyrillic (English, French, German, Spanish, Italian, Portuguese, Russian, Ukrainian); and a subset of Noto Sans SC (SIL Open Font License 1.1), cut to the GB 2312 and JIS X 0208 characters, kana and punctuation by `scripts/fonts/subset-cjk.py`, used when DejaVu lacks a glyph (Japanese, Simplified Chinese).
+- Size added to the image: about 4.8 MB of fonts and about 53 MB of Python packages (fpdf2, fontTools, Pillow and its libraries, defusedxml).

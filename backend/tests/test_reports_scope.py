@@ -71,3 +71,10 @@ def test_console_activity_is_admin_only(auth, filled):
 def test_preview_leaks_nothing(filled, nature, role):
     assert_no_leak(filled.test_client(), f"/api/v1/reports/{nature}/preview", role=role)
     assert_no_leak(filled.test_client(), f"/api/v1/reports/{nature}/preview?period=2026-12", role=role)
+
+
+def test_label_of_the_scope_nobody_carries_gives_an_empty_report(auth, filled):
+    browser = scoped_viewer(auth, "vic", ["env:production", "env:retired"])
+    resp = preview(browser, "fleet_posture", "?scope=env:retired")
+    assert resp.status_code == 200
+    assert header(resp.get_json()["data"])["Instances"] == 0
