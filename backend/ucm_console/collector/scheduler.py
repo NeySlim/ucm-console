@@ -3,6 +3,7 @@
 Only the lease holder dispatches; a slow instance holds one slot and never the others. The clock of the cadence is
 injectable (`clock`, epoch seconds); the lease keeps its own clock (lease.py).
 """
+import atexit
 import functools
 import logging
 import random
@@ -250,10 +251,24 @@ def purge(app, lease, now, retention_days):
                             {"limit": int(now - retention_days * 86400)}).rowcount
 
 
+_STARTED = []
+
+
 def start_thread(app, **options):
     """The collector as a daemon thread of this process (the web process by default); returns (thread, stop)."""
     stop = threading.Event()
     collector = Collector(app, **options)
     thread = threading.Thread(target=collector.run, args=(stop,), name="collector", daemon=True)
+    if not _STARTED:
+        atexit.register(stop_threads)
+    _STARTED.append((thread, stop))
     thread.start()
     return thread, stop
+
+
+def stop_threads(timeout=30):
+    """Stop the collector threads of this process: polls in flight end and the lease is handed over at once."""
+    while _STARTED:
+        thread, stop = _STARTED.pop()
+        stop.set()
+        thread.join(timeout)

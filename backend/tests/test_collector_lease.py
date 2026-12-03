@@ -3,6 +3,7 @@
 A holder that lost its lease writes nothing, and its callbacks do not run."""
 import os
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -279,3 +280,32 @@ def test_poll_started_before_the_loss_writes_nothing_after_a_retake(admin, fake_
     finally:
         hooks.remove(hook)
         collector.close()
+
+
+def test_serve_releases_the_lease_when_its_worker_exits(app, config, console_key, tmp_path):
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("CONSOLE_")}
+    env.update(CONSOLE_DATA_DIR=str(tmp_path / "data"), CONSOLE_DATABASE_URL=config.database_url,
+               CONSOLE_KEY_ENCRYPTION_KEY=console_key.decode(), CONSOLE_BIND=f"127.0.0.1:{port}",
+               CONSOLE_WORKERS="1")
+    proc = subprocess.Popen([sys.executable, "-m", "ucm_console", "serve"], cwd=BACKEND, env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    engine = db.engine_of(app)
+
+    def held():
+        with engine.connect() as conn:
+            row = lease_mod.status(conn)
+        return row is not None and row["expires_at"] > row["now"]
+
+    try:
+        assert _until(held, 60)
+        proc.send_signal(signal.SIGTERM)
+        _, err = proc.communicate(timeout=90)
+        assert proc.returncode == 0, err
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+    # the worker stopped its collector: the lease is free now, not at its end
+    assert not held() and Lease(engine).acquire()

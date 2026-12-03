@@ -195,6 +195,7 @@ def _serve_locked(cfg):
             for name, value in {
                 "bind": cfg.bind, "workers": cfg.workers, "worker_class": "gthread", "threads": 4,
                 "certfile": str(cert), "keyfile": str(key), "accesslog": "-", "errorlog": "-",
+                "worker_exit": _stop_collector,
             }.items():
                 self.cfg.set(name, value)
 
@@ -208,6 +209,12 @@ def _serve_locked(cfg):
 
     Server().run()
     return 0
+
+
+def _stop_collector(arbiter, worker):
+    """A worker that exits stops its collector thread first: the lease is released, not left to expire."""
+    from .collector import scheduler
+    scheduler.stop_threads()
 
 
 def main(argv=None):
