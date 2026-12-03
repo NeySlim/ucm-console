@@ -28,6 +28,7 @@
   "emptyOpenText": "Une alerte s’ouvre quand trois interrogations de suite voient une cause de la file « À traiter », et se ferme d’elle-même quand trois interrogations de suite ne la voient plus. Un certificat TLS ou une identité changés ouvrent leur alerte dès la première interrogation : la console cesse ensuite d’interroger l’instance tant qu’un administrateur n’a pas confirmé.",
   "emptyAll": "Aucune alerte ces 30 derniers jours",
   "loadError": "Les alertes n’ont pas pu être lues.",
+  "shortened": "Certains titres sont abrégés : la file « À traiter » n’a pas pu être lue.",
   "retry": "Réessayer",
   "ackClosed": "Cette alerte s’est fermée d’elle-même entre-temps.",
   "ackFailed": "L’alerte n’a pas été prise en compte. Réessayez.",

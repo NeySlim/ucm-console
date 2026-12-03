@@ -168,4 +168,30 @@ describe('Alerts', () => {
     renderWithSession(<Alerts />, { path: '/alerts?state=all', session: sessionOf('fleet_viewer') })
     expect((await texts())[0][0]).toBe('Cause gone: Console link: Needs attention')
   })
+
+  it('says when titles are shortened because the queue could not be read', async () => {
+    const SHORT = 'Some titles are shortened: the queue “To handle” could not be read.'
+    const answer = (queueFails, alerts) => fakeApi((c) => {
+      if (c.path === '/alerts') return ok({ alerts })
+      if (c.path === '/posture/overview') return queueFails ? refuse(500, 'internal') : ok({ queue: QUEUE })
+      return null
+    }).fetch
+    // the queue unread and a live alert with parameters: titled by its dimension, and the line says why
+    vi.stubGlobal('fetch', answer(true, [TLS, KEY]))
+    const first = renderWithSession(<Alerts />, { path: '/alerts', session: sessionOf('fleet_viewer') })
+    expect(await screen.findByRole('status')).toHaveTextContent(SHORT)
+    expect((await texts()).map((r) => r[0])).toEqual(['TLS certificate changed', 'Console link: Needs attention'])
+    first.unmount()
+    // the queue unread, no title shortened: nothing to say
+    vi.stubGlobal('fetch', answer(true, [TLS]))
+    const second = renderWithSession(<Alerts />, { path: '/alerts', session: sessionOf('fleet_viewer') })
+    await rows()
+    expect(screen.queryByText(SHORT)).toBeNull()
+    second.unmount()
+    // the queue read: the full title, nothing to say
+    vi.stubGlobal('fetch', answer(false, [TLS, KEY]))
+    renderWithSession(<Alerts />, { path: '/alerts', session: sessionOf('fleet_viewer') })
+    expect(await screen.findByText('Console key expires in 9 days')).toBeInTheDocument()
+    expect(screen.queryByText(SHORT)).toBeNull()
+  })
 })
