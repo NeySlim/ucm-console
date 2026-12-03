@@ -34,6 +34,9 @@ HEALTH_DEGRADED = "healthDegraded"
 NODE_LATE = "nodeLate"
 HEALTH_MAINTENANCE = "maintenance"
 IDENTITY = "identityChanged"
+KEY_MISSING_SCOPE = "keyMissingScope"
+# the causes of auth_failed given by a 403 of the state route (of_refusal)
+REFUSAL_CAUSES = frozenset({KEY_MISSING_SCOPE, errors.INVALID})
 
 _BY_ERROR = {
     errors.TLS_MISMATCH: TLS_MISMATCH, errors.TLS_UNTRUSTED: TLS_MISMATCH,
@@ -70,9 +73,19 @@ def of_answer(data, known_id):
     return Judgement(UNSUPPORTED, errors.SCHEMA), identity
 
 
-def is_connection_failure(code):
+def is_refusal(code, status):
+    """A 403 the client could not type (a scope missing on UCM): the instance answered, it refused."""
+    return code == errors.INVALID and status == 403
+
+
+def is_connection_failure(code, status=None):
     """No usable answer came back (connection, time limit, unreadable reply): what `down` counts."""
-    return code not in _BY_ERROR
+    return code not in _BY_ERROR and not is_refusal(code, status)
+
+
+def of_refusal(missing):
+    """A 403 of the state route: auth_failed, keyMissingScope when the key read again lacks a scope."""
+    return Judgement(AUTH_FAILED, KEY_MISSING_SCOPE if missing else errors.INVALID)
 
 
 def of_error(code, failures):

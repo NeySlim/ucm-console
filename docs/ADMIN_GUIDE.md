@@ -126,7 +126,7 @@ The collector polls each instance once a period and keeps what it last read; the
 | `maintenance` | it reports a maintenance (an HA restore, a migration) | wait for its end |
 | `safe_mode` | it answers 503: UCM runs in safe mode | read the reason in `detail` and fix it on the instance |
 | `down` | three polls in a row failed to connect or to get an answer; any answer, a safe mode, a refused key or a refused address included, starts the count again | check that the instance runs and that the console reaches it |
-| `auth_failed` | the key is refused (401), refused from the console's address (403), or the administration access list of the instance refuses that address (403) | check the key on the instance, its networks, or the access list |
+| `auth_failed` | the key is refused (401), refused from the console's address (403), the administration access list of the instance refuses that address (403), or the key lacks `read:instance` (403, cause `keyMissingScope` and the key flag `key_missing_scope`; any other 403 gives the cause `invalid`); a refusal never counts towards `down` | check the key on the instance, its scopes, its networks, or the access list |
 | `tls_mismatch` | the instance presents another public key than the one confirmed, or a certificate its trust mode no longer accepts; polling stops, nothing authenticated is sent | compare the new fingerprint out of band, then confirm it ("Trust the new key"); polling resumes |
 | `identity_changed` | it reports another `instance_id` than the one enrolled; polling stops | accept the new identity only after a reinstallation made on purpose, otherwise remove the instance |
 | `unsupported` | no state route (UCM older than 3.1) or a state of an unknown shape | update the instance |

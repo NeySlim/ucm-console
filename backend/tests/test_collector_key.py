@@ -72,3 +72,40 @@ def test_recent_instance_never_gets_a_list_request(admin, fake_instance, enrolle
         admin.env.clock.advance(3600)
     assert len(_verifies(fake_instance)) >= 1 + 3
     assert [r for r in fake_instance.requests() if r[1] == LIST] == []
+
+
+def test_lost_scope_is_auth_failed_with_its_flag_never_down(admin, fake_instance, enrolled, collector):
+    # the owner was demoted on UCM: the state route answers 403 "Insufficient permissions"
+    poll(collector, enrolled)
+    fake_instance.permissions = ("write:backups",)
+    for _ in range(5):
+        admin.env.clock.advance(60)
+        poll(collector, enrolled)
+        kept = state(admin.env.app, enrolled)
+        assert (kept["state"], kept["cause"]) == ("auth_failed", "keyMissingScope")
+        assert kept["connect_failures"] == 0
+        assert {"code": "key_missing_scope", "scopes": ["read:instance"]} in kept["key_flags"]
+    view = admin.browser.get(f"/api/v1/instances/{enrolled}/state").get_json()["data"]
+    assert "key_missing_scope" in [f["code"] for f in view["key"]["flags"]]
+    posture = admin.browser.get(f"/api/v1/posture/instances/{enrolled}").get_json()["data"]
+    link = posture["dimensions"]["link"]
+    assert (link["verdict"], link["code"]) == ("action", "link_auth_failed")
+    # the scope given back: up again, the flag gone at once
+    fake_instance.permissions = ("read:instance",)
+    admin.env.clock.advance(60)
+    poll(collector, enrolled)
+    kept = state(admin.env.app, enrolled)
+    assert kept["state"] == "up"
+    assert "key_missing_scope" not in [f["code"] for f in kept["key_flags"]]
+
+
+def test_other_state_refusal_is_auth_failed_never_down(admin, fake_instance, enrolled, collector):
+    # a 403 the key read again does not explain: still an answer, never a connection failure
+    poll(collector, enrolled)
+    fake_instance.respond(state_refused=True)
+    for _ in range(4):
+        admin.env.clock.advance(60)
+        poll(collector, enrolled)
+    kept = state(admin.env.app, enrolled)
+    assert (kept["state"], kept["cause"], kept["connect_failures"]) == ("auth_failed", "invalid", 0)
+    assert "key_missing_scope" not in [f["code"] for f in kept["key_flags"]]

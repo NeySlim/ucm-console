@@ -3,7 +3,11 @@ import datetime
 import ssl
 import time
 
+import pytest
+from sqlalchemy import text
+
 from tests.bench import ucm
+from ucm_console import crypto, db
 
 
 def test_stopped_instance_turns_unreachable_then_up_again(bench, console, channel):
@@ -53,6 +57,22 @@ def test_revoked_key_turns_auth_failed(bench, console):
     ucm.revoke(bench.url("stable"), bench.key("stable", "observer"), bench.key_id("stable", "spare1"))
     outcome = console.poll(shown["id"])
     assert (outcome.state, outcome.cause) == ("auth_failed", "401")
+
+
+@pytest.mark.parametrize("name", ["stable", "next"])
+def test_key_that_lost_read_instance_turns_auth_failed_with_its_flag(bench, console, name):
+    # the stored key swapped for one without read:instance: UCM refuses the state route with a 403
+    shown = console.added(name, bench.url(name), bench.key(name, "instance"))
+    assert console.poll(shown["id"]).state == "up"
+    with console.app.app_context():
+        sealed = crypto.seal(bench.key(name, "missing"))
+        with db.engine_of(console.app).begin() as conn:
+            conn.execute(text("UPDATE instances SET api_key_sealed = :k WHERE id = :i"), {"k": sealed, "i": shown["id"]})
+    for _ in range(4):
+        outcome = console.poll(shown["id"])
+        assert (outcome.state, outcome.cause) == ("auth_failed", "keyMissingScope")
+    view = console.state(shown["id"])
+    assert {"code": "key_missing_scope", "scopes": ["read:instance"]} in view["key"]["flags"]
 
 
 def _when(text):

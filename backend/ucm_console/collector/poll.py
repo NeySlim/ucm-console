@@ -136,9 +136,16 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
                 reply = client.read_state(target)
             except InstanceError as exc:
                 failures += 1
-                connect_failures = connect_failures + 1 if states.is_connection_failure(exc.code) else 0
+                status = exc.params.get("status")
+                connect_failures = connect_failures + 1 if states.is_connection_failure(exc.code, status) else 0
                 judgement = states.of_error(exc.code, connect_failures)
                 answered, detail, cert = False, exc.detail or None, exc.certificate
+                if states.is_refusal(exc.code, status):
+                    # the key is read again at once: a scope lost on UCM is named, never counted towards `down`
+                    columns, flags = _reread_key(client, target, bool(row["ha"]), now)
+                    instance_columns.update(columns)
+                    values.update(key_checked_at=int(now), key_flags=json.dumps(flags))
+                    judgement = states.of_refusal(any(f["code"] == "key_missing_scope" for f in flags))
             else:
                 failures = connect_failures = 0
                 judgement, identity = states.of_answer(reply.data, row["instance_id"])
@@ -157,7 +164,10 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
                 instance_columns.update(version=clean(version, 40) if isinstance(version, str) else None,
                                         ha=1 if mode.get("ha") else 0)
                 checked = values["key_checked_at"]
-                if checked is None or now - checked >= KEY_EVERY:
+                # a key refused at the last poll is read again on the first answer: its flag goes at once
+                refused_before = (before is not None and before["state"] == states.AUTH_FAILED
+                                  and before["cause"] in states.REFUSAL_CAUSES)
+                if checked is None or now - checked >= KEY_EVERY or refused_before:
                     columns, flags = _reread_key(client, target, bool(mode.get("ha")), now)
                     instance_columns.update(columns)
                     values.update(key_checked_at=int(now), key_flags=json.dumps(flags))
