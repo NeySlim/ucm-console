@@ -82,6 +82,31 @@ In the real mode, each test starts from nothing another test left: it creates it
 
 Captures use the common grid of `e2e/support/shots.js`: 1440 px in Atelier dark (en), Atelier light (fr), Aurore dark (fr) and Aurore light (en), 390 px in Atelier light (en) and Aurore dark (fr). Each capture fails on a console error or a horizontal scroll. Files are named `<screen>-<theme>-<mode>-<language>[-390].png` and written to `frontend/test-results/shots/`. A zone takes its screens in `e2e/shots-<zone>.spec.js`.
 
+## Testing against real UCM instances
+
+```sh
+scripts/ci/bench.sh [backend test files]
+```
+
+The bench proves against real UCM instances what the tests with fake instances assume. It runs on a host with Docker and Compose, never in a container, and starts the instances of `scripts/bench/plan.json` with `docker compose`:
+
+| Name | UCM | Database | Form |
+|---|---|---|---|
+| `old` | 3.1, the oldest supported | SQLite | one node |
+| `stable` | 3.4, the latest stable release | SQLite | one node |
+| `pg` | 3.4 | PostgreSQL | one node |
+| `ha` | 3.4 | PostgreSQL | two nodes behind HAProxy |
+| `next` | the 3.5 series | SQLite | one node |
+| `legacy` | 3.0, not supported | SQLite | one node |
+
+`next` runs the image named by `CONSOLE_UCM_DEV_IMAGE` (a build of UCM's development branch), else the published 3.5. When a new stable release is out, its number goes into the plan.
+
+`scripts/bench/seed.py` then prepares each instance through its API: it signs in the initial administrator with the run's password, changes that password, creates a CA, turns the scheduled backup on and makes the keys of the tests (`read:instance`, the Instance management preset, one too wide, one limited to a network the bench does not use, one that expires, which the script then ages in the instance's database because UCM's API takes no past expiry). Finally `backend/tests/bench/` runs in a test container of the run's network, with an in-process console that reaches the instances through the instance client, and the collector's own poll function, the one `python -m ucm_console collector` runs.
+
+Tests stop, kill, restart or give a new certificate to an instance through the command channel the script serves (`backend/tests/bench/ctl.py`). Everything is named after `CONSOLE_RUN_PREFIX` and labelled `CONSOLE_RUN_LABEL` (random when unset); no port is published, the network is internal, no container gets the Docker socket, the run's passwords and keys are masked in the output, and everything is removed at the exit.
+
+Outside the bench these tests are skipped, with the reason. With `BENCH_REQUIRED=1`, which the bench sets in CI, a skipped test fails: an instance missing from the plan or a key the seed did not make never passes as green. What the bench found about UCM is in [COMPATIBILITY.md](COMPATIBILITY.md).
+
 ## Scope leak probe
 
 Every backend route that shows instances is played through `assert_no_leak(client, path)` of `backend/tests/support/scope_probe.py`, with a fleet where the chosen label holds some instances and not others. The probe signs in an operator limited to that label, plays the route, then plays it again with `?scope=` naming an unknown label and each label of the fleet. It fails on a name, an address, a path or an identifier of an instance outside the scope, in the body, the decoded JSON or the headers, and on a count of instances larger than the scope. A JSON key equal to the identifier of an instance outside the scope is read as a table indexed by instance, whatever its parent. An answer that is a bare list of integers, under `data` or alone, is read as a list of instance identifiers.
