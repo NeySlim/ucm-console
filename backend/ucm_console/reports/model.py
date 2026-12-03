@@ -11,6 +11,7 @@ class Section:
     note: str | None = None
     # the PDF may print fewer rows than the CSV (a note then says so)
     pdf_rows: list | None = None
+    pdf_columns: list | None = None
 
 
 @dataclass

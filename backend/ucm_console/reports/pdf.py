@@ -45,6 +45,7 @@ class _Document(FPDF):
     def __init__(self, title):
         super().__init__(orientation="L", format="A4")
         self.report_title = title
+        self.replaced = False
         for name, (family, style) in FONTS.items():
             self.add_font(family, style, str(font_file(name)))
         # the CJK font has one weight: bold text falls back on it too
@@ -61,7 +62,7 @@ class _Document(FPDF):
         self.set_y(-10)
         self.set_font("report", "", 8)
         self.set_text_color(110)
-        self.cell(0, 5, f"{_text(self.report_title)}  -  {self.page_no()} / {self.nb_alias}", align="R")
+        self.cell(0, 5, f"{_text(self.report_title, doc=self)}  -  {self.page_no()} / {self.nb_alias}", align="R")
         self.set_text_color(0)
 
 
@@ -80,9 +81,24 @@ def _named(ch):
     return f"\\u{code:04x}" if code <= 0xFFFF else f"\\U{code:08x}"
 
 
-def _text(value, limit=CELL_LIMIT):
-    """Bounded text; a character no embedded font has is written as its code point instead of vanishing."""
-    return "" if value is None else "".join(_named(ch) for ch in clean(value, limit))
+def _text(value, limit=CELL_LIMIT, doc=None):
+    """Bounded text. A character no embedded font has is written as its code point before the bound, which then
+    never cuts an escape; `doc.replaced` records that one was written."""
+    if value is None:
+        return ""
+    chars = clean(value, limit * 4)
+    tokens = [_named(ch) for ch in chars]
+    if doc is not None and any(tok != ch for tok, ch in zip(tokens, chars)):
+        doc.replaced = True
+    if sum(map(len, tokens)) <= limit:
+        return "".join(tokens)
+    kept, size = [], 0
+    for tok in tokens:
+        if size + len(tok) > limit - 3:
+            break
+        kept.append(tok)
+        size += len(tok)
+    return "".join(kept) + "..."
 
 
 def _widths(columns, rows, total):
@@ -102,11 +118,11 @@ def _table(pdf, columns, rows, headings=True, limit=CELL_LIMIT):
         if headings:
             head = table.row()
             for name in columns:
-                head.cell(_text(name))
+                head.cell(_text(name, doc=pdf))
         for values in rows:
             row = table.row()
             for value in values:
-                row.cell(_text(value, limit))
+                row.cell(_text(value, limit, pdf))
 
 
 def render(report):
@@ -116,25 +132,30 @@ def render(report):
     pdf.set_creator("UCM Console")
     pdf.add_page()
     pdf.set_font("report", "B", 16)
-    pdf.cell(0, 9, _text(report.title, 200), new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 9, _text(report.title, 200, pdf), new_x="LMARGIN", new_y="NEXT")
     pdf.set_font("report", "", 9)
-    pdf.multi_cell(0, 4.5, _text(report.description, 400), new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(0, 4.5, _text(report.description, 400, pdf), new_x="LMARGIN", new_y="NEXT")
     pdf.ln(3)
     _table(pdf, ["", ""], [[label, value] for label, value in report.header], headings=False, limit=HEADER_LIMIT)
     for section in report.sections:
         pdf.ln(5)
         pdf.set_font("report", "B", 11)
-        pdf.cell(0, 6, _text(section.title, 200), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 6, _text(section.title, 200, pdf), new_x="LMARGIN", new_y="NEXT")
         rows = section.rows if section.pdf_rows is None else section.pdf_rows
+        columns = section.columns if section.pdf_columns is None else section.pdf_columns
         if section.note:
             pdf.set_font("report", "", 8)
-            pdf.multi_cell(0, 4, _text(section.note, 400), new_x="LMARGIN", new_y="NEXT")
-        if rows:
-            _table(pdf, section.columns, rows[:PDF_ROW_LIMIT])
+            pdf.multi_cell(0, 4, _text(section.note, 400, pdf), new_x="LMARGIN", new_y="NEXT")
         if len(rows) > PDF_ROW_LIMIT:
             pdf.set_font("report", "", 8)
-            pdf.multi_cell(0, 4, t("note.pdf_rows_left", count=len(rows) - PDF_ROW_LIMIT),
-                           new_x="LMARGIN", new_y="NEXT")
+            pdf.multi_cell(0, 4, t("note.pdf_rows_left", shown=PDF_ROW_LIMIT, total=len(rows),
+                                   missing=len(rows) - PDF_ROW_LIMIT), new_x="LMARGIN", new_y="NEXT")
+        if rows:
+            _table(pdf, columns, rows[:PDF_ROW_LIMIT])
+    if pdf.replaced:
+        pdf.ln(4)
+        pdf.set_font("report", "", 8)
+        pdf.multi_cell(0, 4, t("note.replaced_characters"), new_x="LMARGIN", new_y="NEXT")
     with warnings.catch_warnings():
         # the alias is narrower than any count on purpose; the library's width warning says nothing here
         warnings.filterwarnings("ignore", message="The total page count")

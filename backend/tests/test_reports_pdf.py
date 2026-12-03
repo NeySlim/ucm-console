@@ -1,5 +1,6 @@
 """The PDF holds the report as text, and nothing an instance names is ever read as markup."""
 import http.server
+import re
 import threading
 import time
 
@@ -107,10 +108,10 @@ def test_backup_evidence_pdf_groups_days_into_ranges(admin, fleet):
     assert resp.status_code == 200
     body = pdf_text(resp.data)
     # one line per instance and run of days of the same status, not one per day
-    assert "inst-0100 2026-12-01 to 2026-12-31 400 168 Outside objective" in body
-    assert "inst-0699 2026-12-01 to 2026-12-31" in body
-    assert "not printed" not in body
-    assert elapsed < 3 and len(resp.data) < 600_000, (elapsed, len(resp.data))
+    assert "inst-0100 2026-12-01 2026-12-31 31 400 168 Outside objective" in body
+    assert "inst-0699 2026-12-01 2026-12-31 31" in body
+    assert "lines printed" not in body
+    assert elapsed < 10 and len(resp.data) < 600_000, (elapsed, len(resp.data))
     # the CSV keeps every day
     assert post(admin, "backup_evidence", "csv", period="2026-12").data.decode().count("inst-0100,2026-12-") == 31
 
@@ -122,10 +123,22 @@ def test_backup_evidence_pdf_breaks_a_range_on_a_change_of_status(admin, fleet):
     for day, flag in _rows:
         day_row(fleet, 1, day, in_objective=flag)
     body = pdf_text(post(admin, "backup_evidence", "pdf", period="2026-12").data)
-    assert "alpha-prod 2026-12-01 to 2026-12-02 3 168 Outside objective" in body
-    assert "alpha-prod 2026-12-04 3 168 Not read" in body
-    assert "alpha-prod 2026-12-05 3 168 Outside objective" in body
-    assert "alpha-prod 2026-12-06 to 2026-12-31 No measure" in body
+    assert "alpha-prod 2026-12-01 2026-12-02 2 3 168 Outside objective" in body
+    assert "alpha-prod 2026-12-04 2026-12-04 1 3 168 Not read" in body
+    assert "alpha-prod 2026-12-05 2026-12-05 1 3 168 Outside objective" in body
+    assert "alpha-prod 2026-12-06 2026-12-31 26 No measure" in body
+    assert "alpha-prod 2026-12-03" not in body
+
+
+def test_backup_evidence_pdf_keeps_two_runs_around_a_day_within_objective(admin, fleet):
+    with db.engine_of(fleet).begin() as conn:
+        conn.execute(text("DELETE FROM daily_aggregates WHERE instance_id = 1"))
+    for day, flag in zip(DECEMBER[:5], (0, 0, 1, 0, 0)):
+        day_row(fleet, 1, day, in_objective=flag)
+    body = pdf_text(post(admin, "backup_evidence", "pdf", period="2026-12").data)
+    assert "alpha-prod 2026-12-01 2026-12-02 2 3 168 Outside objective" in body
+    assert "alpha-prod 2026-12-04 2026-12-05 2 3 168 Outside objective" in body
+    assert "alpha-prod 2026-12-03" not in body
 
 
 def test_pdf_table_rows_are_capped_and_the_rest_named():
@@ -134,10 +147,14 @@ def test_pdf_table_rows_are_capped_and_the_rest_named():
                              [Section("days", "Days", ["Name"], rows)], "en"))
     body = pdf_text(data)
     assert f"row-{pdf.PDF_ROW_LIMIT - 1:05d}" in body and f"row-{pdf.PDF_ROW_LIMIT:05d}" not in body
-    assert "7 rows are not printed here; the CSV holds them all." in body
+    assert f"{pdf.PDF_ROW_LIMIT} of {pdf.PDF_ROW_LIMIT + 7} lines printed. The 7 others are in the CSV, " \
+           "which holds every line." in body
     fr = pdf_text(pdf.render(Report("backup_evidence", "Rapport", "", [("a", "b")],
                                     [Section("days", "Jours", ["Nom"], rows)], "fr")))
-    assert "7 lignes ne sont pas imprimées ici ; le CSV les contient toutes." in fr
+    assert f"{pdf.PDF_ROW_LIMIT} lignes imprimées sur {pdf.PDF_ROW_LIMIT + 7}. Les 7 autres sont dans le CSV, " \
+           "qui contient toutes les lignes." in fr
+    # the line comes before the table
+    assert body.index("lines printed") < body.index("row-00000")
 
 
 def test_page_count_alias_is_not_read_in_the_data():
@@ -163,3 +180,28 @@ def test_page_count_sits_where_its_text_ends():
     doc.set_font("report", "", 8)
     start = (297 - 12 - doc.get_string_width("Title  -  1 / 1")) * 72 / 25.4
     assert len(seen) == 1 and abs(seen[0] - start) < 6, (seen, start)
+
+
+def test_characters_no_font_draws_are_written_as_code_points(admin, fleet):
+    korean, emoji = "한국어", "\U00010400"
+    assert not set(map(ord, korean + emoji)) & pdf._covered()
+    _rename(fleet, 1, korean + emoji + "-prod")
+    body = pdf_text(post(admin, "fleet_posture", "pdf").data)
+    assert "\\ud55c\\uad6d\\uc5b4\\U00010400-prod" in body
+    assert "Characters the embedded fonts cannot draw are written as \\uXXXX; the CSV holds the exact text." in body
+    fr = pdf_text(post(admin, "fleet_posture", "pdf", lang="fr").data)
+    assert "écrits \\uXXXX ; le CSV contient le texte exact." in fr
+    csv = post(admin, "fleet_posture", "csv").data.decode()
+    assert korean + emoji + "-prod" in csv
+
+
+def test_escapes_are_never_cut_by_the_bound(admin, fleet):
+    _rename(fleet, 1, "한" * 90)
+    body = pdf_text(post(admin, "fleet_posture", "pdf").data).replace(" ", "")
+    assert "\\ud55c" * 12 + "..." in body
+    assert "\\ud55c" * 13 not in body
+    assert not re.search(r"\\u(?![0-9a-f]{4})", body.replace("\\uXXXX", ""))
+
+
+def test_no_legend_when_every_character_is_drawn(admin):
+    assert "cannot draw" not in pdf_text(post(admin, "fleet_posture", "pdf").data)

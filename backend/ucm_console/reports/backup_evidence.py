@@ -25,18 +25,19 @@ def _applied(ctx, table):
     return "; ".join(parts)
 
 
-def _ranges(ctx, lines):
+def _ranges(lines):
     """One instance's days as runs: consecutive days of the same status and objective make one line, worst age kept."""
     runs = []
     for name, day, age, objective, status in lines:
         last = runs[-1] if runs else None
-        if last and (last[4], last[3]) == (status, objective) and last[1] == _previous(day):
-            last[1] = day
-            last[2] = age if last[2] is None else (last[2] if age is None else max(last[2], age))
+        if last and (last[5], last[4]) == (status, objective) and last[2] == _previous(day):
+            last[2] = day
+            last[3] += 1
+            last[6] = age if last[6] is None else (last[6] if age is None else max(last[6], age))
         else:
-            runs.append([day, day, age, objective, status, name])
-    return [[name, first if first == end else ctx.t("period.range", first=first, last=end), age, objective, status]
-            for first, end, age, objective, status, name in runs]
+            runs.append([name, day, day, 1, objective, status, age])
+    return [[name, first, end, count, age, objective, status]
+            for name, first, end, count, objective, status, age in runs]
 
 
 def _previous(day):
@@ -67,7 +68,7 @@ def build(ctx):
             every.append(line)
             if status != IN:
                 mine_outside.append(line)
-        outside += _ranges(ctx, mine_outside)
+        outside += _ranges(mine_outside)
         summary.append([inst["name"], applied, worst, count[IN], count[OUT], count[UNREAD], count[NONE]])
     return Report(
         "backup_evidence", t("report.backup_evidence.title"), t("report.backup_evidence.description"),
@@ -78,4 +79,6 @@ def build(ctx):
                   t("column.days_no_measure")], summary, t("note.backup_summary")),
          Section("days", t("section.backup_days"),
                  [t("column.instance"), t("column.day"), t("column.age_hours"), t("column.objective_hours"),
-                  t("column.status")], every, t("note.backup_days"), pdf_rows=outside)], ctx.lang)
+                  t("column.status")], every, t("note.backup_days"), pdf_rows=outside,
+                 pdf_columns=[t("column.instance"), t("column.from"), t("column.to"), t("column.days"),
+                              t("column.worst_age_hours"), t("column.objective_hours"), t("column.status")])], ctx.lang)
