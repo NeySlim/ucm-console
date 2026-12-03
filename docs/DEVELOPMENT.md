@@ -118,6 +118,28 @@ Tests stop, kill, restart or give a new certificate to an instance through the c
 
 Outside the bench these tests are skipped, with the reason. With `BENCH_REQUIRED=1`, which `bench.sh` sets unless run with `BENCH_REQUIRED=0`, a skipped test fails: an instance missing from the plan or a key the seed did not make never passes as green. What the bench found about UCM is in [COMPATIBILITY.md](COMPATIBILITY.md).
 
+## The administrator's journey in a browser
+
+```sh
+scripts/ci/bench.sh tests/journey.py     # the journey alone; without argument it runs first, then the plan's tests
+```
+
+`frontend/e2e/journey/journey.spec.js` plays, in one browser context and in order, what an administrator does from the first start to the removal of an instance, against the bench's real UCM instances and the console as `Dockerfile` builds it (the plan's `journey` names the spec). The console runs in its own container of the run's network with its collector; its first administrator is made with the CLI of the image, as the README says, and the journey then does the rest through the interface:
+
+- first sign-in, own password, second factor and backup codes;
+- the add wizard on the SQLite instance (the fingerprint it shows is the one `seed.py` read on the instance), then the PostgreSQL instance and the two-node cluster, whose page lists both nodes;
+- a key that reaches more than the console needs is refused, naming the scope;
+- the overview: three instances answering and their six marks; the same page in French;
+- an instance is stopped through the command channel: the collector, set to a ten-second period from the settings page, opens the alert after three reads, the overview queue lists it, an operator acknowledges it, and starting the instance again closes it by itself;
+- a backup run on the instance by UCM's own API moves its verdict to within objective on the Backups page;
+- an operator limited to one label signs in from a second browser context and sees that instance only;
+- the 3.1 instance shows its legacy sentence in the checks, then is removed by name and code, and its key no longer opens anything on the instance;
+- the audit log lists those steps and its chain verifies, and the browser console held no error other than the refusals the interface turns into messages (400, 401, 403, 409, 429).
+
+The journey calls no route of the console directly: UCM's API only makes a backup and reads whether a removed key is refused. It uses a key of its own per instance (`journey` in `seed.py`) and runs before the pytest files, which stop and renew instances. `BENCH_JOURNEY_COLLECTOR=off` starts the console without its collector: the journey then fails at the first read of an added instance, which is the proof that it depends on the collector.
+
+The browser image is the Node image with Chromium and the frontend's locked dependencies, built once per run before the instances start; the journey's configuration is `frontend/playwright.journey.config.js`, apart from the other end-to-end projects.
+
 ## Scope leak probe
 
 Every backend route that shows instances is played through `assert_no_leak(client, path)` of `backend/tests/support/scope_probe.py`, with a fleet where the chosen label holds some instances and not others. The probe signs in an operator limited to that label, plays the route, then plays it again with `?scope=` naming an unknown label and each label of the fleet. It fails on a name, an address, a path or an identifier of an instance outside the scope, in the body, the decoded JSON or the headers, and on a count of instances larger than the scope. A JSON key equal to the identifier of an instance outside the scope is read as a table indexed by instance, whatever its parent. An answer that is a bare list of integers, under `data` or alone, is read as a list of instance identifiers.
