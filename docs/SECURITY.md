@@ -17,7 +17,7 @@ At start, the console checks every sealed value of every registered column:
 - sealed values and no key: it refuses to start;
 - sealed values that the configured key does not open: it refuses to start.
 
-The same check runs for `migrate`, `rotate-key` and `serve`. Neither the key nor a database password appears in the start logs, nor in the error printed or raised when the database cannot be reached.
+The same check runs for every command: `serve`, `migrate`, `rotate-key`, `reset-access-list` and `create-admin`. Neither the key nor a database password appears in the start logs, nor in the error printed or raised when the database cannot be reached.
 
 ### Rotating the key
 
@@ -106,7 +106,7 @@ Text that comes from an instance goes through `safe_text.clean` before a log lin
 
 ## Audit log
 
-Every action of the console that changes something is written to an audit log in the console database: sign-in and its failures, changes of passwords, second factors and sessions, operators, the console settings (accepted or refused), a key rotation, an export and a verification of the log; the action codes are listed in [API.md](API.md#audit-actions). An action that changes something writes its entry in the same transaction: if the entry cannot be written, the action does not happen. An entry holds its rank, the UTC time, the operator (or `system`, or `cli` for a command on the host), the operator's role, the client address and browser, the action code, the result (`ok`, `failed` or `refused`), the instance and its name at that moment, and details.
+Every action of the console that changes something is written to an audit log in the console database: sign-in and its failures, changes of passwords, second factors and sessions, operators, the console settings (accepted or refused), a key rotation, an export and a verification of the log; the action codes are listed in [API.md](API.md#audit-actions). An entry holds its rank, the UTC time, the operator (or `system`, or `cli` for a command on the host), the operator's role, the client address and browser, the action code, the result (`ok`, `failed` or `refused`), the instance and its name at that moment, and details.
 
 The entry is written in the same database transaction as the action: if the entry cannot be written, the action fails and nothing changes.
 
