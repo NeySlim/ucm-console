@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { GRID, shootGrid, shotName } from './support/shots.js'
@@ -6,6 +8,8 @@ import { freshAddress } from './support/real.js'
 
 // The alerts zone against the simulated fleet, in the six combinations of the grid: the page on its "Open" filter
 // (alerts-*, the mockup's name) and on "All, 30 days" (alerts-all-*). An administrator sees the whole fleet.
+// Project fleet-at-rest: played before any spec acknowledges an alert or changes an instance, so that two passes,
+// the page's clock stopped at one instant, give the same files.
 test.describe.configure({ mode: 'serial' })
 
 let state
@@ -16,15 +20,25 @@ const prepare = async (context) => {
 // the date zone: the top bar (freshness of the collector) and the foot of the rail (its last round)
 const mask = (page) => [page.locator('header.top'), page.locator('.rail-foot')]
 const ready = (page) => expect(page.locator('[data-card="alerts"] .tbl tbody tr').first()).toBeVisible()
+const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
+
+async function shoot(browser, testInfo, at) {
+  const shots = {}
+  for (const [screen, url] of [['alerts', '/alerts'], ['alerts-all', '/alerts?state=all']]) {
+    const files = await shootGrid(browser, testInfo, { screen, url, prepare, ready, mask, at })
+    expect(files.map((f) => path.basename(f))).toEqual(GRID.map((c) => shotName(screen, c)))
+    for (const f of files) shots[path.basename(f)] = sha(f)
+  }
+  return shots
+}
 
 test.beforeAll(async ({ baseURL }) => {
   state = await totpState(baseURL, 'admin')
 })
 
-test('alerts page, open and all', async ({ browser }, testInfo) => {
-  test.setTimeout(300000)
-  for (const [screen, url] of [['alerts', '/alerts'], ['alerts-all', '/alerts?state=all']]) {
-    const files = await shootGrid(browser, testInfo, { screen, url, prepare, ready, mask })
-    expect(files.map((f) => path.basename(f))).toEqual(GRID.map((c) => shotName(screen, c)))
-  }
+test('alerts page, open and all, the same in two passes', async ({ browser }, testInfo) => {
+  test.setTimeout(600000)
+  const at = new Date()
+  const first = await shoot(browser, testInfo, at)
+  expect(await shoot(browser, testInfo, at)).toEqual(first)
 })
