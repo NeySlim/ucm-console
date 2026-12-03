@@ -74,7 +74,7 @@ def visible_instances(operator, conn=None):
 
 
 def instances_in_view(operator, scope=None, conn=None):
-    """visible_instances narrowed to the label the interface chose (its `scope` parameter; empty: the whole scope).
+    """visible_instances narrowed to the label the interface chose (its `scope` parameter; empty or blank: the whole scope).
 
     Always a subset of visible_instances: a label outside the scope answers like an unknown one."""
     if conn is None:
@@ -82,7 +82,8 @@ def instances_in_view(operator, scope=None, conn=None):
             return instances_in_view(operator, scope, own)
     instances = fleet(conn)
     visible = _visible(conn, operator, instances)
-    if scope is None or scope == "":
+    # blank, like empty, is the whole scope: no label was chosen
+    if scope is None or (isinstance(scope, str) and not scope.strip()):
         return sorted(visible)
     try:
         label = _label(scope)

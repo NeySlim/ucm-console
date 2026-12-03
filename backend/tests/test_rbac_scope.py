@@ -189,7 +189,7 @@ def test_label_chosen_in_the_interface_never_widens_the_scope(auth, fleet):
 
     with auth.app.app_context(), db.engine_of(auth.app).connect() as conn:
         view = lambda who, scope: rbac.instances_in_view(who, scope, conn)  # noqa: E731
-        assert view(Vic, None) == view(Vic, "") == [1, 2]
+        assert view(Vic, None) == view(Vic, "") == view(Vic, "  ") == [1, 2]
         assert view(Vic, " Client:ACME ") == [2]
         # a label carried only outside the scope answers like a label nobody carries
         assert view(Vic, "env:lab") == view(Vic, "no:such-label") == view(Vic, "not a label") == []
