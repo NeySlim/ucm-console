@@ -7,8 +7,15 @@ Your first pull request has to carry your signature of the
 as described in the
 [UCM contributing guide](https://github.com/NeySlim/ultimate-ca-manager/blob/main/CONTRIBUTING.md).
 
-Before sending a change, run the backend tests (`pytest` in `backend/`) and, in `frontend/`,
-`npm run lint`, `npm test` and `npm run build`.
+## Running the checks locally
+
+The CI jobs are thin wrappers around scripts you can run yourself, from the repository root:
+
+- `bash scripts/ci/backend.sh`: pyflakes gate and the whole backend suite on SQLite.
+- `CONSOLE_TEST_PG_URL=postgresql://... bash scripts/ci/pg.sh`: the files of `scripts/ci/pg-tests.txt` on PostgreSQL. It refuses to run without the variable. Add a test file to the list when it uses the database fixtures.
+- `bash scripts/ci/frontend.sh`: lint, unit tests and build (run `npm ci` in `frontend/` first).
+
+The `hygiene` job also runs `check-action-pins.sh`, `check-locks.sh`, `check-pg-list.sh` and `check-public-text.sh`, which you can run the same way.
 
 ## Commit messages
 
