@@ -147,6 +147,8 @@ class FakeInstance:
         self.permissions = tuple(permissions)
         self.listed_prefix = None   # the prefix the legacy list shows for the key, when not its own
         self.row_missing = False    # verify takes the key, its own row answers 404 "API key not found"
+        self.expires_at = "2027-11-26T10:00:00Z"   # the key's expiry, None for none
+        self.allowed_networks = []  # the networks the key is bound to
         self.revoked = []
         self.connections = []
         self.behaviour = {}
@@ -341,7 +343,7 @@ class FakeInstance:
             data.update(b.get("set", {}))
             return _ok(data)
         if method == "GET" and path == "/api/v2/auth/verify":
-            return _ok(verify_answer(self.generation, self.permissions, self.key_id))
+            return _ok(verify_answer(self.generation, self.permissions, self.key_id, self.expires_at))
         if path == "/api/v2/account/apikeys" and method == "GET":
             if self.generation == "recent":
                 return _problem(403, "Missing permission: read:apikeys")
@@ -360,7 +362,8 @@ class FakeInstance:
 
     def _row(self, key_id, prefix):
         row = copy.deepcopy(schema.load("account_apikey")["response"])
-        row.update(id=key_id, key_prefix=prefix, permissions=list(self.permissions))
+        row.update(id=key_id, key_prefix=prefix, permissions=list(self.permissions), expires_at=self.expires_at,
+                   allowed_networks=list(self.allowed_networks))
         return row
 
 
