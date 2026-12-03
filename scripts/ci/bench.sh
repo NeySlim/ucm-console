@@ -279,7 +279,11 @@ run_journey() {
 
 # --- the tests
 FIN=0
-if [ "$WANT_JOURNEY" = 1 ]; then run_journey; FIN=$?; fi
+if [ "$WANT_JOURNEY" = 1 ]; then
+  run_journey; FIN=$?
+  # the journey stops instances: the tests start from all of them running, whatever the journey's outcome
+  dc up -d --wait --wait-timeout 600 >"$W/restart.log" 2>&1 || { tail -n 15 "$W/restart.log"; echo "bench: the instances did not come back after the journey" >&2; exit 2; }
+fi
 RC=0
 if [ $# -eq 0 ] || [ ${#PYTESTS[@]} -gt 0 ]; then
   TESTS=()
