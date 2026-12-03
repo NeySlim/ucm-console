@@ -97,12 +97,12 @@ Refusals: 400 `invalid_instance`, `invalid_url`, `invalid_key`, `invalid_trust`,
 
 ## Labels
 
-| Route | Role | Answer |
-|---|---|---|
-| `GET /labels` | any | `labels`: `name` and `instance_count` (instances of the caller's scope carrying it); a label none of them carries is listed for a `console_admin` only, with `in_use` |
-| `POST /labels` | `console_admin` | 201; body `name` |
-| `PATCH /labels/<name>` | `console_admin` | body `name`: the new name; instances, scopes and objectives follow |
-| `DELETE /labels/<name>` | `console_admin` | the label is taken off its instances |
+| Route | Role | Code | Answer |
+|---|---|---|---|
+| `GET /labels` | any | | `labels`: `name` and `instance_count` (instances of the caller's scope carrying it); a label none of them carries is listed for a `console_admin` only, with `in_use` |
+| `POST /labels` | `console_admin` | | 201; body `name` |
+| `PATCH /labels/<name>` | `console_admin` | yes | body `name`: the new name; instances, scopes and objectives follow |
+| `DELETE /labels/<name>` | `console_admin` | yes | the label is taken off its instances |
 
 A label is `key:value` or one word, lower case letters, digits, `.`, `_` and `-`, at most 64 characters; it is stored in lower case. Refusals: 400 `invalid_label`, 404 `not_found`, 409 `label_exists`, 409 `label_in_use` (a scope or an objective uses it).
 
@@ -179,7 +179,7 @@ The `action` of an entry is one of these codes, the same everywhere (filters, ex
 | `identity_accepted` | `ok` | new `instance_id` accepted (`before` and `after`) |
 | `key_replaced` | `ok`, `refused`, `failed` | key of an instance pasted again (`key_prefix`, `previous_key_prefix`, `scopes`, `warnings`), or refused (`reason`) |
 | `inventory_exported` | `ok` | inventory exported as CSV (`count`, `label`) |
-| `label_created`, `label_renamed`, `label_deleted` | `ok`, `refused` | label created, renamed (`before` and `after`) or deleted; a deletion refused while a scope or an objective uses it |
+| `label_created`, `label_renamed`, `label_deleted` | `ok`, `refused` | label created, renamed (`before`, `after`, and `widened`: the operators, `operator_id` and `username`, whose scope named the new name and not the old one, and now reaches the instances of the label) or deleted; a deletion refused while a scope or an objective uses it |
 | `scope_changed` | `ok`, `refused` | scope of an operator changed (`before` and `after`) or refused (`reason`: `scope_empty`, `invalid_scope`) |
 | `out_of_scope` | `refused` | a request named an instance outside the operator's scope (`details.known: true`) or one that does not exist (`known: false`); `details.action` names the route |
 

@@ -90,6 +90,16 @@ def exists(conn, name):
     return conn.execute(text("SELECT 1 FROM labels WHERE name = :n"), {"n": name}).first() is not None
 
 
+def widened_by_rename(conn, old, new):
+    """Operators whose label scope names `new` but not `old`: after the rename it matches `old`'s instances."""
+    rows = conn.execute(text(
+        "SELECT o.id, o.username FROM operators o JOIN operator_scopes s ON s.operator_id = o.id "
+        "WHERE s.kind = 'labels' AND s.value = :new AND NOT EXISTS (SELECT 1 FROM operator_scopes t "
+        "WHERE t.operator_id = o.id AND t.kind = 'labels' AND t.value = :old) ORDER BY o.id"),
+        {"old": old, "new": new})
+    return [{"operator_id": ident, "username": username} for ident, username in rows]
+
+
 def rename(conn, old, new):
     """Rename in the caller's transaction: instances by the foreign key, every reference here."""
     if not exists(conn, old):

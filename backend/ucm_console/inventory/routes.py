@@ -489,8 +489,22 @@ def _label_of_path(value):
         return None
 
 
+def _rename_refusal(_conn, _operator_row):
+    if _label_of_path(request.view_args.get("name")) is None:
+        return error("not_found", "Not found.", 404)
+    try:
+        labels.normalise(_body().get("name"))
+    except LabelError as exc:
+        return _refusal(exc)
+    return None
+
+
+def _path_refusal(_conn, _operator_row):
+    return error("not_found", "Not found.", 404) if _label_of_path(request.view_args.get("name")) is None else None
+
+
 @bp.patch("/labels/<name>")
-@policy(action="instances.manage", role="console_admin")
+@policy(action="instances.manage", role="console_admin", fresh_code=True, validate=_rename_refusal)
 def rename_label(name):
     old = _label_of_path(name)
     if old is None:
@@ -499,8 +513,10 @@ def rename_label(name):
         new = labels.normalise(_body().get("name"))
         with _transaction() as conn:
             if new != old:
+                widened = labels.widened_by_rename(conn, old, new)
                 labels.rename(conn, old, new)
-                audit_sink.record("label_renamed", "ok", details={"before": old, "after": new}, conn=conn)
+                audit_sink.record("label_renamed", "ok", details={"before": old, "after": new, "widened": widened},
+                                  conn=conn)
             elif not labels.exists(conn, old):
                 raise LabelError("not_found", "Not found.", 404)
     except LabelError as exc:
@@ -509,7 +525,7 @@ def rename_label(name):
 
 
 @bp.delete("/labels/<name>")
-@policy(action="instances.manage", role="console_admin")
+@policy(action="instances.manage", role="console_admin", fresh_code=True, validate=_path_refusal)
 def delete_label(name):
     label = _label_of_path(name)
     if label is None:
