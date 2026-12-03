@@ -199,7 +199,7 @@ Opened from the causes of the queue "To handle", on the caller's scope (`?scope=
 
 | Route | Role | Answer |
 |---|---|---|
-| `GET /alerts` | any | `alerts`, newest first: `id`, `instance_id`, `name`, `dimension`, `nature`, `severity` (`action` or `watch`), `severity_changed_at`, `state` (`open`, `acknowledged`, `closed`), `opened_at`, `acknowledged_by`, `acknowledged_at`, `closed_at`, `concordant_reads`. `?state=open` (default) lists the live alerts; `all` adds those closed in the last `?days=` (1 to 400, default 30); else 400 `invalid_state` or `invalid_days` |
+| `GET /alerts` | any | `alerts`, newest first: `id`, `instance_id`, `name`, `dimension`, `nature`, `severity` (`action` or `watch`), `severity_changed_at`, `state` (`open`, `acknowledged`, `closed`), `opened_at`, `acknowledged_by`, `acknowledged_by_name` (the operator's display name, `null` once that operator is removed), `acknowledged_at`, `closed_at`, `concordant_reads`. `?state=open` (default) lists the live alerts; `all` adds those closed in the last `?days=` (1 to 400, default 30); else 400 `invalid_state` or `invalid_days` |
 | `GET /alerts/count` | any | `total` and `by_severity` (`action`, `watch`): the alerts in state `open`, not yet acknowledged |
 | `POST /alerts/<id>/acknowledge` | `fleet_operator` | the alert, `acknowledged`; audited as `alert_acknowledged`; an alert outside the scope or unknown answers 404 and is audited `out_of_scope` alike, a closed one 409 `alert_closed`; acknowledging twice changes nothing |
 

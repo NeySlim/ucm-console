@@ -1,10 +1,12 @@
 """Acknowledging an alert is an operator's act, audited, and closes nothing."""
 import pytest
+from sqlalchemy import text
 
 from tests.support import audit as journal
-from tests.support.alerts import alerts, live, poll
+from tests.support.alerts import alerts, execute, live, poll
 from tests.support.inventory import sign_in_admin
 from tests.support.posture import NOW, data, fleet_states, put_state, scoped_viewer
+from ucm_console import db
 from ucm_console.collector.scheduler import PERIOD
 
 FAILED = data(**{"backup.last_outcome": "failed"})
@@ -78,3 +80,20 @@ def test_an_id_past_the_database_integer_is_unknown(world, auth):
     resp = other.post(f"/api/v1/alerts/{2**31}/acknowledge")
     assert resp.status_code == 404
     assert journal.entries(world)[-1]["details"] == {"action": "alerts.acknowledge", "known": False}
+
+
+def test_acknowledged_alert_names_the_operator(world, auth):
+    # the list and the answer carry the operator's display name; a removed operator leaves none
+    operator = scoped_viewer(auth, "otto", ["env:production"], role="fleet_operator")
+    [alert] = live(world, 2)
+    answered = operator.post(f"/api/v1/alerts/{alert['id']}/acknowledge").get_json()["data"]
+    with db.engine_of(world).connect() as conn:
+        name = conn.execute(text("SELECT display_name FROM operators WHERE username = 'otto'")).scalar_one()
+    assert name and answered["acknowledged_by_name"] == name
+    [listed] = operator.get("/api/v1/alerts").get_json()["data"]["alerts"]
+    assert listed["acknowledged_by_name"] == name
+    viewer = scoped_viewer(auth, "vic", ["env:production"])
+    assert viewer.get("/api/v1/alerts?state=all").get_json()["data"]["alerts"][0]["acknowledged_by_name"] == name
+    execute(world, "DELETE FROM operators WHERE username = 'otto'")
+    [orphan] = viewer.get("/api/v1/alerts").get_json()["data"]["alerts"]
+    assert orphan["state"] == "acknowledged" and orphan["acknowledged_by_name"] is None

@@ -25,8 +25,14 @@ def _view(row):
             "nature": row["nature"], "severity": row["severity"],
             "severity_changed_at": _iso(row["severity_changed_at"]), "state": row["state"],
             "opened_at": _iso(row["opened_at"]), "acknowledged_by": row["acknowledged_by"],
+            "acknowledged_by_name": row["acknowledged_by_name"],
             "acknowledged_at": _iso(row["acknowledged_at"]), "closed_at": _iso(row["closed_at"]),
             "concordant_reads": row["concordant_reads"]}
+
+
+# the console's own display name of who acknowledged, null once that operator is removed
+SELECT = ("SELECT a.*, i.name, o.display_name AS acknowledged_by_name FROM alerts a "
+          "JOIN instances i ON i.id = a.instance_id LEFT JOIN operators o ON o.id = a.acknowledged_by ")
 
 
 @bp.get("/alerts")
@@ -47,8 +53,7 @@ def list_alerts():
         # live alerts always; the closed ones of the last `days` days when all are asked for
         where = "a.state <> 'closed'" if state == "open" else "(a.state <> 'closed' OR a.closed_at >= :since)"
         rows = conn.execute(text(
-            "SELECT a.*, i.name FROM alerts a JOIN instances i ON i.id = a.instance_id "
-            f"WHERE a.instance_id IN :ids AND {where} ORDER BY a.opened_at DESC, a.id DESC")
+            SELECT + f"WHERE a.instance_id IN :ids AND {where} ORDER BY a.opened_at DESC, a.id DESC")
             .bindparams(bindparam("ids", expanding=True)),
             {"ids": ids, "since": now - int(raw) * 86400}).mappings().all()
     return ok({"alerts": [_view(r) for r in rows]})
@@ -91,6 +96,5 @@ def acknowledge(alert_id):
             audit_sink.record("alert_acknowledged", "ok", instance=instance, conn=conn,
                               details={"alert_id": alert_id, "dimension": row["dimension"],
                                        "nature": row["nature"]})
-        full = conn.execute(text("SELECT a.*, i.name FROM alerts a JOIN instances i ON i.id = a.instance_id "
-                                 "WHERE a.id = :id"), {"id": alert_id}).mappings().first()
+        full = conn.execute(text(SELECT + "WHERE a.id = :id"), {"id": alert_id}).mappings().first()
     return ok(_view(full))
