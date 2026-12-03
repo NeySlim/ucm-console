@@ -141,6 +141,12 @@ A label is `key:value` (`env:production`, `client:acme`, `site:paris`) or one wo
 
 Administration, Labels lists each label with the number of instances that carry it and the number of operators whose scope names it. **Rename** renames it on the instances, in the scopes and in the objectives at once. A new name that is already a label is refused before sending (two labels are not merged); when the scopes of some operators already name the new name, the dialog lists them before the code: their scope then reaches the instances of the renamed label. **Delete** removes it from the instances that carry it; a label that a scope or an objective uses cannot be deleted, and the page says how many operators it scopes instead of sending the deletion. Both ask for a fresh code.
 
+## Backup objectives
+
+Administration, Objectives and baselines shows the backup objectives: one row per label that has one, and the default, for instances without an objective. An objective is the age the newest archive may reach, in whole hours from 1 to 87600; an instance is compared with the strictest objective among its labels. The default is 7 days and `env:production` is preset to 24 hours.
+
+Change an age, **Add an objective** for a label (key:value or one word, each label once), or **Remove** one: the changes stay a draft until **Save**. Save first asks the server which instances would change backup verdict and shows their number and names under **Instances concerned**, then sends the whole table with a fresh code. Nothing is written without the code, and each change is written in the audit log with the objectives before and after. A renamed label carries its objective along, and a label an objective names cannot be deleted. Only a `console_admin` opens this section; the server refuses the change and its preview to any other role.
+
 ## Console settings
 
 Administration, Console settings groups what the console's own settings change; **Save** sends only the changed values and asks for a fresh code, **Discard the changes** puts the stored values back.
