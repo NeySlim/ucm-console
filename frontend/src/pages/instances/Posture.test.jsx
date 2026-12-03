@@ -31,7 +31,7 @@ describe('Posture', () => {
     expect(sentence('compliance')).toBe('FIPS mode not requested')
     expect(glyph('compliance')).toBe('na')
     expect(sentence('link')).toBe('Key valid 200 more days, certificate pinned')
-    expect(within(card).getByText('The same seven dimensions as the fleet views, for this instance only.')).toBeInTheDocument()
+    expect(within(card).getByText('The same six dimensions as the fleet views, for this instance only.')).toBeInTheDocument()
   })
 
   it('not read is drawn as not read', () => {

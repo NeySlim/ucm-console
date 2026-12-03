@@ -11,7 +11,7 @@
     "byClient": "By client",
     "flat": "Flat",
     "other": "Other",
-    "worstTip": "Worst of the seven posture dimensions"
+    "worstTip": "Worst of the six posture dimensions"
   },
   "col": {
     "instance": "Instance",
@@ -85,7 +85,7 @@
   },
   "posture": {
     "title": "Posture",
-    "foot": "The same seven dimensions as the fleet views, for this instance only."
+    "foot": "The same six dimensions as the fleet views, for this instance only."
   },
   "identity": {
     "title": "Identity",

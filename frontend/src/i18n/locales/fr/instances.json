@@ -11,7 +11,7 @@
     "byClient": "Par client",
     "flat": "À plat",
     "other": "Autres",
-    "worstTip": "La pire des sept dimensions de posture"
+    "worstTip": "La pire des six dimensions de posture"
   },
   "col": {
     "instance": "Instance",
@@ -85,7 +85,7 @@
   },
   "posture": {
     "title": "Posture",
-    "foot": "Les sept dimensions des vues de parc, pour cette seule instance."
+    "foot": "Les six dimensions des vues de parc, pour cette seule instance."
   },
   "identity": {
     "title": "Identité",
