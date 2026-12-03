@@ -50,6 +50,7 @@ class Lease:
         self.name = name
         self.token = token or secrets.token_hex(16)
         self.host = clean(socket.gethostname(), 200)
+        self._used = False
 
     def acquire(self, round_kept_up=False):
         """Take the lease when it is free or ended, or renew it when this token holds it; True if held now.
@@ -57,7 +58,12 @@ class Lease:
         `round_kept_up`: the holder dispatched every due instance, so the last round moves on."""
         with _transaction(self.engine) as conn, conn.begin():
             now = database_now_ms(conn)
-            params = {"n": self.name, "t": self.token, "h": self.host, "now": now, "exp": now + self.ttl_ms,
+            held = conn.execute(text(
+                "SELECT 1 FROM collector_lease WHERE name = :n AND holder = :t AND expires_at > :now"),
+                {"n": self.name, "t": self.token, "now": now}).first()
+            # a new token at each take, the same at each renewal: a poll started under a lost lease never writes
+            token = self.token if held or not self._used else secrets.token_hex(16)
+            params = {"n": self.name, "t": token, "h": self.host, "now": now, "exp": now + self.ttl_ms,
                       "round": now if round_kept_up else None}
             # one statement: a second candidate waits on the row and finds it taken
             taken = conn.execute(text(
@@ -71,17 +77,21 @@ class Lease:
                 "ELSE COALESCE(:round, collector_lease.last_round_at) END "
                 "WHERE collector_lease.holder = excluded.holder OR collector_lease.expires_at <= :now"
             ), params).rowcount
+        self._used = True
+        if taken == 1:
+            self.token = token
         return taken == 1
 
-    def guard(self, conn):
-        """Inside a write transaction: raise LeaseLost unless this token holds a lease not yet ended.
+    def guard(self, conn, token=None):
+        """Inside a write transaction: raise LeaseLost unless `token` (the current one by default) holds a lease
+        not yet ended.
 
         On PostgreSQL the row is locked FOR SHARE, so no takeover commits before this transaction does."""
         sql, params = _now(conn)
         lock = " FOR SHARE" if conn.dialect.name == "postgresql" else ""
         held = conn.execute(text(
             f"SELECT 1 FROM collector_lease WHERE name = :n AND holder = :t AND expires_at > {sql}{lock}"),
-            {"n": self.name, "t": self.token, **params}).first()
+            {"n": self.name, "t": token or self.token, **params}).first()
         if held is None:
             raise LeaseLost("the collector lease is held by another process or has ended")
 

@@ -226,3 +226,56 @@ def test_collector_switch(raw, expected):
 def test_collector_switch_refuses_anything_else():
     with pytest.raises(ConfigError):
         load_config({"CONSOLE_COLLECTOR": "sometimes", "CONSOLE_DATA_DIR": "/nonexistent"})
+
+
+def test_new_token_at_each_take_not_at_renewal(app):
+    engine = db.engine_of(app)
+    a, b = Lease(engine, ttl=30), Lease(engine, ttl=30)
+    assert a.acquire()
+    first = a.token
+    assert a.acquire() and a.token == first
+    a.release()
+    assert b.acquire()
+    b.release()
+    assert a.acquire() and a.token != first
+    with pytest.raises(LeaseLost):
+        _guarded_with(engine, a, first)
+
+
+def _guarded_with(engine, lease, token):
+    with engine.connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
+        lease.guard(conn, token)
+
+
+def test_poll_started_before_the_loss_writes_nothing_after_a_retake(admin, fake_instance, enrolled, app, auth):
+    calls = []
+    hook = hooks.after_poll(lambda instance, state, outcome: calls.append(state))
+    collector = make_collector(app, auth.clock)
+    try:
+        poll(collector, enrolled)
+        asked = len(fake_instance.requests())
+        fake_instance.respond(status=401, delay=1.5)
+        outcome = {}
+
+        def run():
+            try:
+                outcome["value"] = collector.poller(enrolled, collector.clock, None)
+            except LeaseLost as exc:
+                outcome["lost"] = exc
+
+        worker = threading.Thread(target=run)
+        worker.start()
+        assert _until(lambda: len([c for c in fake_instance.connections if c.request]) > asked)
+        # the lease ends, another process holds it a while, then this process takes it again
+        with db.engine_of(app).begin() as conn:
+            conn.execute(text("UPDATE collector_lease SET expires_at = 0"))
+        other = Lease(db.engine_of(app), ttl=30)
+        assert other.acquire()
+        other.release()
+        assert collector.lease.acquire()
+        worker.join(15)
+        assert "lost" in outcome
+        assert state(app, enrolled)["state"] == "up" and calls == ["up"]
+    finally:
+        hooks.remove(hook)
+        collector.close()

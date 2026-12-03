@@ -95,6 +95,8 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
     """Poll instance `ident` once; the Outcome, or None when nothing was polled or written.
 
     Raises lease.LeaseLost when the lease ended before the write: then nothing is written and no callback runs."""
+    # the token of the lease when the poll starts: a lease lost then taken again meanwhile has another
+    token = lease.token
     with app.app_context():
         engine = db.engine_of(app)
         with engine.connect() as conn:
@@ -164,7 +166,7 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
                       last_poll_at=int(now), failures=failures, connect_failures=connect_failures,
                       next_poll_at=int(due) if due else None,
                       revision=row["revision"])
-        if not _write(engine, lease, row, values, previous, instance_columns, int(now)):
+        if not _write(engine, lease, token, row, values, previous, instance_columns, int(now)):
             return None
         outcome = Outcome(ident, row["name"], state, previous, cause, answered, failures, values["identity"], due,
                           tuple(json.loads(values["key_flags"])) if values["key_flags"] else ())
@@ -172,10 +174,10 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
         return outcome
 
 
-def _write(engine, lease, row, values, previous, instance_columns, now):
+def _write(engine, lease, token, row, values, previous, instance_columns, now):
     """Everything in one transaction that first checks the lease; False when the instance changed meanwhile."""
     with engine.connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
-        lease.guard(conn)
+        lease.guard(conn, token)
         # an edit or a confirmation made during the poll wins: what was read belongs to the old revision
         lock = " FOR SHARE" if conn.dialect.name == "postgresql" else ""
         current = conn.execute(text(f"SELECT revision FROM instances WHERE id = :i{lock}"), {"i": row["id"]}).scalar()

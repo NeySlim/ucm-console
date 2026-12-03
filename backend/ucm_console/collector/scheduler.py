@@ -168,12 +168,12 @@ class Collector:
         return self.clock() + interval(period, failures, self.rng)
 
     def _run(self, ident, period, request=None):
-        outcome = None
+        outcome, token = None, self.lease.token
         try:
             outcome = self._guarded(ident, self.poller, ident, self.clock, functools.partial(self._next_due, period))
             # served whatever the poll gave, or a request the instance cannot answer would be asked at every step
             if request is not None and not self._lost:
-                self._guarded(ident, served, self.app, self.lease, ident, request)
+                self._guarded(ident, served, self.app, self.lease, token, ident, request)
         finally:
             with self._lock:
                 self.inflight.pop(ident, None)
@@ -234,12 +234,12 @@ class Collector:
         self.holding = False
 
 
-def served(app, lease, ident, token):
-    """The "poll now" this poll served is done; a request made since carries another token and stays."""
+def served(app, lease, held, ident, request):
+    """The "poll now" this poll served is done, under the lease token `held`; a later request stays."""
     with db.engine_of(app).connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
-        lease.guard(conn)
+        lease.guard(conn, held)
         conn.execute(text("UPDATE poll_requests SET token = NULL WHERE instance_id = :i AND token = :t"),
-                     {"i": ident, "t": token})
+                     {"i": ident, "t": request})
 
 
 def purge(app, lease, now, retention_days):
