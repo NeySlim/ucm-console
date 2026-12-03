@@ -27,6 +27,12 @@ export function setCsrfToken(token) {
 // One redirect per page: the first wins, a later 'expired' only upgrades a plain one, so parallel 401s
 // (session_expired goes to the first request only) never drop the reason.
 let redirected = { page: null, reason: null }
+// A page restored from the back-forward cache is live again: its next 401 must redirect.
+if (typeof window !== 'undefined') {
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) redirected = { page: null, reason: null }
+  })
+}
 
 /** reason 'expired': the server cleared the expired cookie, so only the address can tell sign-in. */
 export function redirectToSignIn(reason) {

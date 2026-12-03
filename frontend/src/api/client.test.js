@@ -85,6 +85,16 @@ describe('api client', () => {
     }
   })
 
+  it('redirects again on a page restored from the back-forward cache', async () => {
+    vi.stubGlobal('fetch', fakeFetch({ '/collector': [401, { error: { code: 'unauthenticated', message: 'Sign in.' } }] }))
+    await expect(api.get('/collector')).rejects.toMatchObject({ status: 401 })
+    await expect(api.get('/collector')).rejects.toMatchObject({ status: 401 })
+    expect(assign).toHaveBeenCalledTimes(1)
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
+    await expect(api.get('/collector')).rejects.toMatchObject({ status: 401 })
+    expect(assign).toHaveBeenCalledTimes(2)
+  })
+
   it('unwraps data and error', async () => {
     vi.stubGlobal(
       'fetch',
