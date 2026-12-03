@@ -110,7 +110,7 @@ The `action` of an entry is one of these codes, the same everywhere (filters, ex
 | `sign_in_failed` | `failed`, `refused` | wrong password or code (`failed`); locked, rate-limited, disabled or unreadable attempt (`refused`, with `reason`) |
 | `unknown_account` | `failed` | password tried for a name that has no account |
 | `sign_out` | `ok` | session closed by its operator |
-| `step_up_failed` | `refused` | missing or wrong fresh code; `details.action` names the action refused |
+| `step_up_failed` | `refused` | wrong fresh code, or one sent while sign-in is locked (a missing code is refused without an entry); `details.action` names the action refused |
 | `password_changed` | `ok`, `refused` | at enrollment (`by: enrollment`) or by the operator (`by: self`) |
 | `second_factor_enrolled` | `ok` | second factor confirmed |
 | `backup_codes_renewed` | `ok` | new backup codes |
