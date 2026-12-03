@@ -19,12 +19,16 @@ describe('alertsCount', () => {
     vi.stubGlobal('fetch', api.fetch)
     expect(counterFor('alerts')).toBe(AlertsCount)
     renderWithSession(createElement(AlertsCount), { session: sessionOf('fleet_operator') })
-    expect(await screen.findByText('4')).toHaveAttribute('title', '4 open alerts')
+    // the badge counts the alerts not acknowledged: its tooltip and its name say so
+    const badge = await screen.findByText('4')
+    expect(badge).toHaveAttribute('title', '4 alerts not acknowledged')
+    expect(badge).toHaveAttribute('aria-label', '4 alerts not acknowledged')
     expect(api.calls[0].query).toEqual({})
     await act(async () => {
       setScope('client:a')
     })
     expect(await screen.findByText('1')).toHaveClass('cnt')
+    expect(screen.getByText('1')).toHaveAttribute('aria-label', '1 alert not acknowledged')
     expect(screen.queryByText('4')).toBeNull()
     expect(api.calls.at(-1).query).toEqual({ scope: 'client:a' })
     await act(async () => {

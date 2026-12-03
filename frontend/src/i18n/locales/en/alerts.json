@@ -30,6 +30,6 @@
   "retry": "Try again",
   "ackClosed": "This alert closed by itself in the meantime.",
   "ackFailed": "The alert was not acknowledged. Try again.",
-  "count_one": "{{count}} open alert",
-  "count_other": "{{count}} open alerts"
+  "count_one": "{{count}} alert not acknowledged",
+  "count_other": "{{count}} alerts not acknowledged"
 }

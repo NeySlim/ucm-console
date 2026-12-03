@@ -44,7 +44,9 @@ export function AlertsCount() {
   }, [scope, round])
   const total = held.scope === scope ? held.total : 0
   if (!total) return null
-  return createElement('span', { className: 'cnt', 'data-count': total, title: t('alerts:count', { count: total }) }, String(total))
+  // the badge counts the open alerts not acknowledged; the filter "Open · N" counts every live one
+  const label = t('alerts:count', { count: total })
+  return createElement('span', { className: 'cnt', 'data-count': total, title: label, 'aria-label': label }, String(total))
 }
 
 registerCounter('alerts', AlertsCount)

@@ -155,7 +155,13 @@ test('the rail count matches the open list', async ({ browser, baseURL }) => {
       }, { timeout: 60000 })
       .toMatch(/^(\d+) \1 \1$/)
     await expect(badge).toBeVisible()
-    expect(Number(await badge.textContent())).toBeGreaterThan(0)
+    const shown = Number(await badge.textContent())
+    expect(shown).toBeGreaterThan(0)
+    await expect(badge).toHaveAttribute('aria-label', `${shown} alert${shown === 1 ? '' : 's'} not acknowledged`)
+    // the alert acknowledged above stays in the filter "Open · N" (every live alert), never in the badge
+    const acknowledged = await page.locator('tbody [data-state="acknowledged"]').count()
+    expect(acknowledged).toBeGreaterThan(0)
+    await expect(page.getByRole('link', { name: `Open · ${shown + acknowledged}`, exact: true })).toBeVisible()
     // the operator of client:a: its own scope's count
     const operator = await pageOf(browser, baseURL, 'fleet_operator')
     try {

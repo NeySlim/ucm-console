@@ -30,6 +30,6 @@
   "retry": "Réessayer",
   "ackClosed": "Cette alerte s’est fermée d’elle-même entre-temps.",
   "ackFailed": "L’alerte n’a pas été prise en compte. Réessayez.",
-  "count_one": "{{count}} alerte ouverte",
-  "count_other": "{{count}} alertes ouvertes"
+  "count_one": "{{count}} alerte non prise en compte",
+  "count_other": "{{count}} alertes non prises en compte"
 }
