@@ -4,7 +4,7 @@ From backend/:  python ../frontend/e2e/fleet/serve.py --manifest M.json --contro
 Each instance is a FakeInstance (one port, one certificate, one key); the console reaches them through the
 loopback seam, so its address guard stays whole. All start answering normally; the control channel then
 changes one (`mode HOST up|maintenance|degraded|refused|no_route|down|certificate_changed`, `stop`, `start`,
-`new-cert`, `mode-of`) while the console runs.
+`new-cert`, `mode-of`, `backup HOST unscheduled|scheduled`) while the console runs.
 """
 import argparse
 import copy
@@ -49,8 +49,9 @@ def url_of(entry):
     return f"https://{entry['host']}" + (f":{entry['port']}" if entry.get("port") else "")
 
 
-def answer(entry, current, now, mode="up"):
-    """What `GET /api/v2/system/instance` answers for `entry` at `now` (epoch seconds), in the contract's shape."""
+def answer(entry, current, now, mode="up", unscheduled=False):
+    """What `GET /api/v2/system/instance` answers for `entry` at `now` (epoch seconds), in the contract's shape;
+    `unscheduled`: as if its scheduled backup had been turned off and never run."""
     out = copy.deepcopy(schema.load("system_instance")["response"])
     out["instance_id"] = uuid.uuid5(uuid.NAMESPACE_DNS, entry["host"]).hex
     out["generated_at"] = _iso(now)
@@ -74,7 +75,7 @@ def answer(entry, current, now, mode="up"):
     out["update"] = {"available": entry["version"] != current, "latest_version": current if entry["version"] != current else None,
                      "checked_at": _iso(now - 3600)}
     backup = entry.get("backup")
-    if backup:
+    if backup and not unscheduled:
         at = _iso(now - backup["age_hours"] * 3600)
         out["backup"] = {"scheduled": True, "last_archive_at": at, "last_outcome": backup["outcome"], "last_outcome_at": at}
     else:
@@ -92,7 +93,7 @@ class FleetFake(FakeInstance):
 
     def __init__(self, entry, current, **options):
         super().__init__((entry["host"],), **options)
-        self.entry, self.current, self.mode = entry, current, "up"
+        self.entry, self.current, self.mode, self.unscheduled = entry, current, "up", False
 
     def _exchange(self, tls, record):
         if self.mode == "down":   # accepted, then silence: nothing readable comes back
@@ -106,7 +107,7 @@ class FleetFake(FakeInstance):
                 return _problem(404, "Not found")
             if self.mode == "refused":
                 return _problem(401, "Authentication required")
-            return _ok(answer(self.entry, self.current, time.time(), self.mode))
+            return _ok(answer(self.entry, self.current, time.time(), self.mode, self.unscheduled))
         return super()._route(method, path)
 
 
@@ -131,7 +132,8 @@ def manifest_of(data, fakes):
 
 
 def apply(fakes, line):
-    """The control commands of serve_with_seam, and `mode HOST MODE`, `stop HOST`, `start HOST`, `mode-of HOST`."""
+    """The control commands of serve_with_seam, and `mode HOST MODE`, `stop HOST`, `start HOST`, `mode-of HOST`,
+    `backup HOST unscheduled|scheduled`."""
     words = line.split()
     if len(words) >= 2 and words[1] in fakes:
         fake, command, args = fakes[words[1]], words[0], words[2:]
@@ -144,6 +146,9 @@ def apply(fakes, line):
             return "ok"
         if command in ("stop", "kill", "start") and not args:
             fake.mode = "up" if command == "start" else "down"
+            return "ok"
+        if command == "backup" and len(args) == 1 and args[0] in ("unscheduled", "scheduled"):
+            fake.unscheduled = args[0] == "unscheduled"
             return "ok"
         if command == "mode-of" and not args:
             return f"ok {fake.mode}"

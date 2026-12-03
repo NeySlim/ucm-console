@@ -80,3 +80,27 @@ def test_no_leak_on_each_route(states, label, role):
         if path.endswith("/1") and label == "client:acme":
             continue
         assert_no_leak(client, path, label=label, role=role)
+
+
+def test_backups_count_each_code(auth, states):
+    # 1 failed, 2 and 3 in order, 4 never answered, 5 without a schedule
+    from tests.support.posture import put_state
+    put_state(states, 5, answer=data(**{"backup.scheduled": False, "backup.last_archive_at": None}))
+    body = sign_in_admin(auth).browser.get("/api/v1/posture/backups").get_json()["data"]
+    assert body["by_verdict"] == {"ok": 2, "watch": 0, "action": 2, "unread": 1}
+    assert body["by_code"] == {"backup_ok": 2, "backup_failed": 1, "backup_not_scheduled": 1, "not_read": 1}
+    viewer = scoped_viewer(auth, "vic", ["client:acme"])
+    narrowed = viewer.get("/api/v1/posture/backups").get_json()["data"]
+    assert narrowed["by_code"] == {"backup_ok": 1, "not_read": 1}
+
+
+def test_versions_name_package_and_database(auth, states):
+    from tests.support.posture import put_state
+    put_state(states, 2, answer=data(install={"family": "rpm-el9"},
+                                     database={"engine": "postgresql", "server_version": "16.4"}))
+    rows = {r["instance_id"]: r for r in
+            sign_in_admin(auth).browser.get("/api/v1/posture/versions").get_json()["data"]["versions"]}
+    assert (rows[2]["package"], rows[2]["database"]) == ("rpm-el9", {"engine": "postgresql", "server_version": "16.4"})
+    assert (rows[1]["package"], rows[1]["database"]) == ("deb", {"engine": "sqlite", "server_version": "3.46.1"})
+    # never answered: nothing known of it
+    assert (rows[4]["package"], rows[4]["database"]) == (None, None)

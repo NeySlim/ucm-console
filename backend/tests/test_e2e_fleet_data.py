@@ -126,3 +126,22 @@ def test_control_commands_put_an_instance_in_a_mode(data):
     finally:
         for f in fakes.values():
             f.stop()
+
+
+def test_a_control_command_takes_the_schedule_off_and_back(data):
+    root = next(e for e in data["instances"] if e["id"] == "root")
+    now = calendar.timegm(time.gmtime())
+    off = serve.answer(root, data["current_version"], now, unscheduled=True)["backup"]
+    assert (off["scheduled"], off["last_archive_at"], off["last_outcome"]) == (False, None, None)
+    assert schema.state_shape().errors(serve.answer(root, data["current_version"], now, unscheduled=True)) == []
+    seam, fakes = serve.build(data)
+    try:
+        fake = fakes[root["host"]]
+        assert serve.apply(fakes, f"backup {root['host']} unscheduled") == "ok"
+        assert fake.unscheduled is True
+        assert serve.apply(fakes, f"backup {root['host']} scheduled") == "ok"
+        assert fake.unscheduled is False
+        assert serve.apply(fakes, f"backup {root['host']} sometimes").startswith("refused")
+    finally:
+        for f in fakes.values():
+            f.stop()

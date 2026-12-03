@@ -1,0 +1,17 @@
+/* The fleet views (Expiry, Backups, Versions) and the objectives section: what the shared sheets do not hold. */
+.legend .hz-dot { position: static; margin: 0; }
+.legend .hz-dot.bad { margin: 0 3px; }
+.legend .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.legend .swatch + b { color: var(--text); font-weight: 500; }
+.gap-16 { height: 16px; }
+.obj-hours { display: inline-flex; align-items: center; gap: 6px; }
+.obj-hours input { width: 110px; }
+.obj-concerned { margin: 0 0 10px; }
+.obj-concerned .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.hz-legend { margin-top: 8px; }
+.strong { font-weight: 600; }
+.bar u.mark { left: 50%; }
+.dist-legend { margin-top: 9px; }
+.current-release span + span { margin-left: 12px; }
+.tbl .bar.age { width: 110px; }
+@media (max-width: 860px) { .tbl .bar.age { width: auto; } }

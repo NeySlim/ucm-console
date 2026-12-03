@@ -142,5 +142,19 @@
     "labelExists": "Une étiquette de ce nom existe déjà.",
     "invalidSetting": "Une valeur sort de ce que ce réglage accepte. Rien n’a été enregistré.",
     "unknownSetting": "Cette console ne connaît pas l’un de ces réglages. Rien n’a été enregistré."
+  },
+  "objectives": {
+    "title": "Objectifs de sauvegarde",
+    "lead": "Une instance est comparée au plus strict des objectifs de ses étiquettes.",
+    "colLabel": "Étiquette",
+    "colAge": "Archive la plus récente d’au plus",
+    "default": "Par défaut, pour les instances sans objectif",
+    "hours": "{{n}} h",
+    "days": "{{n}} j",
+    "add": "Ajouter un objectif",
+    "save": "Enregistrer",
+    "remove": "Supprimer",
+    "concerned": "Instances concernées",
+    "invalid": "Chaque étiquette est nommée une fois, sous la forme clé:valeur ou d’un seul mot, avec un nombre entier d’heures de 1 à 87600."
   }
 }
