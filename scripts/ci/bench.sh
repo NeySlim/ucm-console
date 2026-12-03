@@ -32,8 +32,8 @@ chmod 700 "$OUT" 2>/dev/null
 IMG=$P-tests:run
 CIMG=$P-console:run
 JIMG=$P-journey:run
-NODE_IMAGE=node:24.22.3-trixie-slim
-BUILDKIT_IMAGE=moby/buildkit:v0.35.1-rootless
+NODE_IMAGE=node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4
+BUILDKIT_IMAGE=moby/buildkit:v0.35.1-rootless@sha256:7d02292556e66feea6d2d89b7ec143503b57e4f59a4efc6b7ece8547e4d3e5be
 NET=$P-net
 CHANNEL_PID=
 
