@@ -17,9 +17,31 @@ def _load(lang):
     return _cache[lang]
 
 
+def _weight(params):
+    for param in params:
+        name, _, value = param.partition("=")
+        if name.strip().lower() == "q":
+            try:
+                return float(value.strip())
+            except ValueError:
+                return 1.0
+    return 1.0
+
+
+def _accepted(accept):
+    """The tags of an Accept-Language header, heaviest first (RFC 9110 12.5.4); q=0 means not acceptable."""
+    weighted = []
+    for entry in re.split(r"\s*,\s*", accept or ""):
+        tag, *params = entry.split(";")
+        weight = _weight(params)
+        if weight > 0:
+            weighted.append((weight, tag))
+    return [tag for _, tag in sorted(weighted, key=lambda item: -item[0])]
+
+
 def resolve(requested=None, accept=None):
     """The language of a report: the interface's own choice, else the browser's, else English."""
-    for raw in (requested, *re.split(r"\s*,\s*", accept or "")):
+    for raw in (requested, *_accepted(accept)):
         if not isinstance(raw, str):
             continue
         tag = raw.split(";", 1)[0].strip().lower().split("-", 1)[0]

@@ -48,3 +48,13 @@ def test_unknown_language_falls_back_to_english(admin, monkeypatch, asked):
     resp = admin.get("/api/v1/reports/fleet_posture/preview", headers={"Accept-Language": "ja, de;q=0.8"})
     assert resp.get_json()["data"]["language"] == "en"
     assert post(admin, "fleet_posture", "csv", lang=5).status_code == 400
+
+
+@pytest.mark.parametrize("accept, expected", [
+    ("fr;q=0, en", "en"), ("fr;q=0", "en"), ("fr-FR;q=0.000,de", "en"), ("FR;Q=0", "en"),
+    ("en;q=0.1, fr;q=0.9", "fr"), ("fr;q=0.5, en", "en"), ("fr;q=1", "fr"), ("fr;q=oops", "fr"),
+])
+def test_accept_language_weights(accept, expected):
+    assert texts.resolve(None, accept) == expected
+    # the interface's own choice comes first
+    assert texts.resolve("fr", accept) == "fr"
