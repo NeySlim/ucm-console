@@ -11,7 +11,7 @@ export default function Field({ label, hint, error, required = false, children }
         id: children.props.id ?? id,
         className: children.props.className ?? 'ui-control',
         'aria-describedby': describedBy,
-        'aria-invalid': error ? true : undefined,
+        'aria-invalid': error ? true : children.props['aria-invalid'],
         required: required || undefined,
       })
     : children

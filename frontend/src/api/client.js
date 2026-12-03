@@ -15,6 +15,7 @@ export class ApiError extends Error {
     this.name = 'ApiError'
     this.status = status
     this.code = code || 'error'
+    this.extra = {}
   }
 }
 
@@ -105,6 +106,9 @@ export async function request(method, path, options = {}) {
     const failure = new ApiError(res.status, err.code, err.message)
     // a 429 tells how long to wait, in seconds
     if (Number.isFinite(err.retry_after)) failure.retryAfter = err.retry_after
+    // what a refusal names besides its code (params, scopes, instance, certificate), for its diagnostic
+    const { code: _code, message: _message, retry_after: _retry, ...extra } = err
+    failure.extra = extra
     throw failure
   }
   return payload && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload.data : null
