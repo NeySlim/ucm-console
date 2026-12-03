@@ -4,7 +4,6 @@ import threading
 from flask import current_app
 
 from .. import db, settings
-from ..auth import clock
 from ..collector import hooks
 from ..collector.scheduler import PERIOD
 from . import queue, reading
@@ -27,7 +26,7 @@ def current_versions(conn, now):
 
 @hooks.after_poll
 def record_causes(instance, state, outcome):
-    now = clock.now()
+    now = outcome.polled_at
     with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
         found = reading.read(conn, [instance["id"]], now, current_versions(conn, now))
         if found:

@@ -34,6 +34,8 @@ class Outcome:
     identity: str | None
     next_due: float | None = None
     key_flags: tuple = field(default=())
+    # the instant of the poll: every callback reads it, none asks the clock again
+    polled_at: int | None = None
 
     @property
     def changed(self):
@@ -185,7 +187,7 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
         if not _write(engine, lease, token, row, values, previous, instance_columns, int(now)):
             return None
         outcome = Outcome(ident, row["name"], state, previous, cause, answered, failures, values["identity"], due,
-                          tuple(json.loads(values["key_flags"])) if values["key_flags"] else ())
+                          tuple(json.loads(values["key_flags"])) if values["key_flags"] else (), polled_at=int(now))
         hooks.run({"id": ident, "name": row["name"]}, state, outcome)
         return outcome
 

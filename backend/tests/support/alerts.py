@@ -2,14 +2,21 @@
 from sqlalchemy import text
 
 from ucm_console import db
+from ucm_console.auth import clock
 from ucm_console.collector import hooks
+from ucm_console.collector.poll import Outcome
+
+
+def outcome(ident):
+    """What a written poll of `ident` hands its callbacks, at the test clock."""
+    return Outcome(ident, f"instance {ident}", "up", "up", "ok", True, 0, "confirmed", polled_at=clock.now())
 
 
 def poll(app, ident, times=1):
     """`times` interrogations: every after_poll callback, in registration order, as a poll runs them."""
     with app.app_context():
         for _ in range(times):
-            hooks.run({"id": ident, "name": f"instance {ident}"}, None, None)
+            hooks.run({"id": ident, "name": f"instance {ident}"}, "up", outcome(ident))
 
 
 def alerts(app, ident=None):
