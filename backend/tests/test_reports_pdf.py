@@ -162,6 +162,21 @@ def test_page_count_alias_is_not_read_in_the_data():
                                       "en")))
     assert "{nb} report {nb}-pages {nb} {nb}-pages" in body
     assert body.endswith("{nb} report - 1 / 1")
+    # the alias itself, met in the data, is written as its code point and never replaced by the count
+    alias = pdf_text(pdf.render(Report("fleet_posture", "T", "\ue000", [("x", "\ue000-pages")], [], "en")))
+    assert "\\ue000-pages" in alias and "1-pages" not in alias
+
+
+def test_the_bound_never_splits_an_escape():
+    whole = ["a"] * 90
+    for n in range(70, 80):
+        value = "a" * n + "\x01\u2028" + "z" * 10
+        parts = ["a"] * n + ["\\x01", "\\u2028"] + ["z"] * 10
+        out = pdf._text(value)
+        assert out.endswith("...")
+        # what is kept is a run of whole escapes, never a piece of one
+        assert any(out[:-3] == "".join(parts[:k]) for k in range(len(parts) + 1)), out
+    assert pdf._text("".join(whole)).endswith("...")
 
 
 def test_page_count_sits_where_its_text_ends():

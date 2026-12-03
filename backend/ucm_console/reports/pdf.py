@@ -10,7 +10,7 @@ from pathlib import Path
 from fontTools.ttLib import TTFont
 from fpdf import FPDF
 
-from ..safe_text import clean
+from ..safe_text import clean, tokens
 from . import texts
 
 FONT_DIR = Path(__file__).resolve().parent / "fonts"
@@ -22,9 +22,11 @@ FONTS = {
 }
 CELL_LIMIT = 80
 HEADER_LIMIT = 240
-# a table prints at most this many rows; a line under it counts the rest, which the CSV holds
+# a table prints at most this many rows; a line above it counts the rest, which the CSV holds
 PDF_ROW_LIMIT = 2000
 log = logging.getLogger(__name__)
+# the page alias is narrower than any count on purpose; set once, as catch_warnings is not thread-safe
+warnings.filterwarnings("ignore", message="The total page count", category=UserWarning)
 
 
 class FontError(ValueError):
@@ -86,14 +88,14 @@ def _text(value, limit=CELL_LIMIT, doc=None):
     never cuts an escape; `doc.replaced` records that one was written."""
     if value is None:
         return ""
-    chars = clean(value, limit * 4)
-    tokens = [_named(ch) for ch in chars]
-    if doc is not None and any(tok != ch for tok, ch in zip(tokens, chars)):
+    escaped = tokens(value, limit * 4)
+    named = [_named(tok) if len(tok) == 1 else tok for tok in escaped]
+    if doc is not None and any(new != old for new, old in zip(named, escaped)):
         doc.replaced = True
-    if sum(map(len, tokens)) <= limit:
-        return "".join(tokens)
+    if sum(map(len, named)) <= limit:
+        return "".join(named)
     kept, size = [], 0
-    for tok in tokens:
+    for tok in named:
         if size + len(tok) > limit - 3:
             break
         kept.append(tok)
@@ -156,7 +158,4 @@ def render(report):
         pdf.ln(4)
         pdf.set_font("report", "", 8)
         pdf.multi_cell(0, 4, t("note.replaced_characters"), new_x="LMARGIN", new_y="NEXT")
-    with warnings.catch_warnings():
-        # the alias is narrower than any count on purpose; the library's width warning says nothing here
-        warnings.filterwarnings("ignore", message="The total page count")
-        return bytes(pdf.output())
+    return bytes(pdf.output())

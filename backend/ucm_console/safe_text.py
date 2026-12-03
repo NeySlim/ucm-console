@@ -21,11 +21,15 @@ def _escape(ch):
     return ch
 
 
-def clean(value, limit=DEFAULT_LIMIT):
+def tokens(value, limit=DEFAULT_LIMIT):
+    """What clean writes, one token per character kept: a bound applied to tokens never splits an escape."""
     if isinstance(value, bytes):
         value = value[: limit * 4].decode("utf-8", errors="backslashreplace")
-    text = str(value)[: limit * 4]
-    text = "".join(_escape(ch) for ch in _ANSI.sub("", text))
+    return [_escape(ch) for ch in _ANSI.sub("", str(value)[: limit * 4])]
+
+
+def clean(value, limit=DEFAULT_LIMIT):
+    text = "".join(tokens(value, limit))
     if len(text) > limit:
         text = text[: max(0, limit - len(_MARK))] + _MARK
     return text
