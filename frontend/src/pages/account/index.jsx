@@ -151,11 +151,13 @@ export default function Account() {
               {account.sessions.map((s) => (
                 <li key={s.id}>
                   <span className="who">
-                    <b className="mono">{s.address || ''}</b>
+                    <span className="line">
+                      <b className="mono">{s.address || ''}</b>
+                      {s.current ? <span className="pill t-ok">{t('auth:acc.thisSession')}</span> : null}
+                    </span>
                     <span className="muted">{s.user_agent || ''}</span>
                   </span>
                   <span className="when">
-                    {s.current ? <span className="pill t-ok">{t('auth:acc.thisSession')}</span> : null}
                     <Ago at={typeof s.last_seen === 'number' ? s.last_seen * 1000 : null} />
                   </span>
                 </li>
