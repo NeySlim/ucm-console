@@ -32,6 +32,9 @@ FAULTY = {
     "header_link": lambda: (jsonify({"data": []}), 200, {"Link": "</api/v1/instances/3>; rel=next"}),
     "unicode_name": lambda: ok([{"name": UNICODE[1]}]),
     "keyed_by_id": lambda: ok({"by_instance": {"1": "up", "3": "down"}}),
+    "keyed_any_key": lambda: ok({"states": {"1": "up", "3": "down"}}),
+    "keyed_under_data": lambda: ok({"1": "up", "3": "down"}),
+    "keyed_top_level": lambda: jsonify({"1": "up", "3": "down"}),
     "scope_parameter": lambda: ok([{"id": i} for i in _labelled(request.args.get("scope"))]),
     "mixed_label": lambda: ok([{"id": i} for i in _mixed(request.args.get("scope"))]),
 }

@@ -111,14 +111,17 @@ def _faults(resp, fleet, visible, not_counts=frozenset()):
         if isinstance(value, str):
             # decoded: a name that JSON escapes is still found
             faults += _text_faults(value, hidden, f"under {key!r}")
+        # a key made of a hidden id is a table indexed by instance, under whatever key, or at the top
+        if kind == "key":
+            if value in hidden_ids:
+                faults.append(f"identifier {value} as a key under {key or 'the top'!r}")
+            continue
         if isinstance(value, bool) or not path:
             continue
-        # an id field, an element of a list of instances, or a key of a map by instance
-        named = ID_KEYS.match(key) or "instance" in key
-        if ((kind != "key" and (ID_KEYS.match(key) or (kind == "item" and "instance" in key)))
-                or (kind == "key" and named)) and str(value) in hidden_ids:
+        # an id field or an element of a list of instances
+        if (ID_KEYS.match(key) or (kind == "item" and "instance" in key)) and str(value) in hidden_ids:
             faults.append(f"identifier {value} under {key!r}")
-        if kind != "key" and isinstance(value, int) and _is_count(path, kind, not_counts) and value > len(visible):
+        if isinstance(value, int) and _is_count(path, kind, not_counts) and value > len(visible):
             faults.append(f"count {value} under {'.'.join(path)!r} is more than the {len(visible)} instances in scope")
     return faults
 

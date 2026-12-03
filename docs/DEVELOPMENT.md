@@ -82,7 +82,7 @@ Captures use the common grid of `e2e/support/shots.js`: 1440 px in Atelier dark 
 
 ## Scope leak probe
 
-Every backend route that shows instances is played through `assert_no_leak(client, path)` of `backend/tests/support/scope_probe.py`, with a fleet where the chosen label holds some instances and not others. The probe signs in an operator limited to that label, plays the route, then plays it again with `?scope=` naming an unknown label and each label of the fleet. It fails on a name, an address, a path or an identifier of an instance outside the scope, in the body, the decoded JSON or the headers, and on a count of instances larger than the scope.
+Every backend route that shows instances is played through `assert_no_leak(client, path)` of `backend/tests/support/scope_probe.py`, with a fleet where the chosen label holds some instances and not others. The probe signs in an operator limited to that label, plays the route, then plays it again with `?scope=` naming an unknown label and each label of the fleet. It fails on a name, an address, a path or an identifier of an instance outside the scope, in the body, the decoded JSON or the headers, and on a count of instances larger than the scope. A JSON key equal to the identifier of an instance outside the scope is read as a table indexed by instance, whatever its parent.
 
 An integer is read as a count of instances when its key is `total`, `count`, `answering` or ends in `_total` or `_count`, when a key above it starts with `by_`, or when its key names instances. A number that counts something else is declared with `not_counts`, the key names whose integers, and those of everything under them, are not counts of instances; identifiers under them are still checked:
 
