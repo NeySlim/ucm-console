@@ -1,4 +1,7 @@
-"""Step-up: a route declared fresh_code=True runs only with a valid code in X-Fresh-Code, spent by the check."""
+"""Step-up: a route declared fresh_code=True runs only with a valid code in X-Fresh-Code.
+
+The code is spent once the route's own validation has passed, before the view runs.
+"""
 from flask import g, jsonify, request
 
 from .. import audit_sink
