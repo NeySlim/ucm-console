@@ -49,10 +49,12 @@ export default function Preview({ nature, period, scopeText, state, onRetry }) {
     // console activity counts the console's own entries: a scope without instance still has them
     const empty = count === 0 && nature !== 'console_activity'
     const version = versionOf(view)
+    // a scope the selector does not name (a list of instances) reads as the file writes it
+    const scopeLine = scopeText || String(view?.header?.[0]?.value ?? '')
     body = (
       <div className="doc" data-nature={nature}>
         <h4>{t(PREVIEW_TITLE[nature])}</h4>
-        <div data-line="scope">{t('reports:preview.scopeLine', { scope: scopeText, period: monthName(period, language), count })}</div>
+        <div data-line="scope">{t('reports:preview.scopeLine', { scope: scopeLine, period: monthName(period, language), count })}</div>
         <hr />
         {empty ? (
           <p className="rp-empty">{t('posture:views.noInstance')}</p>

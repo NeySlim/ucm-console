@@ -95,6 +95,27 @@ describe('Preview', () => {
     expect(root.querySelector('table')).toBeNull()
   })
 
+  it('a scope of instances without a label is named as the file names it', async () => {
+    const session = sessionOf('fleet_operator', { labels: [] })
+    const api = reportsFetch({
+      catalogue: catalogueFor('fleet_operator'),
+      preview: (n) => {
+        const view = previewOf(n)
+        view.header[0].value = '2 selected instances'
+        return [200, { data: view }]
+      },
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(
+      <Routes>
+        <Route path="/reports" element={<Reports />} />
+      </Routes>,
+      { session, path: '/reports?kind=fleet_posture' },
+    )
+    const root = await doc()
+    expect(root.querySelector('[data-line="scope"]')).toHaveTextContent('Scope 2 selected instances · November 2026 · 2 instances')
+  })
+
   it('empty scope state: loading, then an error with a retry', async () => {
     let fail = true
     open('fleet_posture', { preview: (n) => (fail ? [500, { error: { code: 'internal', message: 'x' } }] : [200, { data: previewOf(n) }]) })
