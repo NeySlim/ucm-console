@@ -1,0 +1,13 @@
+/* Reports: the catalogue's cards (the chosen one marked), the period selector, the preview's states */
+.rcard.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.rcard-pick { all: unset; cursor: pointer; text-align: left; border-radius: 3px; }
+.rcard-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rcard.on .rcard-pick b { color: var(--accent); }
+.rcard-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.rp-period { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.rp-refusal { margin: 0; font-size: 12px; line-height: 1.5; color: var(--bad); }
+.doc .rp-empty { margin: 4px 0; }
+.doc .num { font-variant-numeric: tabular-nums; white-space: nowrap; padding-left: 12px; }
+.doc .rp-foot { color: color-mix(in srgb, var(--ink) 72%, var(--paper)); }
+.doc .txt { padding-left: 12px; overflow-wrap: anywhere; }
+.doc h4 { font-weight: 600; }

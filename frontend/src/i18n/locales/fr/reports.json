@@ -1,0 +1,50 @@
+{
+  "title": "Rapports",
+  "lead": "Des preuves pour quelqu’un qui ne se connecte pas ici : un auditeur, un client, un responsable de la sécurité. Toujours pour un périmètre, jamais plus large que le rôle de celui qui demande.",
+  "period": "Période",
+  "downloadPdf": "Télécharger le PDF",
+  "downloadCsv": "Télécharger le CSV",
+  "nature": {
+    "fleet_posture": {
+      "title": "Posture du parc",
+      "description": "Les sept dimensions pour chaque instance d’un périmètre, avec ce qui a changé depuis le rapport précédent.",
+      "preview": "Rapport de posture du parc"
+    },
+    "expiry_forecast": {
+      "title": "Prévision des échéances",
+      "description": "Ce qui expire dans les 12 mois et qui le renouvelle.",
+      "preview": "Rapport de prévision des échéances"
+    },
+    "backup_evidence": {
+      "title": "Preuve de sauvegarde",
+      "description": "Âge de l’archive la plus récente face à l’objectif, jour par jour.",
+      "preview": "Rapport de preuve de sauvegarde"
+    },
+    "release_currency": {
+      "title": "Tenue à jour des versions",
+      "description": "Temps passé par chaque instance derrière la version courante.",
+      "preview": "Rapport de tenue à jour des versions"
+    },
+    "console_activity": {
+      "title": "Activité de la console",
+      "description": "Qui a fait quoi depuis la console, chaîne du journal d’audit vérifiée.",
+      "preview": "Rapport d’activité de la console"
+    }
+  },
+  "preview": {
+    "title": "Aperçu",
+    "scopeLine_one": "Périmètre {{scope}} · {{period}} · {{count}} instance",
+    "scopeLine_other": "Périmètre {{scope}} · {{period}} · {{count}} instances",
+    "generated": "Produit par UCM Console {{version}} à partir des états lus sur chaque instance."
+  },
+  "measure": {
+    "nearestAuthority": "Échéance d’AC la plus proche",
+    "backupInObjective": "Jours avec une sauvegarde dans l’objectif",
+    "currentRelease": "Jours sur la version courante",
+    "withoutMeasure": "Jours sans mesure"
+  },
+  "refused": {
+    "scope": "Cette étiquette n’est pas dans votre périmètre : la console a refusé le rapport.",
+    "role": "Ce rapport est réservé aux administrateurs de la console : la console l’a refusé."
+  }
+}
