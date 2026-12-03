@@ -203,6 +203,16 @@ Opened from the causes of the queue "To handle", on the caller's scope (`?scope=
 | `GET /alerts/count` | any | `total` and `by_severity` (`action`, `watch`): the alerts in state `open`, not yet acknowledged |
 | `POST /alerts/<id>/acknowledge` | `fleet_operator` | the alert, `acknowledged`; audited as `alert_acknowledged`; an alert outside the scope or unknown answers 404 and is audited `out_of_scope` alike, a closed one 409 `alert_closed`; acknowledging twice changes nothing |
 
+## Reports
+
+PDF and CSV reports for people who do not sign in to the console; what each holds is in [REPORTS.md](REPORTS.md). All three routes take `scope` (a label of the caller's scope; a label outside it, or one nobody carries, answers 404 `unknown_scope`), `period` (a calendar month `YYYY-MM`, the previous month by default, the future refused with 400 `invalid_period`) and `lang` (`en` or `fr`, else the `Accept-Language` header, else English).
+
+| Route | Role | Answer |
+|---|---|---|
+| `GET /reports` | any | `reports`: `nature`, `title`, `description` of the reports the caller may produce (`console_activity` only for `console_admin`), `formats`, `default_period`, `language` |
+| `GET /reports/<nature>/preview` | any | the report as data, not audited: `title`, `description`, `header` (`label`, `value`) and `sections` (`key`, `title`, `columns`, `rows` up to 200, `truncated`, `note`); 404 `not_found` for an unknown nature, 403 `forbidden` for `console_activity` without `console_admin` |
+| `POST /reports/<nature>` | any | the file: body `format` (`pdf` or `csv`, else 400 `invalid_format`) and the parameters above; audited as `report_generated` |
+
 ## Audit log
 
 All audit routes need `console_admin`. None edits or deletes an entry.
@@ -270,6 +280,7 @@ The `action` of an entry is one of these codes, the same everywhere (filters, ex
 | `label_created`, `label_renamed`, `label_deleted` | `ok`, `refused` | label created, renamed (`before`, `after`, and `widened`: the operators, `operator_id` and `username`, whose scope named the new name and not the old one, and now reaches the instances of the label) or deleted; a deletion refused while a scope or an objective uses it |
 | `scope_changed` | `ok`, `refused` | scope of an operator changed (`before` and `after`) or refused (`reason`: `scope_empty`, `invalid_scope`) |
 | `objectives_changed` | `ok`, `refused` | backup objectives replaced (`before` and `after`), or refused (`reason`: `invalid_objectives`, `invalid_label`) |
+| `report_generated` | `ok` | report produced (`nature`, `scope`: the label asked for or null, `period`, `format`, `instances`); a preview writes nothing |
 | `alert_acknowledged` | `ok` | alert acknowledged by an operator (`alert_id`, `dimension`, `nature`); the instance is the alert's |
 | `poll_requested` | `ok`, `refused` | "poll now" asked for an instance, or refused (`reason`: `too_many_requests`, `suspended`, `key_missing`) |
 | `out_of_scope` | `refused` | a request named an instance outside the operator's scope (`details.known: true`) or one that does not exist (`known: false`); `details.action` names the route |
