@@ -126,6 +126,15 @@ describe('Audit log', () => {
     }
   })
 
+  it('a generated report is named by its title in the interface\'s language', async () => {
+    // the server writes the nature of the report it produced (backend reports/routes.py)
+    const details = { nature: 'fleet_posture', scope: 'client:a', period: '2026-11', format: 'pdf', instances: 2 }
+    expect(actionLabel(i18n.getFixedT('en'), 'report_generated', details)).toBe('Generated report “Fleet posture”')
+    expect(actionLabel(i18n.getFixedT('fr'), 'report_generated', details)).toBe('A produit le rapport « Posture du parc »')
+    // a nature this interface does not know is written as the server sent it
+    expect(actionLabel(i18n.getFixedT('en'), 'report_generated', { nature: 'later_report' })).toBe('Generated report “later_report”')
+  })
+
   it('an entry of the log shows the words of its action', async () => {
     const api = fakeApi((c) => {
       if (c.path === '/operators') return ok([])

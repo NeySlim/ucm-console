@@ -1,3 +1,5 @@
+import { TITLE as REPORT_TITLE } from '../reports/catalog.js'
+
 // The server's audit actions (backend audit_sink.ACTIONS, docs/API.md "Audit actions") and the words of
 // those the interface names, including the actions later versions add; any other code is shown as written.
 export const ACTIONS = [
@@ -51,6 +53,8 @@ const LABELS = {
 export function actionLabel(t, action, details) {
   const key = LABELS[action]
   if (!key) return null
-  const name = details && typeof details === 'object' ? String(details.report ?? details.name ?? '') : ''
+  const known = details && typeof details === 'object' ? details : {}
+  // a report is named by its nature (reports zone); any other name is shown as written
+  const name = Object.hasOwn(REPORT_TITLE, String(known.nature)) ? t(REPORT_TITLE[known.nature]) : String(known.report ?? known.name ?? known.nature ?? '')
   return t(key, { name })
 }
