@@ -1,2 +1,0 @@
-# TOTP codes (RFC 6238) for the mandatory second factor; MIT licence; the version UCM installs
-pyotp==2.12.0

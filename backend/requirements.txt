@@ -5,3 +5,5 @@ SQLAlchemy==2.1.8
 psycopg[binary]==3.3.8
 cryptography==50.0.2
 gunicorn==27.0.1
+# TOTP codes (RFC 6238) for the mandatory second factor; MIT licence; the version UCM installs
+pyotp==2.12.0
