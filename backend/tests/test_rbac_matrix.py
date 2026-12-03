@@ -19,9 +19,18 @@ def test_every_route_declares_action_role_and_scope(app):
     app.add_url_rule("/api/v1/probe/everything", "probe_unnamed",
                      policy.policy(action="probe.read", role="fleet_viewer", scope="instance")(lambda: _ok()))
     app.add_url_rule("/api/v1/probe/bare", "probe_bare", lambda: _ok())
+    # a route that names an instance but is not checked against the scope, as fleet or as none
+    for scope in ("fleet", "none"):
+        app.add_url_rule(f"/api/v1/probe/{scope}/<int:instance_id>", f"probe_named_{scope}",
+                         policy.policy(action="probe.read", role="fleet_viewer", scope=scope)(lambda **kw: _ok()))
+    # a public route has no operator and therefore no scope to check
+    app.add_url_rule("/api/v1/probe/public/<int:instance_id>", "probe_public",
+                     policy.policy(action="probe.read", role=PUBLIC, scope="none")(lambda **kw: _ok()))
     assert sorted(matrix_faults(app)) == [
         "/api/v1/probe/bare: no declaration",
         "/api/v1/probe/everything: instance scope without <instance_id>",
+        "/api/v1/probe/fleet/<int:instance_id>: <instance_id> without instance scope",
+        "/api/v1/probe/none/<int:instance_id>: <instance_id> without instance scope",
     ]
 
 

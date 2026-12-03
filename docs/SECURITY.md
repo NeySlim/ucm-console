@@ -82,7 +82,7 @@ Private networks are allowed: instances live there. No setting, environment vari
 
 ## Access policy
 
-Every route declares its minimal role, its scope and whether it needs a fresh second-factor code; a route without a declaration is refused. A test walks every route of the application and fails on a route without a declaration, or on a route about one instance that does not name it.
+Every route declares its minimal role, its scope and whether it needs a fresh second-factor code; a route without a declaration is refused. A test walks every route of the application and fails on a route without a declaration, on a route about one instance that does not name it, or on a non-public route that names an instance without checking it against the caller's scope.
 
 ## Roles and scopes
 

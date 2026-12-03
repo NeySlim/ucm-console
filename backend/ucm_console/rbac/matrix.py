@@ -35,7 +35,9 @@ def roles():
 
 
 def matrix_faults(app):
-    """Each rule of url_map that is not classified, or whose instance scope names no instance."""
+    """Each rule of url_map that is not classified, or whose instance scope and <instance_id> do not go together.
+
+    Both ways: a non-public route that names an instance is resolved against the scope, or it is a fault."""
     faults = []
     for rule in app.url_map.iter_rules():
         declaration = declaration_of(app.view_functions.get(rule.endpoint))
@@ -47,4 +49,6 @@ def matrix_faults(app):
             faults.append(f"{rule.rule}: invalid declaration")
         elif declaration.scope == "instance" and INSTANCE_ARG not in rule.arguments:
             faults.append(f"{rule.rule}: instance scope without <{INSTANCE_ARG}>")
+        elif declaration.scope != "instance" and declaration.role != PUBLIC and INSTANCE_ARG in rule.arguments:
+            faults.append(f"{rule.rule}: <{INSTANCE_ARG}> without instance scope")
     return faults
