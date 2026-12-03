@@ -89,6 +89,7 @@ class KeyReading:
     list_forbidden: bool
     certificate: PeerCertificate
     ca_scoped: tuple = ()
+    row_scopes: tuple = ()   # the permissions stored on the key's row, () when it was not found
 
 
 @dataclass(frozen=True)
@@ -300,6 +301,7 @@ class InstanceClient:
             list_forbidden=forbidden,
             certificate=info.certificate,
             ca_scoped=info.ca_scoped,
+            row_scopes=tuple(p for p in row.get("permissions") or () if isinstance(p, str)) if row else (),
         )
 
     # -- the connection

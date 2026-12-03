@@ -36,8 +36,9 @@ def _parse(when):
 def judge(reading, ha, now):
     """`reading`: the KeyReading of the client; `ha`: the instance runs as a cluster; `now`: epoch seconds."""
     scopes = tuple(s for s in reading.scopes if isinstance(s, str))
-    # a permission held on some CAs only widens the key as much as one held on all
-    held = tuple(dict.fromkeys(s for s in scopes + tuple(reading.ca_scoped) if isinstance(s, str)))
+    # what verify says the key holds (on all CAs or some) and what its row stores: the union is judged
+    held = tuple(dict.fromkeys(s for s in scopes + tuple(reading.ca_scoped) + tuple(reading.row_scopes)
+                               if isinstance(s, str)))
     refused = tuple(s for s in held if s not in ADMITTED)
     missing = () if REQUIRED in scopes else (REQUIRED,)
     warnings = [{"code": "read_settings"} for s in sorted(WARNED) if s in held]

@@ -122,3 +122,14 @@ def test_a_scope_held_on_some_cas_only_is_judged_too(admin, fake_instance):
     fake_instance.ca_scopes = {"write:backups": [3]}
     assert admin.add(fake_instance).status_code == 201
 
+
+@pytest.mark.parametrize("generation", ["recent", "legacy"])
+@pytest.mark.parametrize("stored", ["*", "write:apikeys"])
+def test_the_scopes_stored_on_the_key_row_are_judged_too(admin, fake_instance, generation, stored):
+    fake_instance.generation = generation
+    fake_instance.row_permissions = ("read:instance", stored)
+    resp = admin.add(fake_instance)
+    assert resp.status_code == 400
+    error = resp.get_json()["error"]
+    assert error["code"] == "keyTooWide" and error["scopes"] == [stored]
+    assert _count(admin.env.app) == 0
