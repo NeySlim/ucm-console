@@ -4,7 +4,7 @@ No HTML, no markdown, no link and no image is ever given to the library, no font
 folder, and every string a data module holds is printed as text, bounded."""
 import functools
 import logging
-import secrets
+import warnings
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
@@ -52,8 +52,9 @@ class _Document(FPDF):
         self.set_fallback_fonts(["cjk"])
         self.set_margins(12, 12, 12)
         self.set_auto_page_break(True, margin=14)
-        # an alias drawn per document: no data can hold it and print the page count in its place
-        self.nb_alias = "{nb" + secrets.token_hex(8) + "}"
+        # a one-character alias in the private use area: _text rewrites that character, so no data holds it, and
+        # a short one keeps the footer aligned (the cell is sized on the alias, not on the count)
+        self.nb_alias = "\ue000"
         self.alias_nb_pages(self.nb_alias)
 
     def footer(self):
@@ -134,4 +135,7 @@ def render(report):
             pdf.set_font("report", "", 8)
             pdf.multi_cell(0, 4, t("note.pdf_rows_left", count=len(rows) - PDF_ROW_LIMIT),
                            new_x="LMARGIN", new_y="NEXT")
-    return bytes(pdf.output())
+    with warnings.catch_warnings():
+        # the alias is narrower than any count on purpose; the library's width warning says nothing here
+        warnings.filterwarnings("ignore", message="The total page count")
+        return bytes(pdf.output())

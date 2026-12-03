@@ -145,3 +145,21 @@ def test_page_count_alias_is_not_read_in_the_data():
                                       "en")))
     assert "{nb} report {nb}-pages {nb} {nb}-pages" in body
     assert body.endswith("{nb} report - 1 / 1")
+
+
+def test_page_count_sits_where_its_text_ends():
+    """The footer is right aligned on about the width of "page / total" (an alias of 20 characters moved it 86 pt)."""
+    import io
+    from pypdf import PdfReader
+    seen = []
+
+    def visit(text, cm, tm, font_dict, font_size):
+        if "  -  " in text:
+            seen.append(tm[4] + cm[4])
+
+    data = pdf.render(Report("fleet_posture", "Title", "", [("a", "b")], [], "en"))
+    PdfReader(io.BytesIO(data)).pages[0].extract_text(visitor_text=visit)
+    doc = pdf._Document("Title")
+    doc.set_font("report", "", 8)
+    start = (297 - 12 - doc.get_string_width("Title  -  1 / 1")) * 72 / 25.4
+    assert len(seen) == 1 and abs(seen[0] - start) < 6, (seen, start)
