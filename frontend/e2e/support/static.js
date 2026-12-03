@@ -127,6 +127,18 @@ export function postureVersions(scope) {
   return { current: overview.versions.current, flagged: [], versions, distribution: overview.versions.distribution }
 }
 
+/** GET /api/v1/reports of `role` and a preview with its head only (the fleet mode checks the figures). */
+export function reportCatalogue(role) {
+  const natures = ['fleet_posture', 'expiry_forecast', 'backup_evidence', 'release_currency', ...(role === 'console_admin' ? ['console_activity'] : [])]
+  return { reports: natures.map((nature) => ({ nature, title: nature, description: '' })), formats: ['pdf', 'csv'], default_period: '2026-11', language: 'en' }
+}
+export function reportPreview(nature, scope) {
+  const count = inScope(scope).length
+  const header = [['Scope', scope ?? 'Whole fleet'], ['Period', '2026-11-01 to 2026-11-30'], ['Instances', count], ['Produced by', 'Dana Martin'],
+    ['Produced on', '2026-12-03 09:00 UTC'], ['Console version', '0.1.0']].map(([label, value]) => ({ label, value }))
+  return { nature, title: nature, description: '', language: 'en', formats: ['pdf', 'csv'], header, sections: [] }
+}
+
 /** Answers /api/v1 on `page` (or a browser context) for an operator of `role`; `scope: false` and
  * `collector: false` leave out the session's scope and the collector route. */
 export async function staticApi(target, options = {}) {
@@ -154,6 +166,9 @@ export async function staticApi(target, options = {}) {
     if (path === '/account/sessions') return json(200, { data: [{ id: 's1', state: 'active', created_at: 1764763200, last_seen: Math.floor(Date.now() / 1000), address: '192.0.2.10', user_agent: 'Chromium', current: true }] })
     if (path === '/operators') return json(200, { data: [] })
     if (path === '/audit') return json(200, { data: { entries: [], total: 0, page: 1, per_page: 50 } })
+    if (path === '/reports') return json(200, { data: reportCatalogue(options.role ?? 'console_admin') })
+    const report = path.match(/^\/reports\/([a-z_]+)\/preview$/)
+    if (report) return json(200, { data: reportPreview(report[1], url.searchParams.get('scope')) })
     return json(404, { error: { code: 'not_found', message: 'Not found.' } })
   })
 }

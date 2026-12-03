@@ -15,8 +15,8 @@ const PORT = Number(process.env.CONSOLE_E2E_PORT || 4173)
 const REAL_URL = process.env.CONSOLE_E2E_URL || ''
 const REAL_SPECS = /(^|[\\/])(auth|account|admin|audit|enroll|shots-auth|shots-admin|shots-audit|shots-enroll)\.spec\.js$/
 const GRID_SPECS = /(^|[\\/])shots-grid\.spec\.js$/
-const REST_SPECS = /(^|[\\/])shots-alerts\.spec\.js$/
-const FLEET_SPECS = /(^|[\\/])(fleet|overview|shots-overview|instances|shots-instances|posture-views|objectives|shots-posture|alerts)\.spec\.js$/
+const REST_SPECS = /(^|[\\/])(shots-alerts|shots-reports)\.spec\.js$/
+const FLEET_SPECS = /(^|[\\/])(fleet|overview|shots-overview|instances|shots-instances|posture-views|objectives|shots-posture|alerts|reports)\.spec\.js$/
 const FLEET = process.env.CONSOLE_E2E_FLEET ? REAL_URL : ''
 const executablePath = process.env.CONSOLE_E2E_CHROMIUM || undefined
 // one raster thread, no GPU: the same pixels at every run (the grid's files are compared by hash)
