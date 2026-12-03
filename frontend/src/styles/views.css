@@ -13,3 +13,5 @@
 .bar u.mark { left: 50%; }
 .dist-legend { margin-top: 9px; }
 .current-release span + span { margin-left: 12px; }
+.tbl .bar.age { width: 110px; }
+@media (max-width: 860px) { .tbl .bar.age { width: auto; } }

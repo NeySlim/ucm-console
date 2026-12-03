@@ -48,7 +48,7 @@ export default function Expiry() {
       render: (l) => (
         <>
           {/* a CA date from a state not read again is the last one known: never shown as current */}
-          {l.kind === 'ca' && l.fresh === false ? <VerdictMark value="na" /> : null}{' '}
+          {l.kind === 'ca' && l.fresh === false ? <><VerdictMark value="na" />{' '}</> : null}
           <time className={`strong ${urgency(l.days) ? `t-${urgency(l.days)}` : ''}`.trim()} dateTime={l.expires_at} title={l.expires_at}>
             {whenText(t, l.days)}
           </time>

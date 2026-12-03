@@ -35,7 +35,7 @@ function AgeBar({ row, now }) {
   const ratio = age === null ? 0 : Math.min(age / (objective * 2), 1)
   const label = `${t('posture:backups.colAge')}: ${age === null ? '–' : hoursText(t, Math.floor(age))} / ${hoursText(t, objective)}`
   return (
-    <div className="bar" role="img" aria-label={label} title={label} data-ratio={ratio.toFixed(3)}>
+    <div className="bar age" role="img" aria-label={label} title={label} data-ratio={ratio.toFixed(3)}>
       <i className={toneOf(row.verdict)} style={{ width: `${ratio * 100}%` }} />
       <u className="mark" data-objective={objective} />
     </div>
