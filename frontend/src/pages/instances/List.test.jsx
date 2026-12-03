@@ -81,8 +81,8 @@ describe('List', () => {
     expect(within(row).getByText('DEB')).toBeInTheDocument()
     expect(within(row).getByText('PostgreSQL 16.4')).toBeInTheDocument()
     expect(within(row).getByRole('img', { name: 'Action required' }).parentElement).toHaveAttribute('title', 'Worst of the seven posture dimensions')
-    expect(within(row).getByText(/min ago/)).toHaveClass('t-bad')
-    expect(within(screen.getByText('Lab cluster').closest('tr')).getByText(/s ago/)).toHaveClass('muted')
+    expect(within(row).getByText(/^26 min$/)).toHaveClass('t-bad')
+    expect(within(screen.getByText('Lab cluster').closest('tr')).getByText(/^1\d s$/)).toHaveClass('muted')
   })
 
   it('export and add follow the role', async () => {

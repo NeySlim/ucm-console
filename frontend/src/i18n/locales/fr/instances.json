@@ -73,7 +73,9 @@
     "loadError": "Cette instance n’a pas pu être lue",
     "notFound": "Cette instance n’est pas dans votre périmètre ou n’existe plus.",
     "nothingRead": "Rien n’a encore été lu : la première lecture est en attente.",
-    "keptValues": "Les valeurs ci-dessous datent de la dernière lecture réussie, {{ago}}."
+    "keptValues": "Les valeurs ci-dessous datent de la dernière lecture réussie, {{ago}}.",
+    "lastPoll": "Dernière lecture {{ago}}",
+    "lastPollBy": "Dernière lecture {{ago}}, réponse de {{node}}"
   },
   "cert": {
     "title": "L’instance présente un autre certificat TLS.",

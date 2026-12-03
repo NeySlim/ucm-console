@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { API_ROOT, api } from '../../api/client.js'
-import { agoText, useNow } from '../../components/Ago.jsx'
+import { useNow } from '../../components/Ago.jsx'
 import Card from '../../components/Card.jsx'
 import Chips from '../../components/Chips.jsx'
 import DataTable from '../../components/DataTable.jsx'
@@ -16,14 +16,14 @@ import { useSession } from '../../shell/session.jsx'
 import { hostOf } from '../enroll/format.js'
 import StatePill from './StatePill.jsx'
 import {
-  GROUPINGS, KEPT_STATES, bounded, databaseText, dataOf, familyOf, familyText, groupRows, modeText, secondsSince,
+  GROUPINGS, KEPT_STATES, bounded, databaseText, dataOf, durationText, familyOf, familyText, groupRows, modeText, secondsSince,
   verdictOf, versionOf,
 } from './data.js'
 import '../../styles/instances.css'
 
 const REFRESH_MS = 30000
 // at most this many state reads at once
-const PARALLEL = 6
+const PARALLEL = 3
 const GROUPING_LABEL = { env: 'instances:list.byEnv', client: 'instances:list.byClient', flat: 'instances:list.flat' }
 
 async function eachLimited(items, fn) {
@@ -56,10 +56,8 @@ function useFleet(scope) {
       return
     }
     const instances = Array.isArray(list?.instances) ? list.instances : []
-    const [states, posture] = await Promise.all([
-      eachLimited(instances, (x) => api.get(`/instances/${x.id}/state`, { scope: false }).catch(() => null)),
-      instances.length ? api.get('/posture/overview').catch(() => null) : null,
-    ])
+    const states = await eachLimited(instances, (x) => api.get(`/instances/${x.id}/state`, { scope: false }).catch(() => null))
+    const posture = instances.length ? await api.get('/posture/overview').catch(() => null) : null
     const worst = new Map((posture?.matrix || []).map((m) => [m.instance_id, m.worst]))
     if (mine !== run.current) return
     setFleet({ status: 'ready', rows: instances.map((x, i) => ({ ...x, state: states[i], worst: worst.get(x.id) })) })
@@ -81,7 +79,7 @@ function ReadAge({ state, now }) {
   const at = state?.last_answer_at || state?.last_poll_at
   if (!at) return <span className="muted">–</span>
   const old = KEPT_STATES.has(state.state) || (state.state !== 'unsupported' && !state.fresh)
-  return <span className={old ? 't-bad' : 'muted'}>{agoText(t, secondsSince(at, now))}</span>
+  return <span className={old ? 't-bad' : 'muted'}>{durationText(t, secondsSince(at, now))}</span>
 }
 
 /** Instances: the inventory of the scope, grouped by environment, by client or flat. */

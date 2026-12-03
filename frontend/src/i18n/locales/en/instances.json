@@ -73,7 +73,9 @@
     "loadError": "This instance could not be read",
     "notFound": "This instance is not in your scope or no longer exists.",
     "nothingRead": "Nothing read yet: the first poll is pending.",
-    "keptValues": "The values below are from the last successful poll, {{ago}}."
+    "keptValues": "The values below are from the last successful poll, {{ago}}.",
+    "lastPoll": "Last poll {{ago}}",
+    "lastPollBy": "Last poll {{ago}}, answered by {{node}}"
   },
   "cert": {
     "title": "The instance presents another TLS certificate.",

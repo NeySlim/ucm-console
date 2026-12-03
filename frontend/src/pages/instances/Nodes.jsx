@@ -33,14 +33,15 @@ export default function Nodes({ instance, state, now }) {
         render: (n) => (
           <>
             <span className="nm mono">{bounded(n.node_id, 64)}</span>
-            {n.node_id === nodes.answeredBy ? <span className="sub answered">{t('instances:nodes.answered')}</span> : null}
+            {n.node_id === nodes.answeredBy ? <span className="answered">{t('instances:nodes.answered')}</span> : null}
           </>
         ),
       },
-      { key: 'role', label: t('instances:nodes.colRole'), render: (n) => (n.leader === true ? t('instances:nodes.leader') : t('instances:nodes.follower')) },
+      { key: 'role', label: t('instances:nodes.colRole'), className: 'nw', render: (n) => (n.leader === true ? t('instances:nodes.leader') : t('instances:nodes.follower')) },
       {
         key: 'state',
         label: t('instances:col.state'),
+        className: 'nw',
         render: (n) => {
           const [tone, label] = NODE_STATE[nodeState(n)]
           return (
@@ -53,7 +54,7 @@ export default function Nodes({ instance, state, now }) {
       },
       { key: 'version', label: t('instances:col.version'), render: (n) => <span className="mono">{n.version ? bounded(n.version, 40) : '–'}</span> },
       { key: 'heartbeat', label: t('instances:nodes.colHeartbeat'), className: 'nw', render: (n) => (n.heartbeat_at ? <Ago at={n.heartbeat_at} now={now} /> : '–') },
-      { key: 'package', label: t('instances:nodes.colPackage'), render: (n) => familyText(t, n.package_family) ?? '–' },
+      { key: 'package', label: t('instances:nodes.colPackage'), className: 'nw', render: (n) => familyText(t, n.package_family) ?? '–' },
     ]
     body = <DataTable columns={columns} rows={nodes.nodes} rowKey={(n, i) => `${n.node_id}:${i}`} caption={t('instances:nodes.title')} />
   }

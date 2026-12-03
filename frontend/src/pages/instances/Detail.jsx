@@ -20,7 +20,7 @@ import Identity from './Identity.jsx'
 import Nodes from './Nodes.jsx'
 import Posture from './Posture.jsx'
 import StatePill from './StatePill.jsx'
-import { KEPT_STATES, bounded, dataOf, durationText, envName, envOf, secondsSince } from './data.js'
+import { KEPT_STATES, bounded, dataOf, durationText, envName, envOf, isHa, secondsSince } from './data.js'
 import '../../styles/instances.css'
 
 const REFRESH_MS = 30000
@@ -181,6 +181,19 @@ function Banner({ state, now, onReview }) {
   return null
 }
 
+/** When the collector last read the instance, and which node of a cluster answered. */
+function LastPoll({ state, now }) {
+  const { t } = useTranslation()
+  if (!state?.last_poll_at) return null
+  const ago = agoText(t, secondsSince(state.last_poll_at, now))
+  const node = state.fresh && isHa(dataOf(state)) ? dataOf(state).mode.node_id : null
+  return (
+    <span className="last-poll" data-last-poll={state.last_poll_at}>
+      {node ? t('instances:inst.lastPollBy', { ago, node: bounded(node, 64) }) : t('instances:inst.lastPoll', { ago })}
+    </span>
+  )
+}
+
 /** One instance: posture, identity, link with the console, nodes, checks and the last 30 days. */
 export default function Detail({ id }) {
   const { t } = useTranslation()
@@ -223,6 +236,7 @@ export default function Detail({ id }) {
       <span className="mono">{bounded(instance.url, 200)}</span>
       {env ? ` · ${envName(t, env)}` : ''}
       {others.length ? ` · ${others.join(' · ')}` : ''}
+      <LastPoll state={state} now={now} />
     </>
   )
   const actions = (

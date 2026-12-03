@@ -18,6 +18,7 @@ export default function History({ history, now }) {
   return (
     <Card title={t('instances:history.title')} flush data-card="history">
       <DataTable
+        className="inst-history"
         columns={columns}
         rows={rows}
         rowKey={(r, i) => `${r.at}:${i}`}
