@@ -7,7 +7,7 @@ import { defineConfig, devices } from '@playwright/test'
 //   specs of REAL_SPECS; absent when no console runs.
 const PORT = Number(process.env.CONSOLE_E2E_PORT || 4173)
 const REAL_URL = process.env.CONSOLE_E2E_URL || ''
-const REAL_SPECS = /(^|[\\/])(auth|account|shots-auth)\.spec\.js$/
+const REAL_SPECS = /(^|[\\/])(auth|account|admin|audit|shots-auth|shots-admin|shots-audit)\.spec\.js$/
 const executablePath = process.env.CONSOLE_E2E_CHROMIUM || undefined
 const browser = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
 
