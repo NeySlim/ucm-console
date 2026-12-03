@@ -95,7 +95,10 @@ export async function request(method, path, options = {}) {
   const err = !res.ok && payload && typeof payload.error === 'object' && payload.error ? payload.error : {}
   if (res.status === 401 && signInOn401) redirectToSignIn(err.code === 'session_expired' ? 'expired' : undefined)
   if (!res.ok) {
-    throw new ApiError(res.status, err.code, err.message)
+    const failure = new ApiError(res.status, err.code, err.message)
+    // a 429 tells how long to wait, in seconds
+    if (Number.isFinite(err.retry_after)) failure.retryAfter = err.retry_after
+    throw failure
   }
   return payload && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload.data : null
 }
