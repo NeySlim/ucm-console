@@ -60,7 +60,8 @@ def test_fleet_posture_changes_since_previous_period(admin, fleet):
     assert posture["alpha-prod"][1:3] == ["https://alpha.example.test", "env:production"]
     assert "Action required" in posture["alpha-prod"]
     # an instance with no row in the period is "No measure" in every dimension
-    assert set(posture["echo-bare"][4:]) == {"No measure"} and posture["echo-bare"][3] == 0
+    assert set(posture["echo-bare"][4:-1]) == {"No measure"} and posture["echo-bare"][3] == 0
+    assert posture["echo-bare"][-1] == "Not measured"
 
 
 def test_days_without_measure_are_not_counted_good(admin, fleet):

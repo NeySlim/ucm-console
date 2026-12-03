@@ -10,6 +10,35 @@ def _verdict(row, dimension, t):
     return t(f"verdict.{value}") if value else t("status.no_measure")
 
 
+def _seconds(days):
+    """(available, unavailable) seconds over the measured days of one instance."""
+    return (sum(r["available_seconds"] for r in days.values()), sum(r["unavailable_seconds"] for r in days.values()))
+
+
+def _share(available, unavailable):
+    """Rounded down: 100 only when the instance was never found unavailable; None when nothing was measured."""
+    measured = available + unavailable
+    return available * 100 // measured if measured else None
+
+
+def _availability(available, unavailable, t):
+    share = _share(available, unavailable)
+    return t("status.not_measured") if share is None else t("availability.value", value=share)
+
+
+def _instance_days(seconds, t):
+    """Measured time in instance-days, rounded down to a tenth."""
+    tenths = seconds * 10 // 86400
+    return str(tenths // 10) if tenths % 10 == 0 else f"{tenths // 10}{t('number.decimal')}{tenths % 10}"
+
+
+def _coverage(available, unavailable, days, t):
+    if _share(available, unavailable) is None:
+        return t("status.not_measured")
+    return t("availability.coverage", value=_share(available, unavailable),
+             measured=_instance_days(available + unavailable, t), days=days)
+
+
 def _direction(before, after, t):
     return t("change.worse" if SEVERITY[after] > SEVERITY[before] else "change.better")
 
@@ -21,11 +50,15 @@ def build(ctx):
     now = series.read(ctx.conn, ids, ctx.period.first.isoformat(), ctx.period.last.isoformat())
     before = series.read(ctx.conn, ids, previous.first.isoformat(), previous.last.isoformat())
     names = {d: t(f"dimension.{d}") for d in FLEET_DIMENSIONS}
-    rows, changes = [], []
+    rows, changes, fleet = [], [], [0, 0]
     for inst in ctx.instances:
         current, older = series.last_day(now[inst["id"]]), series.last_day(before[inst["id"]])
+        available, unavailable = _seconds(now[inst["id"]])
+        fleet[0] += available
+        fleet[1] += unavailable
+        # the availability over the period comes after the columns the interface reads by position
         rows.append([inst["name"], inst["url"], ", ".join(inst["labels"]), len(now[inst["id"]]),
-                     *(_verdict(current, d, t) for d in FLEET_DIMENSIONS)])
+                     *(_verdict(current, d, t) for d in FLEET_DIMENSIONS), _availability(available, unavailable, t)])
         if current is None or older is None:
             continue
         for d in FLEET_DIMENSIONS:
@@ -36,10 +69,11 @@ def build(ctx):
     # the month is written in words, as the period selector names it
     since = t("section.changes_month", month=t(f"month_name.{previous.first:%m}"), year=previous.first.year)
     return Report(
-        "fleet_posture", t("report.fleet_posture.title"), t("report.fleet_posture.description"), ctx.header(),
+        "fleet_posture", t("report.fleet_posture.title"), t("report.fleet_posture.description"),
+        ctx.header((t("header.availability"), _coverage(*fleet, len(ctx.ids) * len(ctx.period.days()), t))),
         [Section("posture", t("section.posture"),
                  [t("column.instance"), t("column.address"), t("column.labels"), t("column.days_measured"),
-                  *names.values()], rows, t("note.posture")),
+                  *names.values(), t("column.availability_period")], rows, t("note.posture")),
          Section("changes", t("section.changes", previous=since),
                  [t("column.instance"), t("column.dimension"), t("column.was"), t("column.is"),
                   t("column.direction")], changes, t("note.changes"))], ctx.lang)

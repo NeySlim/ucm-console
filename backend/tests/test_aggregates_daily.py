@@ -59,3 +59,16 @@ def test_day_without_poll_has_no_row(admin, fake_instance, enrolled, collector, 
     auth.clock.advance(3 * DAY)
     poll(collector, enrolled)
     assert [r["day"] for r in rows(app)] == ["2027-01-15", "2027-01-18"]
+
+
+def test_time_of_each_poll_goes_to_its_class(admin, fake_instance, enrolled, collector, app, auth):
+    # an answer, a connection closed (the state stays up), a safe mode, a refused key, an answer: each poll gives
+    # the minute before it to its class
+    auth.clock.t = MIDNIGHT + 3600
+    poll(collector, enrolled)
+    for behaviour in ({"close": True}, {"status": 503}, {"status": 401}, {}):
+        auth.clock.advance(60)
+        fake_instance.respond(**behaviour)
+        poll(collector, enrolled)
+    [row] = rows(app, enrolled)
+    assert (row["available_seconds"], row["unavailable_seconds"], row["unread_seconds"]) == (60, 120, 60)

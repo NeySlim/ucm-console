@@ -65,6 +65,7 @@ tests/test_aggregates_content.py
 tests/test_aggregates_purge.py
 tests/test_aggregates_cascade.py
 tests/test_aggregates_api.py
+tests/test_aggregates_availability.py
 tests/test_auth_session_scope.py
 tests/test_posture_one_connection.py
 tests/test_reports_scope.py

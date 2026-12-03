@@ -3,9 +3,10 @@ import datetime
 
 from sqlalchemy import text
 
-from .. import db
-from ..collector import hooks
+from .. import db, settings
+from ..collector import hooks, states
 from ..collector.poll import KEY_UNSEALABLE
+from ..collector.scheduler import BACKOFF_CAP, PERIOD
 from ..posture import hook as posture_hook
 from ..posture import reading
 from ..posture.rules import BACKUP, DIMENSIONS, OK, SEVERITY, UNREAD, VERSION
@@ -13,7 +14,12 @@ from ..posture.rules import BACKUP, DIMENSIONS, OK, SEVERITY, UNREAD, VERSION
 # the column of each dimension's verdict
 COLUMNS = {d: ("version_verdict" if d == VERSION else d) for d in DIMENSIONS}
 FIGURES = ("version", "on_current_version", "backup_age_hours", "backup_in_objective", "objective_hours")
-VALUES = ("polls", "answers", "last_poll_at", *FIGURES, *COLUMNS.values())
+# the time since the previous poll, given to the class of this one; at most twice the longest wait between two
+# polls (the backoff cap, or a longer period): beyond it the console was not asking
+TIMES = ("available_seconds", "unavailable_seconds", "unread_seconds")
+VALUES = ("polls", "answers", "last_poll_at", *FIGURES, *COLUMNS.values(), *TIMES)
+# the classes of the posture's availability: an answer in order, no usable answer or safe mode, nothing judged
+AVAILABLE_STATES = frozenset({states.UP, states.DEGRADED, states.MAINTENANCE})
 
 
 def day_of(epoch):
@@ -44,10 +50,24 @@ def _figures(read):
     return figures
 
 
-def _merge(old, polled_at, answered, figures, verdicts):
+def max_gap(conn):
+    return 2 * max(settings.get(PERIOD, conn), BACKOFF_CAP)
+
+
+def time_class(outcome):
+    """The column a poll's time goes to: a refusal, a broken trust or an unread answer is neither up nor down."""
+    if outcome.connection_failed or outcome.state == states.SAFE_MODE:
+        return "unavailable_seconds"
+    if outcome.answered and outcome.state in AVAILABLE_STATES:
+        return "available_seconds"
+    return "unread_seconds"
+
+
+def _merge(old, polled_at, answered, figures, verdicts, timed=None):
     """The row after one more poll: counts added, the end-of-day figures replaced, the worst verdicts kept."""
     row = {"polls": (old["polls"] if old else 0) + 1, "answers": (old["answers"] if old else 0) + int(answered),
            "last_poll_at": polled_at}
+    row.update({c: (old[c] if old else 0) + (timed[1] if timed and timed[0] == c else 0) for c in TIMES})
     row.update(figures)
     # a day outside the objective once stays outside it, and the oldest backup of the day is kept
     kept = [old["backup_in_objective"] if old else None, figures["backup_in_objective"]]
@@ -77,8 +97,13 @@ def record_poll(instance, state, outcome):
         found = reading.read(conn, [ident], now, posture_hook.current_versions(conn, now))
         if not found:
             return
+        before = conn.execute(text("SELECT MAX(last_poll_at) FROM daily_aggregates WHERE instance_id = :i "
+                                   "AND last_poll_at < :p"), {"i": ident, "p": polled}).scalar()
+        # the first poll of an instance measures nothing; the whole gap goes to this poll's day
+        timed = (time_class(outcome), min(polled - before, max_gap(conn))) if before else None
         posture = found[0].posture["dimensions"]
-        row = _merge(old, polled, outcome.answered, _figures(found[0]), {d: posture[d]["verdict"] for d in DIMENSIONS})
+        row = _merge(old, polled, outcome.answered, _figures(found[0]), {d: posture[d]["verdict"] for d in DIMENSIONS},
+                     timed)
         names = list(VALUES)
         conn.execute(text(
             f"INSERT INTO daily_aggregates (instance_id, day, {', '.join(names)}) "
