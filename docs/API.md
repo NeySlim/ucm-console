@@ -89,7 +89,7 @@ A route about one instance answers 404 `not_found`, with the same body, whether 
 
 `trust` is `{"mode": "pin"}` (the default: the public key of the confirmed certificate), `{"mode": "ca", "ca_pem": "…"}` or `{"mode": "system"}`. `fingerprint` is the SHA-256 of the certificate, 64 hexadecimal digits with or without colons; it must be the one the instance presents at that moment. `labels` is a list (see Labels). A change of `url` or `trust` erases the stored key: `has_key` turns false until `PUT …/key`.
 
-An instance is shown as `id`, `name`, `url`, `labels`, `trust_mode`, `has_key`, `key_prefix`, `key_scopes`, `key_networks`, `key_expires_at`, `instance_id` (the one the instance reports), `generation` (`recent` for UCM 3.5 and later, `legacy` for 3.1 to 3.4), `version`, `ha`, `created_at`, `updated_at`. The key itself is never in an answer.
+An instance is shown as `id`, `name`, `url`, `labels`, `trust_mode`, `has_key`, `key_prefix`, `key_scopes`, `key_networks`, `key_expires_at`, `instance_id` (the one the instance reports), `generation` (`recent` for UCM 3.5 and later, `legacy` for 3.1 to 3.4), `version`, `ha`, `created_at`, `updated_at`. `key_scopes`, and the `scopes` of the audit entries, list every scope the key holds, on all CAs or on some, and every scope stored on the key. The key itself is never in an answer.
 
 Warnings, which do not refuse: `read_settings`, `key_no_network`, `key_no_expiry`, `key_expires_soon` (with `expires_at` and `days`, under 14 days), `legacy_instance`, `ha_trusted_proxies`.
 

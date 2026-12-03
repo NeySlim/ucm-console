@@ -163,7 +163,7 @@ def key_columns(api_key, reading):
         "api_key_sealed": crypto.seal(api_key),
         "key_prefix": key.key_prefix or prefix_of(api_key),
         "key_id": key.key_id,
-        "key_scopes": json.dumps(list(key.scopes)),
+        "key_scopes": json.dumps(list(reading.verdict.held)),
         "key_networks": None if key.allowed_networks is None else json.dumps(list(key.allowed_networks)),
         "key_expires_at": key.expires_at,
         "generation": key.generation,

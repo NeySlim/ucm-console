@@ -17,6 +17,7 @@ class Verdict:
     refused: tuple     # scopes in excess, in the order the instance gave them
     missing: tuple     # required scopes the key lacks
     warnings: tuple    # dicts with a stable `code`
+    held: tuple = ()   # every scope judged: the one list stored and audited for the key
 
     @property
     def accepted(self):
@@ -56,4 +57,4 @@ def judge(reading, ha, now):
         warnings.append({"code": "legacy_instance"})
     if ha:
         warnings.append({"code": "ha_trusted_proxies"})
-    return Verdict(refused, missing, tuple(warnings))
+    return Verdict(refused, missing, tuple(warnings), held)

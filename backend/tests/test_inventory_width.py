@@ -133,3 +133,19 @@ def test_the_scopes_stored_on_the_key_row_are_judged_too(admin, fake_instance, g
     error = resp.get_json()["error"]
     assert error["code"] == "keyTooWide" and error["scopes"] == [stored]
     assert _count(admin.env.app) == 0
+
+
+def test_the_view_and_the_audit_show_every_scope_judged(admin, fake_instance):
+    # admitted on some CAs only, or stored only on the key's row: still shown and audited
+    fake_instance.ca_scopes = {"write:backups": [3]}
+    fake_instance.row_permissions = ("read:instance", "write:updates")
+    data = admin.added(fake_instance)
+    judged = ["read:instance", "write:backups", "write:updates"]
+    assert data["key_scopes"] == judged
+    assert admin.browser.get(f"/api/v1/instances/{data['id']}").get_json()["data"]["key_scopes"] == judged
+    assert journal.entries(admin.env.app)[-1]["details"]["scopes"] == judged
+    resp = admin.browser.put(f"/api/v1/instances/{data['id']}/key", json={"api_key": fake_instance.api_key},
+                             headers=admin.code())
+    assert resp.status_code == 200 and resp.get_json()["data"]["key_scopes"] == judged
+    entry = journal.entries(admin.env.app)[-1]
+    assert entry["action"] == "key_replaced" and entry["details"]["scopes"] == judged

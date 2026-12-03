@@ -163,7 +163,7 @@ def add_instance():
                 warnings = list(reading.verdict.warnings)
                 audit_sink.record("instance_added", "ok", instance={"id": ident, "name": name}, details={
                     "url": url, "trust_mode": trust.mode, "key_prefix": values["key_prefix"],
-                    "scopes": list(reading.key.scopes), "labels": tags,
+                    "scopes": list(reading.verdict.held), "labels": tags,
                     "warnings": [w["code"] for w in warnings]}, conn=conn)
         except IntegrityError:
             raise EnrollError("duplicate", "This instance is already in the console.", 409) from None
@@ -290,7 +290,7 @@ def replace_key(instance_id):
                 return _changed()
             audit_sink.record("key_replaced", "ok", instance=before, details={
                 "key_prefix": values["key_prefix"], "previous_key_prefix": before["key_prefix"],
-                "scopes": list(reading.key.scopes),
+                "scopes": list(reading.verdict.held),
                 "warnings": [w["code"] for w in reading.verdict.warnings]}, conn=conn)
     except EnrollError as exc:
         audit_sink.record("key_replaced", "failed" if exc.status >= 500 else "refused", instance=before,
