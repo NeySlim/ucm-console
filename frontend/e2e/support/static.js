@@ -1,5 +1,5 @@
-// The API of the static mode: the twelve instances of the console mockup, a session and the collector,
-// answered by Playwright; any other /api/v1 call is a 404 in the console's envelope.
+// The API of the static mode: the twelve instances of the console mockup, a session, the collector and enough
+// posture for every page to draw, answered by Playwright; any other /api/v1 call is a 404 in the console's envelope.
 const DOWN = new Set(['down', 'auth_failed', 'unsupported', 'tls_mismatch'])
 export const FLEET = [
   ['prod', ['env:production', 'site:paris'], 'up'],
@@ -91,6 +91,40 @@ export function postureOverview(scope) {
   }
 }
 
+/** GET /api/v1/instances/<id>/state of the instance `id` of the whole fleet: read a minute ago, answered when it is up. */
+export function instanceState(id) {
+  const entry = FLEET[id - 1]
+  if (!entry) return null
+  const up = !DOWN.has(entry[2])
+  const at = new Date(Date.now() - 60000).toISOString()
+  return { state: entry[2], cause: up ? 'ok' : 'down', since: null, last_poll_at: at, last_answer_at: up ? at : null, fresh: up, failures: up ? 0 : 1, data: null }
+}
+
+const OBJECTIVE = { backup_max_age_hours: 24, label: null }
+const counts = (rows, key) => rows.reduce((out, r) => ({ ...out, [r[key]]: (out[r[key]] ?? 0) + 1 }), {})
+
+/** GET /api/v1/posture/backups of `scope`, from the backup dimension of the overview above. */
+export function postureBackups(scope) {
+  const rows = postureOverview(scope).matrix.map(({ instance_id, name, dimensions: { backup } }) => {
+    const read = backup.verdict !== 'unread'
+    return {
+      instance_id, name, verdict: backup.verdict, code: backup.code, params: backup.params, scheduled: read ? true : null,
+      last_archive_at: read ? new Date(Date.now() - 5 * 3600000).toISOString() : null, last_outcome: read ? 'ok' : null, objective: OBJECTIVE,
+    }
+  })
+  return { backups: rows, by_verdict: { ...tally([]), ...counts(rows, 'verdict') }, by_code: counts(rows, 'code') }
+}
+
+/** GET /api/v1/posture/versions of `scope`, from the version dimension of the overview above. */
+export function postureVersions(scope) {
+  const overview = postureOverview(scope)
+  const versions = overview.matrix.map(({ instance_id, name, dimensions: { version } }) => ({
+    instance_id, name, version: version.params.version ?? null, channel: version.params.version ? 'stable' : null, verdict: version.verdict,
+    code: version.code, params: version.params, package: null, database: null,
+  }))
+  return { current: overview.versions.current, flagged: [], versions, distribution: overview.versions.distribution }
+}
+
 /** Answers /api/v1 on `page` (or a browser context) for an operator of `role`; `scope: false` and
  * `collector: false` leave out the session's scope and the collector route. */
 export async function staticApi(target, options = {}) {
@@ -105,6 +139,11 @@ export async function staticApi(target, options = {}) {
     if (path === '/instances') return json(200, { data: { instances: instances(url.searchParams.get('scope')), total: inScope(url.searchParams.get('scope')).length } })
     if (path === '/posture/overview') return json(200, { data: postureOverview(url.searchParams.get('scope')) })
     if (path === '/posture/expiry') return json(200, { data: { horizon: 365, expiries: [] } })
+    if (path === '/posture/backups') return json(200, { data: postureBackups(url.searchParams.get('scope')) })
+    if (path === '/posture/versions') return json(200, { data: postureVersions(url.searchParams.get('scope')) })
+    if (path === '/objectives') return json(200, { data: { default_hours: OBJECTIVE.backup_max_age_hours, objectives: [] } })
+    const stateOf = /^\/instances\/(\d+)\/state$/.exec(path)
+    if (stateOf && instanceState(Number(stateOf[1]))) return json(200, { data: instanceState(Number(stateOf[1])) })
     if (path === '/settings') return json(200, { data: {} })
     if (path === '/account/sessions') return json(200, { data: [{ id: 's1', state: 'active', created_at: 1764763200, last_seen: Math.floor(Date.now() / 1000), address: '192.0.2.10', user_agent: 'Chromium', current: true }] })
     if (path === '/operators') return json(200, { data: [] })
