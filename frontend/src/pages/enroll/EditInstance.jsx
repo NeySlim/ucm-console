@@ -176,7 +176,8 @@ function Edit({ instance, onClose, onSaved }) {
             </button>
           </p>
         ) : null}
-        {reaching ? (
+        {/* once the certificate is shown, the key is erased only if a trust goes with the save */}
+        {reaching && (!probe || sendsTrust) ? (
           <p className="ui-notice is-warn" role="status" data-url-change>
             <Icon name="alert" />
             <span>{t('enroll:edit.urlChange')}</span>

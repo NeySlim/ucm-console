@@ -104,8 +104,13 @@ describe('EditInstance', () => {
     fireEvent.click(within(edit()).getByRole('button', { name: 'Change the trust mode' }))
     fireEvent.click(within(edit()).getByRole('button', { name: 'Connect' }))
     expect(await screen.findByText('Certificate fingerprint (SHA-256)')).toBeInTheDocument()
-    // the mode stays pin: no trust goes, so there is no fingerprint to confirm
+    // the mode stays pin: no trust goes, so there is no fingerprint to confirm and no key to erase
     expect(screen.queryByLabelText('I compared the fingerprint with the instance’s and they match')).toBeNull()
+    expect(screen.queryByText(URL_CHANGE)).toBeNull()
+    fireEvent.click(screen.getByLabelText(/Provided CA/))
+    expect(screen.getByText(URL_CHANGE)).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText(/Pinned key/))
+    expect(screen.queryByText(URL_CHANGE)).toBeNull()
     fireEvent.click(within(edit()).getByRole('button', { name: 'Save' }))
     const confirm = screen.getByRole('dialog', { name: 'Confirm with your second factor' })
     fireEvent.change(within(confirm).getByLabelText('Verification code'), { target: { value: '123456' } })
