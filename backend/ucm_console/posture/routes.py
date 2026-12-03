@@ -76,7 +76,7 @@ def overview():
         "queue": lines,
         "matrix": [{"instance_id": r.id, "name": r.name, "labels": list(r.labels), "worst": r.posture["worst"],
                     "dimensions": _dimensions(r)} for r in reads],
-        "horizon": [{"days": days, "entries": sum(1 for e in expiries if e["days"] <= days)}
+        "horizon": [{"days": days, "entries": sum(1 for e in expiries if expiry.within(e, now, days))}
                     for days in EXPIRY_HORIZONS],
         "versions": {"current": current, "distribution": _distribution(reads)},
     })

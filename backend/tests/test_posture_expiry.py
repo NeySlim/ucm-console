@@ -53,3 +53,12 @@ def test_soonest_first(admin):
     lines = [(e["instance_id"], e["kind"], e["days"]) for e in _expiries(admin, 90) if e["instance_id"] in (3, 4, 5)]
     assert lines == [(4, "console_key", -3), (4, "tls_certificate", 9), (5, "console_key", 29),
                      (3, "tls_certificate", 39), (3, "console_key", 49), (5, "tls_certificate", 59)]
+
+
+def test_horizon_tile_counts_what_the_list_shows(admin):
+    # 30.5 days: beyond a horizon of 30 days, in the list as in the tile
+    put_state(admin.env.app, 1, key_days=30.5)
+    tiles = {h["days"]: h["entries"] for h in admin.browser.get("/api/v1/posture/overview").get_json()["data"]["horizon"]}
+    for days, entries in tiles.items():
+        assert entries == len(_expiries(admin, days)), days
+    assert (1, "console_key") not in {(e["instance_id"], e["kind"]) for e in _expiries(admin, 30)}

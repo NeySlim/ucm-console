@@ -8,6 +8,11 @@ def _line(r, kind, at, now, **extra):
             "renewal": RENEWAL[kind], **extra}
 
 
+def within(line, now, horizon):
+    """The one filter of a horizon in days: the list and its tile count the same lines."""
+    return epoch(line["expires_at"]) <= now + horizon * DAY
+
+
 def lines(reads, now, horizon=None):
     """Every expiry of these instances (posture.reading.Read) within `horizon` days (past ones included),
     soonest first; no CA is named, the contract gives counts and a date."""
@@ -26,6 +31,6 @@ def lines(reads, now, horizon=None):
         if certificate is not None:
             out.append(_line(r, "tls_certificate", certificate, now))
     if horizon is not None:
-        out = [line for line in out if epoch(line["expires_at"]) <= now + horizon * DAY]
+        out = [line for line in out if within(line, now, horizon)]
     out.sort(key=lambda line: (epoch(line["expires_at"]), line["name"], line["instance_id"], line["kind"]))
     return out
