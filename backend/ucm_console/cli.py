@@ -88,7 +88,11 @@ def _rotate_key(args):
         # the new key is on disk before the base changes, the old one is replaced after the commit
         crypto.write_key_file(target, new_key)
         try:
-            count = crypto.rotate(engine, cfg.key, new_key)
+            # the entry commits with the reseal, or neither does
+            with app.app_context():
+                g.actor = "cli"
+                count = crypto.rotate(engine, cfg.key, new_key, on_write=lambda conn, n: audit_sink.record(
+                    "key_rotated", "ok", details={"values": n, "source": cfg.key_source}, conn=conn))
         except Exception as exc:
             target.unlink(missing_ok=True)
             print(f"error: rotation failed, nothing changed ({type(exc).__name__})", file=sys.stderr)
@@ -104,9 +108,6 @@ def _rotate_key(args):
         else:
             print(f"rotated: {count} sealed values; the new key is in {target}: "
                   "set CONSOLE_KEY_ENCRYPTION_KEY to it before the next start")
-        with app.app_context():
-            g.actor = "cli"
-            audit_sink.record("key.rotate", "ok", details={"values": count, "source": cfg.key_source})
         return 0
     finally:
         engine.dispose()

@@ -1,7 +1,9 @@
 import pytest
 
+from tests.support.audit import rows as audit_rows
 from tests.support.operators import as_operator
-from ucm_console import audit_sink, policy, settings
+from ucm_console import policy, settings
+from ucm_console.audit import chain
 
 NETWORKS = "access.allowed_networks"
 
@@ -63,10 +65,10 @@ def test_access_list_cannot_lock_the_caller_out(app, admin, fresh_code):
     assert resp.status_code == 200
     assert _stored(app, NETWORKS) == ["10.0.0.0/8", "192.168.0.0/24"]
 
-    entries = audit_sink.memory_entries(app)
-    done = [e for e in entries if e["action"] == "settings.update" and e["result"] == "ok"]
+    entries = [chain.from_row(r) for r in audit_rows(app)]
+    done = [e for e in entries if e["action"] == "settings_changed" and e["result"] == "ok"]
     assert done[-1]["details"] == {"before": {NETWORKS: []}, "after": {NETWORKS: ["10.0.0.0/8", "192.168.0.0/24"]}}
-    assert any(e["result"] == "refused" for e in entries if e["action"] == "settings.update")
+    assert any(e["result"] == "refused" for e in entries if e["action"] == "settings_changed")
 
 
 def test_fresh_code_route_is_refused_until_a_checker_exists(app, admin):
