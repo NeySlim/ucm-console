@@ -2,7 +2,8 @@
 
 Every route that shows instances goes through it (`assert_no_leak(client, path)`), with a fleet in the base
 where the chosen label holds some instances and not others. Body, decoded JSON and headers are read; the route
-is played again with `?scope=` naming each label carried only outside the scope.
+is played again with `?scope=` naming each label of the fleet; one carried only outside the scope must answer
+with the status of a label nobody carries.
 """
 import json
 import re
@@ -142,9 +143,9 @@ def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", 
     oid = _probe_operator(app, role, label)
     visible = {i.id for i in fleet.values() if label in i.labels}
 
-    # a label carried only outside the scope: the route given it as ?scope= answers as for a label nobody has
-    hidden_labels = sorted({label for i in fleet.values() if i.id not in visible for label in i.labels}
-                           - {label for i in fleet.values() if i.id in visible for label in i.labels})
+    # every label is replayed as ?scope=; one carried only outside the scope also answers as a label nobody has
+    all_labels = sorted({label for i in fleet.values() for label in i.labels})
+    hidden_labels = set(all_labels) - {label for i in fleet.values() if i.id in visible for label in i.labels}
 
     points = policy.points(app)
     loader, had, saved = points.operator_loader, ENVIRON_KEY in client.environ_base, client.environ_base.get(ENVIRON_KEY)
@@ -153,7 +154,7 @@ def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", 
     try:
         resp = client.open(path, method=method, **request)
         replays = []
-        for chosen in [UNKNOWN_LABEL, *hidden_labels]:
+        for chosen in [UNKNOWN_LABEL, *all_labels]:
             replay_path, replay_request = _with_scope(path, request, chosen)
             replays.append((chosen, client.open(replay_path, method=method, **replay_request)))
     finally:
@@ -168,6 +169,6 @@ def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", 
     unknown_status = replays[0][1].status_code
     for chosen, replay in replays:
         faults += [f"{fault} with ?scope={chosen}" for fault in _faults(replay, fleet, visible)]
-        if replay.status_code != unknown_status:
+        if (chosen == UNKNOWN_LABEL or chosen in hidden_labels) and replay.status_code != unknown_status:
             faults.append(f"?scope={chosen} answered {replay.status_code}, an unknown label {unknown_status}")
     assert not faults, f"{method} {path} shows what is outside the scope of {label!r}: {', '.join(faults)}"

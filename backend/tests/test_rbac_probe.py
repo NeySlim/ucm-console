@@ -33,6 +33,7 @@ FAULTY = {
     "unicode_name": lambda: ok([{"name": UNICODE[1]}]),
     "keyed_by_id": lambda: ok({"by_instance": {"1": "up", "3": "down"}}),
     "scope_parameter": lambda: ok([{"id": i} for i in _labelled(request.args.get("scope"))]),
+    "mixed_label": lambda: ok([{"id": i} for i in _mixed(request.args.get("scope"))]),
 }
 
 
@@ -43,6 +44,15 @@ def _labelled(label):
     with db.engine().connect() as conn:
         return [i for (i,) in conn.execute(text("SELECT instance_id FROM instance_labels WHERE label = :l "
                                                 "ORDER BY instance_id"), {"l": label})]
+
+
+def _mixed(label):
+    """Fault: a label that touches the scope opens every instance carrying it, in scope or not."""
+    ids = visible_instances(g.operator)
+    if not label:
+        return ids
+    holders = _labelled(label)
+    return holders if set(holders) & set(ids) else []
 
 
 def _scoped():
