@@ -120,8 +120,11 @@ def _reseal(old_f, new_f, token):
     return new_f.encrypt(plain).decode("ascii")
 
 
-def rotate(engine, old_key, new_key):
-    """Reseal every registered column in one transaction; on any error the old key still opens all."""
+def rotate(engine, old_key, new_key, on_write=None):
+    """Reseal every registered column in one transaction; on any error the old key still opens all.
+
+    `on_write(conn, count)` runs inside that transaction, after the last value.
+    """
     old_f, new_f = Fernet(old_key), Fernet(new_key)
     count = 0
     with engine.connect().execution_options(sqlite_immediate=True) as conn:
@@ -137,4 +140,6 @@ def rotate(engine, old_key, new_key):
                         {"new": _reseal(old_f, new_f, token), "old": token},
                     )
                     count += result.rowcount
+            if on_write is not None:
+                on_write(conn, count)
     return count

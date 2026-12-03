@@ -6,6 +6,9 @@ from ucm_console import migrate
 from ucm_console.db import make_engine
 
 
+ALL = [m.version for m in migrate.discover()]
+
+
 class Interrupted(Exception):
     pass
 
@@ -18,14 +21,14 @@ def _versions(engine):
 def test_fresh_start(db_url):
     engine = make_engine(db_url)
     try:
-        assert migrate.upgrade(engine) == [1]
+        assert migrate.upgrade(engine) == ALL
         snap = snapshot(engine)
         assert {"_migrations", "settings", "sealed_columns"} <= set(snap)
         assert [c[0] for c in snap["settings"]["columns"]] == ["key", "value", "updated_at"]
         assert snap["settings"]["pk"] == ["key"]
         assert sorted(snap["sealed_columns"]["pk"]) == ["column_name", "table_name"]
         assert snap["settings"]["rows"] == []
-        assert _versions(engine) == [1]
+        assert _versions(engine) == ALL
     finally:
         engine.dispose()
 
@@ -50,6 +53,15 @@ def test_interrupted_then_resumed(tmp_path):
         engine.dispose()
     assert len(counted) >= 3, counted
 
+    # the base as it stands before each migration
+    before = {}
+    for i, m in enumerate(migrate.discover()):
+        with fresh_database_url(tmp_path, f"before{m.version}") as url:
+            engine = make_engine(url)
+            migrate.run_migrations(engine, migrate.discover()[:i])
+            before[m.version] = snapshot(engine)
+            engine.dispose()
+
     for cut in range(1, len(counted) + 1):
         calls = []
 
@@ -69,8 +81,7 @@ def test_interrupted_then_resumed(tmp_path):
                         has_table = engine.dialect.has_table(conn, "_migrations")
                     assert not has_table or calls[-1][0] not in _versions(engine)
                     # and its statements are rolled back with it: one transaction per migration
-                    with engine.connect() as conn:
-                        assert not engine.dialect.has_table(conn, "settings")
+                    assert snapshot(engine) == before[calls[-1][0]]
                 migrate.upgrade(engine)
                 assert snapshot(engine) == reference, f"interrupted after statement {cut}"
             finally:

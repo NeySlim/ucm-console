@@ -112,20 +112,25 @@ def get_all():
     return out
 
 
-def set_many(values):
-    """Validate every value first, then write them in one transaction; return (before, after)."""
+def set_many(values, on_write=None):
+    """Validate every value first, then write them in one transaction; return (before, after).
+
+    `on_write(conn, before, after)` runs inside that transaction: its failure undoes the change.
+    """
     if not isinstance(values, dict) or not values:
         raise SettingError("invalid_body", "Send an object of settings.")
     clean_values = {key: validate(_definition(key), value) for key, value in values.items()}
     before = {key: get(key) for key in clean_values}
     now = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
-    with db.engine().begin() as conn:
+    with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
         for key, value in clean_values.items():
             conn.execute(
                 text("INSERT INTO settings (key, value, updated_at) VALUES (:k, :v, :t) "
                      "ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"),
                 {"k": key, "v": json.dumps(value), "t": now},
             )
+        if on_write is not None:
+            on_write(conn, before, clean_values)
     return before, clean_values
 
 
@@ -167,10 +172,11 @@ def update_settings():
             networks = validate(_definition(ALLOWED_NETWORKS), body[ALLOWED_NETWORKS])
             if not _keeps_caller(networks):
                 raise SettingError("would_lock_out", "This access list would exclude your own address.")
-        before, after = set_many(body)
+        # the entry is written in the transaction of the change: no entry, no change
+        set_many(body, on_write=lambda conn, before, after: audit_sink.record(
+            "settings_changed", "ok", details={"before": before, "after": after}, conn=conn))
     except SettingError as exc:
         keys = [clean(k, 100) for k in body] if isinstance(body, dict) else []
-        audit_sink.record("settings.update", "refused", details={"keys": keys, "reason": exc.code})
+        audit_sink.record("settings_changed", "refused", details={"keys": keys, "reason": exc.code})
         return error(exc.code, exc.message, 400)
-    audit_sink.record("settings.update", "ok", details={"before": before, "after": after})
     return ok(get_all())

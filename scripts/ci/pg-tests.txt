@@ -7,3 +7,9 @@ tests/test_policy.py
 tests/test_settings.py
 tests/test_http.py
 tests/test_startup_logs.py
+tests/test_audit_chain.py
+tests/test_audit_concurrency.py
+tests/test_audit_api.py
+tests/test_audit_secrets.py
+tests/test_audit_required.py
+tests/test_audit_export.py
