@@ -9,6 +9,8 @@ import Field from '../../components/Field.jsx'
 import Icon from '../../components/Icon.jsx'
 
 const PASSWORD_ERRORS = { weak_password: 'auth:enroll.weakPassword', same_password: 'auth:enroll.samePassword' }
+// a refusal without its own message (409, 429…) says so, never a wrong password or code
+const UNKNOWN_REFUSAL = 'auth:enroll.failed'
 
 function NewPassword({ onAnswer, onLost }) {
   const { t } = useTranslation()
@@ -25,7 +27,7 @@ function NewPassword({ onAnswer, onLost }) {
     } catch (err) {
       setBusy(false)
       if (!unreachable(err) && err.code === 'not_enrolling') return onLost()
-      setError(unreachable(err) ? 'auth:login.network' : PASSWORD_ERRORS[err.code] || 'auth:enroll.weakPassword')
+      setError(unreachable(err) ? 'auth:login.network' : PASSWORD_ERRORS[err.code] || UNKNOWN_REFUSAL)
     }
   }
   return (
@@ -90,7 +92,7 @@ function SetUp({ onCodes, onLost }) {
       setBusy(false)
       setCode('')
       if (!unreachable(err) && err.code === 'not_enrolling') return onLost()
-      setError(unreachable(err) ? 'auth:login.network' : 'auth:totp.refused')
+      setError(unreachable(err) ? 'auth:login.network' : err.code === 'refused' ? 'auth:totp.refused' : UNKNOWN_REFUSAL)
     }
   }
 

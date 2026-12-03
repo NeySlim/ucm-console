@@ -60,4 +60,27 @@ describe('Enroll', () => {
     for (const secret of [SECRET, ...CODES]) expect(stored).not.toContain(secret)
     expect(document.cookie).not.toContain(SECRET)
   })
+
+  it('says a refusal it does not know as such, never as a weak password or a wrong code', async () => {
+    const answers = [
+      [409, { error: { code: 'password_already_changed', message: 'x' } }],
+      [429, { error: { code: 'too_many_requests', message: 'x' } }],
+    ]
+    for (const answer of answers) {
+      vi.stubGlobal('fetch', fakeFetch({ ...ROUTES, '/auth/enroll/password': answer }))
+      const { unmount } = render(<Enroll mustChange onDone={vi.fn()} onLost={vi.fn()} />)
+      fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'a much better passphrase' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+      expect(await screen.findByText('The console did not accept this step. Try again.')).toBeInTheDocument()
+      expect(screen.queryByText('A password has 12 to 1024 characters.')).toBeNull()
+      unmount()
+    }
+    vi.stubGlobal('fetch', fakeFetch({ ...ROUTES, '/auth/enroll/totp/confirm': [429, { error: { code: 'too_many_requests', message: 'x' } }] }))
+    render(<Enroll onDone={vi.fn()} onLost={vi.fn()} />)
+    await screen.findByRole('img', { name: 'QR code of the authenticator key' })
+    fireEvent.change(screen.getByLabelText('Verification code'), { target: { value: '123456' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByText('The console did not accept this step. Try again.')).toBeInTheDocument()
+    expect(screen.queryByText('Incorrect code. A code can be used only once.')).toBeNull()
+  })
 })
