@@ -162,3 +162,28 @@ def test_poll_now_is_served_once_whatever_the_clocks(admin, fake_instance, enrol
     finally:
         collector.close()
 
+
+def test_poll_now_during_a_poll_is_not_lost(admin, fake_instance, enrolled, collector):
+    operator = _signed_in(admin.env, "fleet_operator", "olga")
+    collector.step()
+    fake_instance.respond(delay=1)
+    collector.due[enrolled] = collector.clock()
+    collector.step()
+    assert enrolled in collector.inflight
+    # asked in the same second the poll started: the poll in flight does not serve it
+    assert operator.post(f"/api/v1/instances/{enrolled}/poll").status_code == 202
+    assert collector.drain(10)
+    fake_instance.respond()
+    assert _polls(collector, fake_instance) == 1
+
+    # a request made while the poll serving the previous one is in flight stays for the next step
+    fake_instance.respond(delay=1)
+    admin.env.clock.advance(10)
+    assert operator.post(f"/api/v1/instances/{enrolled}/poll").status_code == 202
+    collector.step()
+    assert enrolled in collector.inflight
+    admin.env.clock.advance(10)
+    assert operator.post(f"/api/v1/instances/{enrolled}/poll").status_code == 202
+    assert collector.drain(10)
+    fake_instance.respond()
+    assert _polls(collector, fake_instance) == 1
