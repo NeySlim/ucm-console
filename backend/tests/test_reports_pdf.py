@@ -138,3 +138,10 @@ def test_pdf_table_rows_are_capped_and_the_rest_named():
     fr = pdf_text(pdf.render(Report("backup_evidence", "Rapport", "", [("a", "b")],
                                     [Section("days", "Jours", ["Nom"], rows)], "fr")))
     assert "7 lignes ne sont pas imprimées ici ; le CSV les contient toutes." in fr
+
+
+def test_page_count_alias_is_not_read_in_the_data():
+    body = pdf_text(pdf.render(Report("fleet_posture", "{nb} report", "{nb}-pages", [("{nb}", "{nb}-pages")], [],
+                                      "en")))
+    assert "{nb} report {nb}-pages {nb} {nb}-pages" in body
+    assert body.endswith("{nb} report - 1 / 1")

@@ -4,6 +4,7 @@ No HTML, no markdown, no link and no image is ever given to the library, no font
 folder, and every string a data module holds is printed as text, bounded."""
 import functools
 import logging
+import secrets
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
@@ -51,13 +52,15 @@ class _Document(FPDF):
         self.set_fallback_fonts(["cjk"])
         self.set_margins(12, 12, 12)
         self.set_auto_page_break(True, margin=14)
-        self.alias_nb_pages()
+        # an alias drawn per document: no data can hold it and print the page count in its place
+        self.nb_alias = "{nb" + secrets.token_hex(8) + "}"
+        self.alias_nb_pages(self.nb_alias)
 
     def footer(self):
         self.set_y(-10)
         self.set_font("report", "", 8)
         self.set_text_color(110)
-        self.cell(0, 5, f"{_text(self.report_title)}  -  {self.page_no()} / {{nb}}", align="R")
+        self.cell(0, 5, f"{_text(self.report_title)}  -  {self.page_no()} / {self.nb_alias}", align="R")
         self.set_text_color(0)
 
 
