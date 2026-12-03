@@ -1,7 +1,8 @@
 import { currentScope } from '../scope/store.js'
 
 // Every call of the interface goes through here: /api/v1 prefix, scope parameter, CSRF token on writes,
-// {"data": …} unwrapped, {"error": {code, message}} thrown as ApiError, 401 sent back to sign-in.
+// {"data": …} unwrapped, {"error": {code, message}} thrown as ApiError, 401 sent back to sign-in
+// (except on the sign-in routes).
 export const API_ROOT = '/api/v1'
 export const CSRF_HEADER = 'X-CSRF-Token'
 export const SIGN_IN_PATH = '/sign-in'
@@ -55,12 +56,15 @@ async function readBody(res) {
   }
 }
 
+// A 401 of a sign-in route (refused, no_pending_sign_in, not_enrolling) is an answer for the sign-in page.
+const SIGN_IN_ROUTE = /^\/?auth\/(login|second-factor|enroll)(\/|$)/
+
 /**
  * options: query (object), body (JSON), scope (default true: add the chosen scope),
- * signInOn401 (default true), signal.
+ * signInOn401 (default true, false on the sign-in routes), signal.
  */
 export async function request(method, path, options = {}) {
-  const { query, body, scope = true, signInOn401 = true, signal } = options
+  const { query, body, scope = true, signInOn401 = !SIGN_IN_ROUTE.test(path), signal } = options
   const verb = method.toUpperCase()
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
