@@ -20,7 +20,7 @@ import { registerSection } from './registry.js'
 const ROLES = ['console_admin', 'fleet_operator', 'fleet_viewer']
 const ROLE_NAME = { console_admin: 'admin:role.console_admin', fleet_operator: 'admin:role.fleet_operator', fleet_viewer: 'admin:role.fleet_viewer' }
 const ROLE_DESC = { console_admin: 'admin:role.console_adminDesc', fleet_operator: 'admin:role.fleet_operatorDesc', fleet_viewer: 'admin:role.fleet_viewerDesc' }
-// what the server's refusals mean in the operator's words; anything else is shown as the server says it
+// a form refused in the browser: nothing was sent, the field already says why
 const NOT_SENT = new Error('refused before sending')
 const quiet = { scope: false }
 
