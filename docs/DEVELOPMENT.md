@@ -80,6 +80,20 @@ In the real mode, each test starts from nothing another test left: it creates it
 
 Captures use the common grid of `e2e/support/shots.js`: 1440 px in Atelier dark (en), Atelier light (fr), Aurore dark (fr) and Aurore light (en), 390 px in Atelier light (en) and Aurore dark (fr). Each capture fails on a console error or a horizontal scroll. Files are named `<screen>-<theme>-<mode>-<language>[-390].png` and written to `frontend/test-results/shots/`. A zone takes its screens in `e2e/shots-<zone>.spec.js`.
 
+## Scope leak probe
+
+Every backend route that shows instances is played through `assert_no_leak(client, path)` of `backend/tests/support/scope_probe.py`, with a fleet where the chosen label holds some instances and not others. The probe signs in an operator limited to that label, plays the route, then plays it again with `?scope=` naming an unknown label and each label of the fleet. It fails on a name, an address, a path or an identifier of an instance outside the scope, in the body, the decoded JSON or the headers, and on a count of instances larger than the scope.
+
+An integer is read as a count of instances when its key is `total`, `count`, `answering` or ends in `_total` or `_count`, when a key above it starts with `by_`, or when its key names instances. A number that counts something else is declared with `not_counts`, the key names whose integers, and those of everything under them, are not counts of instances; identifiers under them are still checked:
+
+- inventory: per-instance counters such as `certificates_total` in a row;
+- posture: the certificate authority counts of an instance (`cas`: `total`, `active`, `expiring_*`);
+- alerts: the number of alerts and its split by severity (`total`, `by_severity`).
+
+```python
+assert_no_leak(client, "/api/v1/alerts/count", not_counts=("total", "by_severity"))
+```
+
 ## Dependency locks
 
 The CI installs Python dependencies with `pip install --require-hashes` from `backend/requirements.lock` (runtime) and `backend/requirements-dev.lock` (runtime and tools). Both hold exact versions and hashes, and both are generated, never edited by hand.

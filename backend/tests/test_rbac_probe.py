@@ -101,3 +101,20 @@ def test_probe_refuses_a_route_it_cannot_judge(probed):
     client = probed.test_client()
     with pytest.raises(AssertionError, match="answered 404"):
         assert_no_leak(client, "/api/v1/test-probe/nowhere")
+
+
+def test_keys_named_not_counts_are_not_read_as_instance_counts(probed):
+    rows = lambda: ok({"items": [{"id": 1, "certificates_total": 12}],  # noqa: E731
+                       "by_severity": {"critical": 9}, "total": 1})
+    leaky = lambda: ok({"items": [{"id": 1, "certificates_total": 12}], "total": 6})  # noqa: E731
+    _add(probed, "rows", rows)
+    _add(probed, "rows_leaky", leaky)
+    client = probed.test_client()
+    with pytest.raises(AssertionError, match="certificates_total"):
+        assert_no_leak(client, "/api/v1/test-probe/rows", label="env:production")
+    assert_no_leak(client, "/api/v1/test-probe/rows", label="env:production",
+                   not_counts=("certificates_total", "by_severity"))
+    # an excluded key leaves the other counts checked
+    with pytest.raises(AssertionError, match="count 6"):
+        assert_no_leak(client, "/api/v1/test-probe/rows_leaky", label="env:production",
+                       not_counts=("certificates_total",))

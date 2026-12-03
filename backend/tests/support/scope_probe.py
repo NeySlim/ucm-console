@@ -77,9 +77,9 @@ def _text_faults(text, hidden, where):
     return faults
 
 
-def _is_count(path, kind):
+def _is_count(path, kind, not_counts=frozenset()):
     key = path[-1] if path else ""
-    if ID_KEYS.match(key):
+    if ID_KEYS.match(key) or not_counts.intersection(path):
         return False
     if COUNT_KEYS.match(key) or any(k.startswith("by_") for k in path):
         return True
@@ -87,7 +87,7 @@ def _is_count(path, kind):
     return "instance" in key and kind == "value"
 
 
-def _faults(resp, fleet, visible):
+def _faults(resp, fleet, visible, not_counts=frozenset()):
     hidden = {i.id: i for i in fleet.values() if i.id not in visible}
     hidden_ids = {str(i) for i in hidden}
     body = resp.get_data(as_text=True)
@@ -118,7 +118,7 @@ def _faults(resp, fleet, visible):
         if ((kind != "key" and (ID_KEYS.match(key) or (kind == "item" and "instance" in key)))
                 or (kind == "key" and named)) and str(value) in hidden_ids:
             faults.append(f"identifier {value} under {key!r}")
-        if kind != "key" and isinstance(value, int) and _is_count(path, kind) and value > len(visible):
+        if kind != "key" and isinstance(value, int) and _is_count(path, kind, not_counts) and value > len(visible):
             faults.append(f"count {value} under {'.'.join(path)!r} is more than the {len(visible)} instances in scope")
     return faults
 
@@ -133,8 +133,12 @@ def _with_scope(path, request, label):
     return f"{path}{'&' if '?' in path else '?'}{urlencode({'scope': label})}", request
 
 
-def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", **request):
-    """Play `path` as a `role` limited to `label` (by default one that splits the fleet) and check the answer."""
+def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", not_counts=(), **request):
+    """Play `path` as a `role` limited to `label` (by default one that splits the fleet) and check the answer.
+
+    `not_counts`: key names whose integers, and those of everything under them, are not counts of instances
+    (`certificates_total`, `by_severity`, `cas`); identifiers under them are still checked."""
+    not_counts = frozenset(not_counts)
     app = client.application
     with app.app_context():
         with db.engine_of(app).connect() as conn:
@@ -165,10 +169,10 @@ def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", 
             client.environ_base.pop(ENVIRON_KEY, None)
 
     assert 200 <= resp.status_code < 300, f"{method} {path} answered {resp.status_code}: the probe cannot judge it"
-    faults = _faults(resp, fleet, visible)
+    faults = _faults(resp, fleet, visible, not_counts)
     unknown_status = replays[0][1].status_code
     for chosen, replay in replays:
-        faults += [f"{fault} with ?scope={chosen}" for fault in _faults(replay, fleet, visible)]
+        faults += [f"{fault} with ?scope={chosen}" for fault in _faults(replay, fleet, visible, not_counts)]
         if (chosen == UNKNOWN_LABEL or chosen in hidden_labels) and replay.status_code != unknown_status:
             faults.append(f"?scope={chosen} answered {replay.status_code}, an unknown label {unknown_status}")
     assert not faults, f"{method} {path} shows what is outside the scope of {label!r}: {', '.join(faults)}"
