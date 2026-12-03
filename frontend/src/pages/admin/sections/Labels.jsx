@@ -8,6 +8,7 @@ import Field from '../../../components/Field.jsx'
 import Icon from '../../../components/Icon.jsx'
 import StepUpDialog from '../../../components/StepUpDialog.jsx'
 import AdminHeader from '../parts/AdminHeader.jsx'
+import { refusalText } from '../parts/refusals.js'
 import { registerSection } from './registry.js'
 
 const quiet = { scope: false }
@@ -51,7 +52,7 @@ export default function Labels() {
   }
   const failed = (error, name) => {
     if (error?.code === 'label_in_use') inUse(name, scopedBy(data.operators, name))
-    else setNotice({ bad: true, text: error?.message || t('common:loadError') })
+    else setNotice({ bad: true, text: refusalText(t, error) })
     reload()
   }
 

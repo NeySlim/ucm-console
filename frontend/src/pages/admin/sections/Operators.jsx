@@ -14,13 +14,13 @@ import AdminHeader from '../parts/AdminHeader.jsx'
 import { formatWhen } from '../parts/format.js'
 import ScopeEditor from '../parts/ScopeEditor.jsx'
 import { EMPTY_SCOPE, scopeIsEmpty } from '../parts/scope.js'
+import { refusalText } from '../parts/refusals.js'
 import { registerSection } from './registry.js'
 
 const ROLES = ['console_admin', 'fleet_operator', 'fleet_viewer']
 const ROLE_NAME = { console_admin: 'admin:role.console_admin', fleet_operator: 'admin:role.fleet_operator', fleet_viewer: 'admin:role.fleet_viewer' }
 const ROLE_DESC = { console_admin: 'admin:role.console_adminDesc', fleet_operator: 'admin:role.fleet_operatorDesc', fleet_viewer: 'admin:role.fleet_viewerDesc' }
 // what the server's refusals mean in the operator's words; anything else is shown as the server says it
-const REFUSALS = { last_admin: 'admin:ops.lastAdmin', cannot_disable_self: 'admin:ops.selfDisable', scope_empty: 'admin:opc.scopeEmpty', username_taken: 'admin:opc.usernameTaken' }
 const NOT_SENT = new Error('refused before sending')
 const quiet = { scope: false }
 
@@ -45,11 +45,6 @@ function useOperators() {
     load()
   }, [load])
   return [data, load]
-}
-
-function refusalText(t, error) {
-  const key = REFUSALS[error?.code]
-  return key ? t(key) : error?.message || t('common:loadError')
 }
 
 /** Operators: the table, the inspector of one operator, creation; every change goes through a fresh code. */

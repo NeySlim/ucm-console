@@ -7,6 +7,7 @@ import Field from '../../../components/Field.jsx'
 import StepUpDialog from '../../../components/StepUpDialog.jsx'
 import AdminHeader from '../parts/AdminHeader.jsx'
 import { listKeeps } from '../parts/cidr.js'
+import { refusalText } from '../parts/refusals.js'
 import { registerSection } from './registry.js'
 
 /* global __CONSOLE_VERSION__ */
@@ -90,7 +91,7 @@ export default function Settings() {
   }
   const refused = (error) => {
     setAsking(false)
-    const text = error?.code === 'would_lock_out' ? t('admin:set.accessSelf', { address: data.address || '' }) : error?.message || t('common:loadError')
+    const text = error?.code === 'would_lock_out' ? t('admin:set.accessSelf', { address: data.address || '' }) : refusalText(t, error)
     setNotice({ bad: true, text })
   }
 

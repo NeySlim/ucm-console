@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import Settings from './Settings.jsx'
-import { fakeApi, needsCode, ok } from '../testing.js'
+import { fakeApi, needsCode, ok, refuse } from '../testing.js'
 import { renderWithSession } from '../../../test-utils.jsx'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -119,5 +119,24 @@ describe('Console settings', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
     expect(await screen.findByText('Settings saved.')).toBeInTheDocument()
     expect(api.writes()).toMatchObject([{ method: 'PUT', path: '/settings', body: { 'collector.period_seconds': 120 } }])
+  })
+
+  it('a refused value is said in the interface language', async () => {
+    const api = fakeApi((c) => {
+      if (c.path === '/settings' && c.method === 'GET') return ok(STORED)
+      if (c.path === '/settings/about') return ok({ key_source: 'file' })
+      if (c.path === '/account/sessions') return ok([])
+      if (c.path === '/settings' && c.method === 'PUT') return needsCode(c) || refuse(400, 'invalid_setting', 'session.idle_minutes: value out of type or bounds')
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Settings />, { path: '/admin/settings' })
+    fireEvent.change(await screen.findByLabelText('Sign out after inactivity'), { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const dialog = screen.getByRole('dialog', { name: 'Confirm with your second factor' })
+    fireEvent.change(within(dialog).getByLabelText('Verification code'), { target: { value: '123456' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('A value is outside what this setting accepts. Nothing was saved.')
+    expect(screen.queryByText(/out of type or bounds/)).toBeNull()
   })
 })

@@ -65,4 +65,26 @@ describe('Labels', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('This label scopes 0 operators: change their scope first.')
     expect(api.writes()).toMatchObject([{ method: 'DELETE', path: '/labels/env:lab', headers: { 'X-Fresh-Code': '123456' } }])
   })
+
+  it.each([
+    ['label_exists', 'A label of this name exists already.'],
+    ['invalid_label', 'A label is key:value or one word: letters, digits, dot, dash or underscore, at most 64 characters.'],
+    ['some_new_code', 'The console refused this change (some_new_code).'],
+  ])('a refused rename says %s in the interface language', async (code, text) => {
+    const api = fakeApi((c) => {
+      if (c.method === 'GET' && c.path === '/labels') return ok({ labels: [{ name: 'env:lab', instance_count: 1, in_use: false }] })
+      if (c.method === 'GET' && c.path === '/operators') return ok([])
+      if (c.method === 'PATCH') return needsCode(c) || refuse(409, code, 'Server words.')
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Labels />, { path: '/admin/labels' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Rename env:lab' }))
+    const dialog = screen.getByRole('dialog', { name: 'Rename' })
+    fireEvent.change(within(dialog).getByLabelText('Label'), { target: { value: 'env:other' } })
+    fireEvent.change(within(dialog).getByLabelText('Verification code'), { target: { value: '123456' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rename' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(text)
+    expect(screen.queryByText(/Server words/)).toBeNull()
+  })
 })

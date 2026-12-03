@@ -1,5 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import Audit from './index.jsx'
+import { ACTIONS, actionLabel } from './actions.js'
+import i18n from '../../i18n/index.js'
 import { fakeApi, ok } from '../admin/testing.js'
 import { renderWithSession } from '../../test-utils.jsx'
 
@@ -112,4 +114,28 @@ describe('Audit log', () => {
     expect(screen.getByRole('link', { name: 'JSON' })).toHaveAttribute('href', '/api/v1/audit/export.json')
     expect(api.writes().map((c) => `${c.method} ${c.path}`)).toEqual(['POST /audit/verify'])
   })
+
+  it('every action of the vocabulary has its words in each language', async () => {
+    // the server's vocabulary (docs/API.md, Audit actions)
+    expect(ACTIONS).toEqual(expect.arrayContaining(['password_accepted', 'second_factor_enrolled', 'password_changed', 'poll_requested', 'label_renamed']))
+    for (const lang of ['en', 'fr']) {
+      const t = i18n.getFixedT(lang)
+      const words = ACTIONS.map((a) => actionLabel(t, a, null))
+      expect(ACTIONS.filter((a, i) => !words[i] || words[i] === a)).toEqual([])
+      expect(new Set(words).size).toBe(ACTIONS.length)
+    }
+  })
+
+  it('an entry of the log shows the words of its action', async () => {
+    const api = fakeApi((c) => {
+      if (c.path === '/operators') return ok([])
+      if (c.path === '/audit') return ok({ entries: [entry(2, 'second_factor_enrolled', 'ok'), entry(1, 'password_accepted', 'ok')], total: 2, page: 1, per_page: 50 })
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Audit />, { path: '/audit' })
+    await screen.findByText('Password accepted')
+    expect(actionsShown()).toEqual(['Second factor set up', 'Password accepted'])
+  })
 })
+

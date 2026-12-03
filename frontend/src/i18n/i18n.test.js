@@ -1,4 +1,4 @@
-import i18n, { detectLanguage, languages, setLanguage } from './index.js'
+import i18n, { detectLanguage, languages, resources, setLanguage } from './index.js'
 
 describe('i18n', () => {
   it('falls back to English', async () => {
@@ -25,4 +25,18 @@ describe('i18n', () => {
     expect(detectLanguage(['en'])).toBe('en')
     get.mockRestore()
   })
+
+  it('every French sentence is translated', () => {
+    const flat = (obj, prefix = '') => Object.entries(obj).flatMap(([k, v]) => (v && typeof v === 'object' ? flat(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v]]))
+    const untranslated = []
+    for (const ns of Object.keys(resources.en)) {
+      const fr = Object.fromEntries(flat(resources.fr[ns] || {}))
+      for (const [key, text] of flat(resources.en[ns])) {
+        // a sentence of three words or more, product name aside, reads the same only if left in English
+        if (fr[key] === text && text.replace(/UCM Console|\{\{\w+\}\}/g, '').trim().split(/\s+/).length >= 3) untranslated.push(`${ns}:${key}`)
+      }
+    }
+    expect(untranslated).toEqual([])
+  })
 })
+
