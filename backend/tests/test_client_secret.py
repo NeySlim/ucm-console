@@ -62,3 +62,32 @@ def test_key_that_cannot_be_a_header_is_refused_unsent(bad, fake_instance, seam_
     if bad:
         assert bad not in str(err.value) and bad not in repr(err.value)
     assert fake_instance.settled_connections() == []
+
+
+ECHOES = {
+    "503": dict(status=503, message="safe mode, received {authorization}"),
+    # the key straddles the 200 characters a message keeps: cut first, a piece of it would remain
+    "503-cut": dict(status=503, message="x" * 165 + " {authorization}"),
+    "403": dict(status=403, message="refused for {authorization}"),
+    "redirect": dict(redirect="https://elsewhere.example.net/?auth={authorization}"),
+    "redirect-cut": dict(redirect="https://elsewhere.example.net/" + "p" * 139 + "{authorization}"),
+}
+
+
+def _pieces(key, size=12):
+    return {key[i:i + size] for i in range(len(key) - size + 1)}
+
+
+@pytest.mark.parametrize("behaviour", list(ECHOES.values()), ids=list(ECHOES))
+def test_key_echoed_by_the_instance_is_masked(behaviour, fake_instance, seam_client, caplog):
+    caplog.set_level(logging.DEBUG)
+    key = fake_instance.api_key
+    fake_instance.respond(**behaviour)
+    target = Target("https://a.instance.test", Trust("pin", pin=fake_instance.certificate.spki_sha256), key)
+    with pytest.raises(InstanceError) as err:
+        seam_client.read_state(target)
+    secret = key[len("ucm_ak_"):]
+    texts = [*_texts(err.value), caplog.text, "".join(repr(r.args) for r in caplog.records)]
+    for text in texts:
+        assert not any(piece in text for piece in _pieces(secret)), text
+    assert "[api key]" in str(err.value) + repr(err.value.params)

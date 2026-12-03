@@ -136,7 +136,7 @@ def verify_answer(generation="recent", permissions=("read:instance",), key_id=7,
 
 
 class FakeInstance:
-    """`behaviour` keys (see respond): status, redirect, too_large, delay, trickle, close, body, drop."""
+    """`behaviour` keys (see respond): status, message, redirect, too_large, delay, trickle, close, body, drop."""
 
     def __init__(self, names=(DEFAULT_NAME,), *, case="system_instance", generation="recent", version=None,
                  api_key=None, certificate=None, key_id=7, permissions=("read:instance",)):
@@ -307,14 +307,18 @@ class FakeInstance:
 
     def _answer(self, method, path, headers):
         b = self.behaviour
+        # "{authorization}" in a redirect or a message stands for the header received: an echoing proxy
+        echo = headers.get("authorization", "")
         if b.get("redirect"):
-            return 302, {"Location": b["redirect"], "Content-Length": "0"}, b""
+            return 302, {"Location": b["redirect"].replace("{authorization}", echo), "Content-Length": "0"}, b""
         if b.get("too_large"):
             return 200, {"Content-Type": "application/json"}, b""
         if b.get("body") is not None:
             return 200, {"Content-Type": b.get("content_type", "application/json"),
                          "Content-Length": str(len(b["body"]))}, b["body"]
         status = b.get("status")
+        if b.get("message") is not None:
+            return _problem(status, b["message"].replace("{authorization}", echo))
         if status == "403network":
             return _problem(403, KEY_NETWORK_REFUSAL)
         if status == "403allowlist":

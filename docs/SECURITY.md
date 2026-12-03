@@ -44,7 +44,7 @@ Behind a reverse proxy, declare it in `CONSOLE_TRUSTED_PROXIES`: the console the
 
 ## How the console reaches an instance
 
-All traffic to an instance goes through one client (`instance_client`), over HTTPS only. The API key is sent in the `Authorization: Bearer` header, never in the URL, and never appears in an error message, a log line or a trace.
+All traffic to an instance goes through one client (`instance_client`), over HTTPS only. The API key is sent in the `Authorization: Bearer` header, never in the URL, and never appears in an error message, a log line or a trace: when an instance or a proxy echoes the header back (in an error message or a redirect location), the key is replaced by `[api key]` before the text is kept or cut.
 
 ### Trust modes
 
