@@ -50,6 +50,21 @@ test('tiles, queue and matrix match the simulated fleet', async ({ browser, base
     await expect(causes(page).filter({ hasText: 'Console key expires in' })).toContainText('Client B')
     await expect(page.getByRole('columnheader', { name: 'Revocation' })).toHaveCount(0)
     await expect(page.locator('.hz-dot[href]').first()).toBeVisible()
+    // the CAs within 90 days (Branch office 21 d, Production PKI 75 d): queue, tile, matrix and horizon agree
+    for (const id of ['branch', 'prod']) {
+      const name = fleetData().instances.find((e) => e.id === id).name
+      await expect(causes(page).filter({ hasText: 'A CA expires in' }).filter({ has: page.getByRole('link', { name, exact: true }) })).toHaveCount(1)
+      const row = page.locator('tr', { has: page.getByRole('link', { name, exact: true }) })
+      await expect(row.getByRole('img', { name: /^Expiry: A CA expires in \d+ days$/ })).toHaveAttribute('data-verdict', 'bad')
+      await expect(page.locator(`.hz-dot[href$="/instances/${fleet().ids[id]}"]`).first()).toBeAttached()
+    }
+    await expect(page.locator('.tile', { hasText: 'Authorities' })).toContainText('2 instances with a CA expiring within 90 days')
+    await page.goto('/expiry')
+    for (const id of ['branch', 'prod']) {
+      const name = fleetData().instances.find((e) => e.id === id).name
+      const row = page.getByRole('table', { name: 'What expires, soonest first' }).locator('tbody tr').filter({ has: page.getByRole('link', { name, exact: true }) })
+      await expect(row.filter({ hasText: 'A CA expires in' })).toHaveCount(1)
+    }
   } finally {
     await context.close()
   }

@@ -23,6 +23,8 @@ from tests.support import serve_with_seam  # noqa: E402
 from tests.support.fake_instance import FakeInstance, _ok, _problem, make_certificate  # noqa: E402
 from tests.support.loopback import LoopbackSeam  # noqa: E402
 from ucm_console.instance_client import schema  # noqa: E402
+from ucm_console.posture.rules import CA_EXPIRY_CRITICAL_DAYS as CA_CRITICAL_DAYS  # noqa: E402
+from ucm_console.posture.rules import CA_EXPIRY_WARNING_DAYS as CA_WARNING_DAYS  # noqa: E402
 
 STATE_ROUTE = "/api/v2/system/instance"
 MODES = ("up", "maintenance", "degraded", "refused", "no_route", "down", "certificate_changed")
@@ -70,8 +72,11 @@ def answer(entry, current, now, mode="up", unscheduled=False):
         out["database"] = dict(entry["database"])
     cas = entry.get("cas")
     if cas:
-        out["cas"] = {"total": cas["total"], "active": cas["total"], "expired": 0, "expiring_90_days": 0,
-                      "expiring_365_days": 0, "next_expiry": _iso(now + cas["next_expiry_days"] * 86400)}
+        # UCM counts its active CAs under 90 and 365 days; the file knows the nearest end, so it counts that one
+        days = cas["next_expiry_days"]
+        out["cas"] = {"total": cas["total"], "active": cas["total"], "expired": 0,
+                      "expiring_90_days": int(days <= CA_CRITICAL_DAYS), "expiring_365_days": int(days <= CA_WARNING_DAYS),
+                      "next_expiry": _iso(now + days * 86400)}
     out["update"] = {"available": entry["version"] != current, "latest_version": current if entry["version"] != current else None,
                      "checked_at": _iso(now - 3600)}
     backup = entry.get("backup")

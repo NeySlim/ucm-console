@@ -145,3 +145,19 @@ def test_a_control_command_takes_the_schedule_off_and_back(data):
     finally:
         for f in fakes.values():
             f.stop()
+
+
+def test_ca_counts_follow_the_nearest_ca_end(data):
+    from ucm_console.posture import engine
+    now = time.time()
+    verdicts = {}
+    for entry in data["instances"]:
+        cas = serve.answer(entry, data["current_version"], now).get("cas")
+        if entry.get("cas") is None:
+            continue
+        days = entry["cas"]["next_expiry_days"]
+        assert (cas["expiring_90_days"], cas["expiring_365_days"]) == (int(days <= 90), int(days <= 365)), entry["id"]
+        verdicts[entry["id"]] = engine._expiry({"cas": cas}, now)[0]["code"]
+    # the mockup's two CAs within 90 days are an action; the others within a year are watched
+    assert {k for k, v in verdicts.items() if v == "ca_expiring_critical"} == {"branch", "prod"}
+    assert verdicts["eu"] == "ca_ok" and verdicts["lab"] == "ca_expiring_warning"
