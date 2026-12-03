@@ -8,7 +8,7 @@ from .. import db
 from ..auth import clock
 from ..http import error, ok
 from ..policy import policy
-from ..rbac import instances_in_view
+from ..rbac import instance_or_404, instances_in_view
 from . import bp
 from .daily import COLUMNS, FIGURES, day_of
 from .purge import KEEP_DAYS
@@ -38,10 +38,13 @@ def aggregates():
     # ASCII only: str.isdigit() admits superscripts, which int() refuses
     if wanted is not None and not (wanted.isascii() and wanted.isdigit()):
         return error("invalid_instance", "instance is the number of an instance.", 400)
+    if wanted is not None:
+        # a hidden instance answers, and is audited, like an unknown one
+        instance_or_404(g.operator, int(wanted))
     with db.engine().connect() as conn:
         ids = instances_in_view(g.operator, request.args.get("scope"), conn)
         if wanted is not None:
-            # a hidden instance answers like an unknown one
+            # in scope, but outside the label the interface chose
             if int(wanted) not in ids:
                 return error("not_found", "Not found.", 404)
             ids = [int(wanted)]

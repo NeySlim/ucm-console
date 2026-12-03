@@ -75,10 +75,8 @@ def acknowledge(alert_id):
     operator = getattr(g.get("operator"), "id", None)
     with db.engine().connect() as conn:
         found = conn.execute(text("SELECT instance_id FROM alerts WHERE id = :id"), {"id": alert_id}).first()
-    if found is None:
-        return error("not_found", "Not found.", 404)
-    # outside the scope answers like unknown, and is audited before the write transaction opens
-    instance = instance_or_404(g.operator, found[0])
+    # an unknown alert and one outside the scope answer and are audited alike, before the write transaction opens
+    instance = instance_or_404(g.operator, None if found is None else found[0])
     with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
         row = conn.execute(text("SELECT id, state, dimension, nature FROM alerts WHERE id = :id"),
                            {"id": alert_id}).mappings().first()
