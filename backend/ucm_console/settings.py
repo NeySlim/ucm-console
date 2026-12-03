@@ -173,6 +173,15 @@ def read_settings():
     return ok(get_all())
 
 
+@bp.get("/settings/about")
+@policy(action="settings.read", role="console_admin")
+def about_console():
+    """Where the encryption key came from (env, file, or none), never the key itself."""
+    from .http import ok
+
+    return ok({"key_source": current_app.extensions["ucm_console.config"].key_source})
+
+
 def _keeps_caller(networks):
     addr = g.get("client_address")
     return not networks or (addr is not None and any(addr in ipaddress.ip_network(n) for n in networks))

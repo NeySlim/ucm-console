@@ -51,14 +51,14 @@ Refusals of `PUT /account/password`: 400 `refused` (the current password is wron
 |---|---|---|---|
 | `GET /operators` | | | list of operators |
 | `GET /operators/<id>` | | | one operator |
-| `POST /operators` | yes | `username`, `display_name`, `email`, `role` | 201, `operator`, `temporary_password` (shown only here) |
+| `POST /operators` | yes | `username`, `display_name`, `email`, `role`, and optionally `scope` (`kind` and `values`, as in `PUT /operators/<id>/scope`) | 201, `operator`, `temporary_password` (shown only here) |
 | `PATCH /operators/<id>` | yes | any of `display_name`, `email`, `role`, `state` (`active`, `disabled`) | the operator |
 | `POST /operators/<id>/reset-password` | yes | | `operator`, `temporary_password` (shown only here) |
 | `POST /operators/<id>/reset-second-factor` | yes | | the operator |
 | `POST /operators/<id>/unlock` | | | the operator |
 | `DELETE /operators/<id>/sessions` | yes | | `operator`, `closed` |
 
-An operator is shown as `id`, `username`, `display_name`, `email`, `role`, `state`, `second_factor_enrolled`, `second_factor_since`, `must_change_password`, `last_sign_in_at`, `locked`, `open_sessions`, `created_at`, `updated_at` (times in seconds since the epoch). Refusals: 400 `invalid_operator`, 409 `username_taken`, `last_admin`, `cannot_disable_self`, 404 `not_found`.
+An operator is shown as `id`, `username`, `display_name`, `email`, `role`, `state`, `second_factor_enrolled`, `second_factor_since`, `must_change_password`, `last_sign_in_at`, `locked`, `open_sessions`, `scope` (`kind` and `values`, `null` when none was set), `created_at`, `updated_at` (times in seconds since the epoch). A scope sent with `POST /operators` is written in the same transaction as the operator: refused (400 `scope_empty` or `invalid_scope`), nothing is created. Refusals: 400 `invalid_operator`, 409 `username_taken`, `last_admin`, `cannot_disable_self`, 404 `not_found`.
 
 ## Roles and scopes
 
@@ -123,6 +123,7 @@ A label is `key:value` or one word, lower case letters, digits, `.`, `_` and `-`
 |---|---|---|---|
 | `GET /settings` | | | every setting and its value |
 | `PUT /settings` | yes | an object of settings | every setting; 400 `unknown_setting`, `invalid_setting`, `would_lock_out` |
+| `GET /settings/about` | | | `key_source`: where the encryption key was read, `file` (`master.key`), `env` (`CONSOLE_KEY_ENCRYPTION_KEY`) or `null` (none); never the key |
 
 The settings of sign-in, sessions and the collector are listed in [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
@@ -174,7 +175,7 @@ The `action` of an entry is one of these codes, the same everywhere (filters, ex
 | `second_factor_enrolled` | `ok` | second factor confirmed |
 | `backup_codes_renewed` | `ok` | new backup codes |
 | `sessions_closed` | `ok` | sessions of an operator closed, by themselves or by a `console_admin` |
-| `operator_created` | `ok`, `refused` | operator created (by `cli` for `create-admin`) |
+| `operator_created` | `ok`, `refused` | operator created (by `cli` for `create-admin`), with its `scope` when one was given |
 | `operator_updated` | `ok`, `refused` | name, e-mail, role or state changed; `before` and `after` |
 | `operator_password_reset` | `ok` | temporary password set by a `console_admin` |
 | `operator_second_factor_reset` | `ok` | second factor removed by a `console_admin` |

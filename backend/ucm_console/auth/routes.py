@@ -451,9 +451,21 @@ def close_my_session(public_id):
 # --- operators (console_admin) ---------------------------------------------------------------------------
 
 def _operator_view(conn, row):
+    from ..rbac.scopes import read_scope
+
     view = store.public(row, len(sessions.list_for(conn, row["id"])))
     view["locked"] = lockout.locked_seconds(conn, row["username"], None) > 0
+    scope = read_scope(conn, row["id"])
+    view["scope"] = scope.as_dict() if scope else None
     return view
+
+
+def _scope_of(body, conn):
+    """The scope sent with a new operator, validated against the fleet; None when none is sent."""
+    from ..rbac.scopes import parse
+    from ..rbac.visibility import fleet
+
+    return None if body.get("scope") is None else parse(body["scope"], set(fleet(conn)))
 
 
 @bp.get("/operators")
@@ -476,18 +488,25 @@ def read_operator(operator_id):
 @bp.post("/operators")
 @policy(action="operators.create", role="console_admin", fresh_code=True)
 def create_operator():
+    from ..rbac.scopes import ScopeError, write_scope
+
     body = _body()
     temporary = store.temporary_password()
     try:
         with store.transaction() as conn:
+            # the scope goes in with the operator: one code, and no moment without the scope asked for
+            scope = _scope_of(body, conn)
             new_id = store.create(conn, body.get("username"), body.get("display_name"), body.get("email"),
                                   body.get("role"), temporary)
+            if scope is not None:
+                write_scope(conn, new_id, scope)
             view = _operator_view(conn, store.by_id(conn, new_id))
             audit_sink.record("operator_created", "ok", details={
-                "operator_id": new_id, "username": view["username"], "role": view["role"]}, conn=conn)
-    except store.OperatorError as exc:
+                "operator_id": new_id, "username": view["username"], "role": view["role"],
+                "scope": view["scope"]}, conn=conn)
+    except (store.OperatorError, ScopeError) as exc:
         audit_sink.record("operator_created", "refused", details={"reason": exc.code})
-        return error(exc.code, exc.message, exc.status)
+        return error(exc.code, exc.message, getattr(exc, "status", 400))
     # the temporary password in clear: in this response, once
     return ok({"operator": view, "temporary_password": temporary}, 201)
 

@@ -60,6 +60,8 @@ export async function staticApi(target, options = {}) {
     if (path === '/instances') return json(200, { data: { instances: instances(url.searchParams.get('scope')), total: inScope(url.searchParams.get('scope')).length } })
     if (path === '/settings') return json(200, { data: {} })
     if (path === '/account/sessions') return json(200, { data: [{ id: 's1', state: 'active', created_at: 1764763200, last_seen: Math.floor(Date.now() / 1000), address: '192.0.2.10', user_agent: 'Chromium', current: true }] })
+    if (path === '/operators') return json(200, { data: [] })
+    if (path === '/audit') return json(200, { data: { entries: [], total: 0, page: 1, per_page: 50 } })
     return json(404, { error: { code: 'not_found', message: 'Not found.' } })
   })
 }
