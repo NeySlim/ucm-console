@@ -4,11 +4,11 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 
 export default [
-  { ignores: ['dist/**', 'node_modules/**', 'coverage/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'test-results/**', 'playwright-report/**', '.vite/**'] },
   js.configs.recommended,
   // Test files: vitest globals and Node
   {
-    files: ['**/*.test.{js,jsx}', '**/test/**/*.{js,jsx}', '**/__tests__/**/*.{js,jsx}'],
+    files: ['**/*.test.{js,jsx,mjs}', '**/test/**/*.{js,jsx}', '**/__tests__/**/*.{js,jsx}', 'src/test-setup.js'],
     languageOptions: {
       globals: {
         ...globals.browser,
@@ -27,7 +27,7 @@ export default [
     },
   },
   {
-    files: ['**/*.{js,jsx}'],
+    files: ['**/*.{js,jsx,mjs}'],
     languageOptions: {
       ecmaVersion: 2022,
       globals: {
@@ -65,5 +65,13 @@ export default [
       'eqeqeq': ['warn', 'smart'],
     },
   },
+  // Node side: build and test configuration, scripts, Playwright tests
+  {
+    files: ['*.config.js', 'scripts/**/*.{js,mjs}', 'e2e/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+    },
+  },
 ]
-

@@ -1,0 +1,17 @@
+# Files copied unchanged from UCM (https://github.com/NeySlim/ultimate-ca-manager), branch dev.
+# scripts/check-ucm-styles.sh <UCM clone> compares each copy with the file of this commit.
+commit 0fe378d7600911d058aeea1210df263a9e4614b4
+# <path in UCM> <path in this repository>
+frontend/src/styles/tokens.css frontend/src/styles/tokens.css
+frontend/src/styles/preflight.css frontend/src/styles/preflight.css
+frontend/src/styles/primitives.css frontend/src/styles/primitives.css
+frontend/public/favicon.svg frontend/public/favicon.svg
+frontend/public/fonts/plex-0.woff2 frontend/public/fonts/plex-0.woff2
+frontend/public/fonts/plex-1.woff2 frontend/public/fonts/plex-1.woff2
+frontend/public/fonts/plex-2.woff2 frontend/public/fonts/plex-2.woff2
+frontend/public/fonts/plex-3.woff2 frontend/public/fonts/plex-3.woff2
+frontend/public/fonts/FiraCode-Regular.woff2 frontend/public/fonts/FiraCode-Regular.woff2
+frontend/public/fonts/FiraCode-Medium.woff2 frontend/public/fonts/FiraCode-Medium.woff2
+frontend/public/fonts/FiraCode-SemiBold.woff2 frontend/public/fonts/FiraCode-SemiBold.woff2
+frontend/public/fonts/LICENSE-FiraCode.txt frontend/public/fonts/LICENSE-FiraCode.txt
+frontend/public/fonts/LICENSE-IBMPlexSans.txt frontend/public/fonts/LICENSE-IBMPlexSans.txt

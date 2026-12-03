@@ -13,7 +13,8 @@ The CI jobs are thin wrappers around scripts you can run yourself, from the repo
 
 - `bash scripts/ci/backend.sh`: pyflakes gate and the whole backend suite on SQLite.
 - `CONSOLE_TEST_PG_URL=postgresql://... bash scripts/ci/pg.sh`: the files of `scripts/ci/pg-tests.txt` on PostgreSQL. It refuses to run without the variable. Add a test file to the list when it uses the database fixtures.
-- `bash scripts/ci/frontend.sh`: lint, unit tests and build (run `npm ci` in `frontend/` first).
+- `bash scripts/ci/frontend.sh`: lint, unit tests, build and `check:i18n` (run `npm ci` in `frontend/` first).
+- `bash scripts/ci/e2e.sh`: the end-to-end tests and captures of the interface; see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 The `hygiene` job also runs `check-action-pins.sh`, `check-locks.sh`, `check-pg-list.sh` and `check-public-text.sh`, which you can run the same way.
 

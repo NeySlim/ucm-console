@@ -1,0 +1,47 @@
+{
+  "verdict": {
+    "ok": "En ordre",
+    "warn": "À surveiller",
+    "bad": "Action requise",
+    "na": "Non lu"
+  },
+  "state": {
+    "up": "En service",
+    "degraded": "Dégradée",
+    "maintenance": "Maintenance",
+    "safe_mode": "Mode sans échec",
+    "down": "Injoignable",
+    "auth_failed": "Accès refusé",
+    "tls_mismatch": "Certificat changé",
+    "identity_changed": "Identité changée",
+    "unsupported": "Non prise en charge",
+    "pending": "Première lecture en attente"
+  },
+  "role": {
+    "console_admin": "Administrateur de la console",
+    "fleet_operator": "Opérateur du parc",
+    "fleet_viewer": "Lecteur du parc"
+  },
+  "time": {
+    "today": "aujourd’hui",
+    "inDays": "dans {{d}} j",
+    "never": "jamais",
+    "underHour": "il y a moins d’1 h",
+    "hoursAgo": "il y a {{h}} h",
+    "daysAgo": "il y a {{d}} j",
+    "secondsAgo": "il y a {{s}} s",
+    "minutesAgo": "il y a {{m}} min"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "lead": "Cette page n’existe pas, ou elle est hors de ce que votre compte peut voir.",
+    "back": "Retour à la vue d’ensemble"
+  },
+  "page": {
+    "signIn": "Connexion"
+  },
+  "loading": "Chargement…",
+  "loadError": "La console n’a pas répondu. Vérifiez votre connexion et réessayez.",
+  "close": "Fermer",
+  "dismiss": "Masquer"
+}
