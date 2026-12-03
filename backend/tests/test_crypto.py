@@ -122,3 +122,5 @@ def test_refusal_names_the_key_of_an_interrupted_rotation(app, config, probe):
             create_app(dataclasses.replace(config, key=key, key_source="file" if key else None))
         assert "master.key.new" in str(named.value)
         assert new.decode() not in str(named.value)
+        # with no key configured there is no "configured one" to replace
+        assert ("configured one" in str(named.value)) is (key is not None)

@@ -137,7 +137,8 @@ def check_start(engine, key, pending_file=None):
             message = f"the configured encryption key does not open the sealed values of {where}"
         if _pending_opens(conn, pending_file):
             message += ("; master.key.new in the data directory opens them all: a key rotation stopped "
-                        "after the database changed, put that key in place of the configured one")
+                        "after the database changed, " + ("use that key as master.key" if reason == "missing"
+                                                          else "put that key in place of the configured one"))
         raise StartupRefused(message)
 
 
