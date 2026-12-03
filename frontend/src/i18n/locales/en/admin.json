@@ -142,5 +142,19 @@
     "labelExists": "A label of this name exists already.",
     "invalidSetting": "A value is outside what this setting accepts. Nothing was saved.",
     "unknownSetting": "This console does not know one of these settings. Nothing was saved."
+  },
+  "objectives": {
+    "title": "Backup objectives",
+    "lead": "An instance is compared with the strictest objective among its labels.",
+    "colLabel": "Label",
+    "colAge": "Newest archive no older than",
+    "default": "Default, for instances without an objective",
+    "hours": "{{n}} h",
+    "days": "{{n}} d",
+    "add": "Add an objective",
+    "save": "Save",
+    "remove": "Remove",
+    "concerned": "Instances concerned",
+    "invalid": "Each label is named once, as key:value or one word, with a whole number of hours from 1 to 87600."
   }
 }

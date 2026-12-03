@@ -28,7 +28,7 @@ test('administration', async ({ browser }, testInfo) => {
   await session.api.dispose()
   prepare = sharedSession(await signedInState(baseURL, admin))
 
-  const home = await shootGrid(browser, testInfo, { screen: 'admin', url: '/admin', prepare, ready: settled((page, c, timeout) => expect(page.locator('.admin-tiles .rcard')).toHaveCount(4, { timeout })) })
+  const home = await shootGrid(browser, testInfo, { screen: 'admin', url: '/admin', prepare, ready: settled((page, c, timeout) => expect(page.locator('.admin-tiles .rcard')).toHaveCount(5, { timeout })) })
   expect(home).toHaveLength(6)
 })
 
