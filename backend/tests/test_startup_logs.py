@@ -40,6 +40,13 @@ def test_no_secret_in_startup_logs(app, config, monkeypatch, caplog, capsys):
     assert "database" in caplog.text
     assert key not in seen
     assert PASSWORD not in seen
+    # a password in the query string is masked as well as the one before the host
+    query = "postgresql://console@db.invalid:5432/console?password=" + PASSWORD + "&sslpassword=" + PASSWORD
+    caplog.clear()
+    with pytest.raises(Exception):
+        create_app(dataclasses.replace(config, database_url=query))
+    assert "database" in caplog.text
+    assert PASSWORD not in caplog.text
     if on_postgres():
         real = make_url(config.database_url).password
         assert real and real not in seen

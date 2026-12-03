@@ -48,9 +48,15 @@ class Config:
         return safe_url(self.database_url)
 
 
+_SECRET_QUERY = ("password", "sslpassword")
+
+
 def safe_url(url):
+    """The URL without its secrets: the password and the libpq query parameters that carry one."""
     try:
-        return make_url(url).render_as_string(hide_password=True)
+        u = make_url(url)
+        hidden = {k: "***" for k in u.query if k.lower() in _SECRET_QUERY}
+        return u.update_query_dict(hidden).render_as_string(hide_password=True)
     except Exception:
         return "<unparsable database URL>"
 
