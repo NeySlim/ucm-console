@@ -5,7 +5,7 @@ Five reports for people who do not sign in to the console, each as PDF or CSV, a
 ## Scope, period, language
 
 - **Scope**: the instances the caller sees, or one label of that scope (`scope`). A label outside the scope is refused with 404 `unknown_scope`; a label of the scope that no instance carries gives a report with no instance. The head of each report names the labels it covers (for someone limited to part of the fleet, never "Whole fleet").
-- **Period**: a calendar month (`period=YYYY-MM`), the previous month by default, from 2000-01; the month under way stops today. The console keeps 13 months of daily rows, so older months are mostly "No measure".
+- **Period**: a calendar month (`period=YYYY-MM`), the previous month by default, from 2000-01 (an earlier month answers 400 `invalid_period`); the month under way stops today. The console keeps 13 months of daily rows, so older months are mostly "No measure".
 - **Language**: English or French (`lang`, else `Accept-Language` by its weights, a language at `q=0` never chosen, else English). The words are in `backend/ucm_console/reports/locales/`.
 - **Head**: scope, period, number of instances, author, date and time of production, console version. Backup evidence adds the objective applied; console activity adds the result of the chain check and the number of entries verified.
 

@@ -46,7 +46,7 @@ def parse(value, today):
     if found is None:
         raise PeriodError("period is a month written YYYY-MM.")
     if int(found.group(1)) < FIRST_YEAR:
-        raise PeriodError(f"period is not before {FIRST_YEAR}.")
+        raise PeriodError(f"period is not before {FIRST_YEAR}-01.")
     first = datetime.date(int(found.group(1)), int(found.group(2)), 1)
     if first > today:
         raise PeriodError("period is not in the future.")

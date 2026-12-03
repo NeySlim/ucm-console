@@ -37,6 +37,11 @@ def test_default_period_is_previous_calendar_month(auth, admin):
     assert post(admin, "fleet_posture", "pdf", period="0001-01").status_code == 400
     assert header(preview(admin, "fleet_posture", "?period=2000-01").get_json()["data"])["Period"] == \
         "2000-01-01 to 2000-01-31"
+    refused = preview(admin, "fleet_posture", "?period=1999-12").get_json()["error"]
+    assert refused["message"] == "period is not before 2000-01."
+    first = period.parse("2000-01", datetime.date(2027, 1, 15))
+    assert first.previous().label == "1999-12"
+    assert preview(admin, "fleet_posture", "?period=2000-01").status_code == 200
 
 
 def test_fleet_posture_changes_since_previous_period(admin, fleet):
