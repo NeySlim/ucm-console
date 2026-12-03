@@ -140,14 +140,17 @@ class Reading:
 
 
 def read(url, trust, api_key):
-    """Key, then state, through the trust already confirmed: the key leaves only after that."""
+    """State, then key, through the trust already confirmed: the key leaves only after that.
+
+    The state route is protected, so its refusal names the cause (401, key network, no route on a 3.0); UCM's
+    verify is public and answers any refused key with `authenticated: false`."""
     target = Target(url, trust, api_key)
     client = client_for()
     try:
+        state = client.read_state(target).data
         key = client.read_key(target)
         if not key.found:
             raise EnrollError("keyNotFound", "The key could not be found among its owner's keys.", 400)
-        state = client.read_state(target).data
     except InstanceError as exc:
         raise instance_error(exc) from None
     # an id that is_instance_id refuses is stored as unconfirmed (None), never as given

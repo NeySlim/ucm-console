@@ -1,0 +1,138 @@
+"""The bench's own tooling, without Docker: its tests skip outside it and fail when skipped on it, the command
+channel's client, and the compose file the plan gives (nothing published, internal network, secrets aside)."""
+import importlib.util
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+from tests.bench.ctl import Channel, ChannelError
+
+BACKEND = Path(__file__).resolve().parents[1]
+REPO = BACKEND.parent
+
+
+def _compose_module():
+    spec = importlib.util.spec_from_file_location("bench_compose", REPO / "scripts/bench/compose.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _play_bench(tmp_path, **env):
+    base = {k: v for k, v in os.environ.items() if not k.startswith("BENCH_")}
+    return subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "-q", "-rs",
+                           "-p", "no:xdist", "--basetemp", str(tmp_path / "bt"), "tests/bench/test_bench_contract.py"],
+                          cwd=BACKEND, env={**base, **env}, capture_output=True, text=True, timeout=300)
+
+
+def test_bench_tests_skip_with_the_reason_outside_the_bench(tmp_path):
+    result = _play_bench(tmp_path)
+    assert result.returncode == 0, result.stdout[-2000:]
+    assert "the bench of real UCM instances is not running" in result.stdout
+    assert " passed" not in result.stdout and "skipped" in result.stdout
+
+
+def test_a_skipped_bench_test_fails_when_the_bench_is_required(tmp_path):
+    result = _play_bench(tmp_path, BENCH_REQUIRED="1")
+    assert result.returncode == 1, result.stdout[-2000:]
+    assert "counts as a failure" in result.stdout
+    assert " skipped" not in result.stdout.splitlines()[-1]
+
+
+def _serve(directory, answer, stop):
+    while not stop.is_set():
+        for f in os.listdir(directory):
+            if f.endswith(".req") and not os.path.exists(os.path.join(directory, f[:-4] + ".done")):
+                with open(os.path.join(directory, f)) as fh:
+                    line = fh.read()
+                with open(os.path.join(directory, f[:-4] + ".done"), "w") as fh:
+                    fh.write(answer(line) + "\n")
+        time.sleep(0.01)
+
+
+@pytest.fixture
+def served(tmp_path):
+    seen, stop = [], threading.Event()
+
+    def answer(line):
+        seen.append(line)
+        return "ok" if line.split()[1] != "ghost" else "refused: unknown name 'ghost'"
+
+    t = threading.Thread(target=_serve, args=(tmp_path, answer, stop), daemon=True)
+    t.start()
+    yield tmp_path, seen
+    stop.set()
+    t.join(5)
+
+
+def test_channel_sends_one_line_per_request_and_reads_the_answer(served):
+    directory, seen = served
+    channel = Channel(str(directory), timeout=10, interval=0.01)
+    assert channel.stop("ha-2") == "ok"
+    assert channel.new_cert("stable") == "ok"
+    assert seen == ["stop ha-2\n", "new-cert stable\n"]
+    assert sorted(f for f in os.listdir(directory) if f.endswith(".req")) == ["1.req", "2.req"]
+    with pytest.raises(ChannelError, match="unknown name"):
+        channel.kill("ghost")
+
+
+def test_channel_refuses_a_bad_verb_or_name_and_times_out(tmp_path):
+    channel = Channel(str(tmp_path), timeout=0.2, interval=0.01)
+    with pytest.raises(ValueError):
+        channel.send("rm", "stable")
+    with pytest.raises(ValueError):
+        channel.send("stop", "stable; reboot")
+    with pytest.raises(ChannelError, match="no answer"):
+        channel.start("stable")
+
+
+def test_generation_is_read_from_the_plan_image():
+    compose = _compose_module()
+    assert [compose.generation(i) for i in ("3.0", "3.1", "3.4", "3.5", "3.10", "dev")] == \
+        ["unsupported", "legacy", "legacy", "recent", "recent", "recent"]
+    with pytest.raises(compose.PlanError):
+        compose.generation("latest")
+
+
+def test_compose_of_the_plan_publishes_nothing_and_keeps_secrets_aside(tmp_path):
+    compose = _compose_module()
+    plan = compose.load(REPO / "scripts/bench/plan.json")
+    prefix, label = "ucm-v3-cb-test1", "ucm.console.run=test1"
+    doc = compose.build(plan, str(tmp_path), prefix, label, "local/ucm-dev:abc")
+    text = (tmp_path / "compose.json").read_text()
+    net = doc["networks"]["bench"]
+    assert net["internal"] is True and net["name"].startswith(prefix) and net["labels"] == {"ucm.console.run": "test1"}
+    for name, svc in doc["services"].items():
+        assert svc["container_name"] == f"{prefix}-{name}"
+        assert svc["labels"] == {"ucm.console.run": "test1"}
+        assert not {"ports", "network_mode", "privileged", "cap_add"} & set(svc), name
+        assert not any("docker.sock" in str(v) for v in svc.get("volumes", ())), name
+    assert all(v["name"].startswith(prefix) for v in doc["volumes"].values())
+    assert doc["services"]["next"]["image"] == "local/ucm-dev:abc"
+    assert doc["services"]["stable"]["image"] == "neyslim/ultimate-ca-manager:3.4"
+    assert set(doc["services"]) >= {"ha", "ha-1", "ha-2", "ha-db", "pg", "pg-db", "old", "legacy"}
+    # every secret of the run is in a file of its own, never in the compose file
+    secrets = [s for s in (tmp_path / "scrub.txt").read_text().split() if s]
+    assert len(secrets) >= 6 + 2 + 3
+    assert not any(s in text for s in secrets)
+    for env in tmp_path.glob("*.env"):
+        assert env.stat().st_mode & 0o077 == 0, env.name
+    instances = json.loads((tmp_path / "instances.json").read_text())
+    assert instances["ha"]["nodes"] == ["https://ha-1:8443", "https://ha-2:8443"]
+    assert instances["stable"]["alias_url"] == "https://alt-stable:8443" and instances["ha"]["alias_url"] is None
+    assert doc["services"]["stable"]["networks"]["bench"]["aliases"] == ["stable", "alt-stable"]
+    assert instances["legacy"]["generation"] == "unsupported" and instances["next"]["generation"] == "recent"
+    targets = dict(line.split(" ", 1) for line in (tmp_path / "targets.txt").read_text().splitlines())
+    assert targets["ha"] == "ha-1 ha-2" and targets["ha-2"] == "ha-2" and targets["stable"] == "stable"
+
+
+def test_dev_falls_back_to_the_published_3_5(tmp_path):
+    compose = _compose_module()
+    doc = compose.build(compose.load(REPO / "scripts/bench/plan.json"), str(tmp_path), "p", "l=v")
+    assert doc["services"]["next"]["image"] == "neyslim/ultimate-ca-manager:3.5"

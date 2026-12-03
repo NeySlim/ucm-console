@@ -324,6 +324,11 @@ class FakeInstance:
             return 200, {"Content-Type": b.get("content_type", "application/json"),
                          "Content-Length": str(len(b["body"]))}, b["body"]
         status = b.get("status")
+        # verify is public on UCM: a key it refuses, whatever the reason (unknown, revoked, expired, outside its
+        # networks), gets 200 with `authenticated: false`, never the 401 or 403 the protected routes answer
+        if method == "GET" and path == "/api/v2/auth/verify" and b.get("message") is None and (
+                status in (401, "403network") or not self._authorized(headers)):
+            return _ok({"authenticated": False})
         if b.get("message") is not None:
             return _problem(status, b["message"].replace("{authorization}", echo))
         if status == "403network":

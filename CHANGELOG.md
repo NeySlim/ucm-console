@@ -6,6 +6,7 @@ All notable changes to UCM Console are listed here.
 
 ### Added
 
+- Bench of real UCM instances (`scripts/ci/bench.sh`): the state contract, key reading, enrolment, collector states and removal are verified against UCM 3.1, 3.4 (SQLite, PostgreSQL, two-node cluster) and the 3.5 series, and the refusal of a 3.0 (see `docs/COMPATIBILITY.md`). Enrolment now reads the state before the key, so a key used outside its networks and a UCM 3.0 get their own diagnostic.
 - Collector: every instance is polled once a period (jittered, eight at a time, backing off on failure) by a single collector that holds a lease in the database, on the database clock on PostgreSQL; ten states with a typed history, a certificate or identity change that stops polling until confirmed, the key read again hourly, "poll now", and `python -m ucm_console collector` to run it apart.
 - Container image and compose examples (SQLite, and PostgreSQL with a required database password): unprivileged fixed user, read-only root file system, data on one volume, key and self-signed certificate made at the first start, no account created, health check on `/health`; `scripts/ci/image-smoke.sh` plays the invariants.
 - Instance client: HTTPS only, the certificate checked by the system CAs, a provided CA or a pinned public key before any byte of request, no redirect or proxy followed, loopback, link-local and cloud metadata addresses refused, answers bounded and checked against the shape UCM records, and sixteen typed diagnostics.

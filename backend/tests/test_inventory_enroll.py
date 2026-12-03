@@ -31,9 +31,9 @@ def test_add_with_confirmed_fingerprint(admin, fake_instance):
     assert data["has_key"] is True and data["key_prefix"] == fake_instance.key_prefix
     assert data["key_scopes"] == ["read:instance"] and data["generation"] == "recent"
     assert {w["code"] for w in data["warnings"]} == {"key_no_network"}
-    # verify, the key's own row, the state: each through the pinned key
+    # the state, verify, the key's own row: each through the pinned key
     assert [(m, p) for m, p, _ in fake_instance.requests()] == [
-        ("GET", "/api/v2/auth/verify"), ("GET", "/api/v2/account/apikeys/42"), ("GET", "/api/v2/system/instance")]
+        ("GET", "/api/v2/system/instance"), ("GET", "/api/v2/auth/verify"), ("GET", "/api/v2/account/apikeys/42")]
     stored = _instances(admin.env.app)
     assert len(stored) == 1 and stored[0]["key_id"] == 42 and stored[0]["revision"] == 0
     assert [(e["action"], e["result"]) for e in journal.entries(admin.env.app)][-1] == ("instance_added", "ok")
@@ -123,3 +123,21 @@ def test_bad_input_is_refused_before_the_code_is_spent(admin, fake_instance):
     assert admin.browser.post("/api/v1/instances", headers=code, json={
         "name": "pki", "url": URL, "api_key": fake_instance.api_key,
         "fingerprint": fake_instance.certificate.sha256}).status_code == 201
+
+
+def test_key_refused_from_its_network_says_so(admin, fake_instance):
+    # UCM's verify answers 200 `authenticated: false` for such a key; only a protected route names the network
+    fake_instance.respond(status="403network")
+    resp = admin.add(fake_instance)
+    assert resp.status_code == 502
+    assert resp.get_json()["error"]["code"] == "403network"
+    assert _instances(admin.env.app) == []
+
+
+def test_ucm_without_the_state_route_is_refused_with_no_route(admin, fake_instance):
+    # a 3.0: the state is read before the key, so its absence is the diagnostic, after one request
+    fake_instance.respond(status=404)
+    resp = admin.add(fake_instance)
+    assert resp.status_code == 502
+    assert resp.get_json()["error"]["code"] == "noRoute"
+    assert [(m, p) for m, p, _ in _authorized(fake_instance)] == [("GET", "/api/v2/system/instance")]
