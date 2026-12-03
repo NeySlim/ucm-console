@@ -117,7 +117,7 @@
     "seconds": "secondes",
     "minutes": "minutes",
     "address": "Adresse de la console vue par les instances",
-    "addressHint": "Affichée dans l’assistant d’ajout, pour y limiter les clés.",
+    "addressHint": "Une adresse IP, affichée dans l’assistant d’ajout pour y limiter les clés.",
     "about": "À propos",
     "keyFile": "Clé de chiffrement",
     "keyFileOk": "Chargée depuis le fichier de clé, hors de la base",

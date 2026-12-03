@@ -89,7 +89,9 @@ describe('Console settings', () => {
     renderWithSession(<Settings />, { path: '/admin/settings' })
     const address = await screen.findByLabelText('Console address seen by instances')
     expect(address).toHaveValue('')
-    fireEvent.change(address, { target: { value: '198.51.100.20' } })
+    expect(screen.getByText('One IP address, shown in the add wizard to restrict keys to it.')).toBeInTheDocument()
+    // the spaces around a pasted address are not part of it
+    fireEvent.change(address, { target: { value: '  198.51.100.20 ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     const dialog = screen.getByRole('dialog', { name: 'Confirm with your second factor' })
     fireEvent.change(within(dialog).getByLabelText('Verification code'), { target: { value: '123456' } })

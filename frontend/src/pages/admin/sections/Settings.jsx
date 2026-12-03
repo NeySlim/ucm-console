@@ -18,7 +18,7 @@ const NETWORKS = 'access.allowed_networks'
 const GROUPS = [
   ['admin:set.access', [
     { key: NETWORKS, type: 'networks', label: 'admin:set.accessList', hint: 'admin:set.accessHint' },
-    { key: 'console.address', type: 'str', label: 'admin:set.address', hint: 'admin:set.addressHint' },
+    { key: 'console.address', type: 'address', label: 'admin:set.address', hint: 'admin:set.addressHint' },
   ]],
   ['admin:set.sessions', [
     { key: 'session.idle_minutes', type: 'int', label: 'admin:set.idle', unit: 'admin:set.minutes' },
@@ -34,7 +34,9 @@ const KEY_SOURCE = { file: 'admin:set.keyFileOk', env: 'admin:set.keyFileEnv' }
 
 const shown = (field, value) => (field.type === 'networks' ? (Array.isArray(value) ? value.join('\n') : '') : value == null ? '' : String(value))
 const lines = (text) => text.split('\n').map((l) => l.trim()).filter(Boolean)
-const parsed = (field, text) => (field.type === 'networks' ? lines(text) : field.type === 'int' ? (/^-?\d+$/.test(text.trim()) ? Number(text.trim()) : text) : text)
+// the spaces around a pasted address are not part of it
+const parsed = (field, text) =>
+  field.type === 'networks' ? lines(text) : field.type === 'address' ? text.trim() : field.type === 'int' ? (/^-?\d+$/.test(text.trim()) ? Number(text.trim()) : text) : text
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 function useSettings() {

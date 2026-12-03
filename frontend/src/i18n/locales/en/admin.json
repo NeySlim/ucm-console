@@ -117,7 +117,7 @@
     "seconds": "seconds",
     "minutes": "minutes",
     "address": "Console address seen by instances",
-    "addressHint": "Shown in the add wizard, to restrict keys to it.",
+    "addressHint": "One IP address, shown in the add wizard to restrict keys to it.",
     "about": "About",
     "keyFile": "Encryption key",
     "keyFileOk": "Loaded from the key file, outside the database",
