@@ -11,8 +11,9 @@ from . import audit_sink, db
 from .policy import policy
 from .safe_text import clean
 
-TYPES = ("int", "bool", "str", "networks")
+TYPES = ("int", "bool", "str", "networks", "address")
 ALLOWED_NETWORKS = "access.allowed_networks"
+CONSOLE_ADDRESS = "console.address"
 REGISTRY = {}
 # the width of settings.key (migration 001)
 KEY_MAX = 100
@@ -68,6 +69,16 @@ def validate(defn, value):
         if not isinstance(value, str) or not _within(defn, len(value)):
             raise bad
         return value
+    if defn.type == "address":
+        # one IP address, or empty: unset
+        if not isinstance(value, str):
+            raise bad
+        if not value:
+            return value
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError:
+            raise bad from None
     if not isinstance(value, list) or not _within(defn, len(value)):
         raise bad
     out = []
@@ -161,6 +172,8 @@ def _networks_default(config):
 
 # empty list: every address may reach the console
 define(ALLOWED_NETWORKS, "networks", _networks_default, (0, 256))
+# the address instances see the console come from; empty: the interface names no address
+define(CONSOLE_ADDRESS, "address", "")
 
 bp = Blueprint("settings", __name__, url_prefix="/api/v1")
 

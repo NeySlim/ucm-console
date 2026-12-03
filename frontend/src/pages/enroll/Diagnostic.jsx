@@ -9,7 +9,7 @@ import { DIAG_ACTION, DIAG_TEXT, isBlocking } from './diagnostics.js'
 export default function Diagnostic({ issue, onReview }) {
   const { t } = useTranslation()
   if (!issue) return null
-  const text = issue.code ? t(DIAG_TEXT[issue.code] || DIAG_TEXT.failed, issue.params || { code: issue.code }) : t(issue.message)
+  const text = issue.code ? t(issue.text || DIAG_TEXT[issue.code] || DIAG_TEXT.failed, issue.params || { code: issue.code }) : t(issue.message)
   const action = issue.code ? DIAG_ACTION[issue.code] : null
   return (
     <div className="ui-notice is-bad diag" role="alert" data-diag={issue.code || issue.field} data-blocking={isBlocking(issue) || undefined}>

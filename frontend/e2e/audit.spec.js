@@ -62,8 +62,8 @@ test('the actions of the previous tests appear, chain verified', async ({ browse
   await expect(page.getByText('Chain verified up to the last entry.')).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 
-  // one entry, read as text
-  await page.getByRole('row').filter({ hasText: 'Operator created' }).first().getByRole('button').click()
+  // one entry, read as text: this test's own, since other specs create operators on the same console meanwhile
+  await page.getByRole('row').filter({ hasText: 'Operator created' }).filter({ hasText: created.username }).getByRole('button').click()
   const detail = page.getByRole('dialog', { name: /Operator created$/ })
   await expect(detail).toContainText('Chain hash')
   await expect(detail.locator('pre')).toContainText(created.username)

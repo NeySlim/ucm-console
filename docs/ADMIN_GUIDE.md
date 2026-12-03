@@ -63,7 +63,7 @@ Adding, editing and removing instances is open to `console_admin` only, and each
 
 "Add an instance", on the Instances page, opens a wizard in three steps.
 
-1. **Address and key.** On the instance, open My account, API keys, and create a key for this console: with the `read:instance` scope alone, or with the Instance management preset if this console will also start backups and updates later. Restrict it to the console's address (the wizard names it as your browser reaches the console) and give it an expiry. Use an account for this console only, so the instance's audit log names it. In the console, give a name (the host of the address when left empty), the HTTPS address of the instance (or of its load balancer for a cluster) and labels separated by commas. "Connect" opens a TLS connection without any key and reads the certificate the instance presents.
+1. **Address and key.** On the instance, open My account, API keys, and create a key for this console: with the `read:instance` scope alone, or with the Instance management preset if this console will also start backups and updates later. Restrict it to the console's address as the instance sees it (the wizard names it once an administrator has set it in Console settings) and give it an expiry. Use an account for this console only, so the instance's audit log names it. In the console, give a name (the host of the address when left empty), the HTTPS address of the instance (or of its load balancer for a cluster) and labels separated by commas. "Connect" opens a TLS connection without any key and reads the certificate the instance presents.
 2. **Certificate.** Compare the fingerprint, shown in full, with the one the instance shows in Settings, HTTPS, Fingerprint (SHA256). Choose how the console trusts the instance: its public key pinned (offered first; a certificate renewed on the same key still passes), a CA you paste in PEM, or the system CAs (offered only when they trust the certificate). "Next" stays unavailable until you tick "I compared the fingerprint with the instance's and they match"; changing the address on the first step drops that confirmation.
 3. **Checks.** Paste the key and a fresh code, then "Add the instance". The key field is a password field the browser is asked not to fill or keep; it is emptied whenever you leave this step and once the instance is added. The console sends the key only now, and only to the certificate you confirmed: it reads the key's scopes, networks and expiry, then the state of the instance, and stores the key encrypted. It is never shown again. The step then lists what was read (version, single node or cluster, instance ID, scopes) and each warning.
 
@@ -100,7 +100,7 @@ Each failure of the wizard, and of the boxes below, is told by one sentence.
 
 ## Editing an instance
 
-"Edit" changes the name, the address and the labels; "Save" asks for a fresh code. Changing the address shows the certificate of the new address first, to compare and confirm as in the wizard, and **erases the stored key**: the console then asks for the key again ("Replace the key", `PUT /api/v1/instances/<id>/key`), and it goes only to the new address. The erased key stays valid on the instance until you revoke it there; the audit log keeps its prefix. Changing the trust mode alone (a pasted CA included) goes through the API (`PATCH /api/v1/instances/<id>`) with the same effect.
+"Edit" changes the name, the address and the labels; "Save" asks for a fresh code. Changing the address shows the certificate of the new address first, to compare and confirm as in the wizard, and **erases the stored key**: the console then asks for the key again ("Replace the key", `PUT /api/v1/instances/<id>/key`), and it goes only to the new address. The erased key stays valid on the instance until you revoke it there; the audit log keeps its prefix. "Change the trust mode" changes it alone (a pasted CA included) on the certificate the address presents now, with the same effect on the key.
 
 "Replace the key" pastes a new key, checked as in the wizard, through the trust already confirmed.
 
@@ -112,7 +112,7 @@ When the instance reports another `instance_id` (a reinstallation), "Review the 
 
 ## Removing an instance
 
-"Remove" asks for the name of the instance, typed exactly as it is, and a fresh code; the button stays unavailable until both are given. The console asks the instance to revoke the console's key, then deletes its copy of the key and everything it kept about the instance (labels, and the state history of later versions); nothing on the instance is deleted. If the instance does not answer, the removal goes on and the answer says so with the prefix of the key: revoke that key on the instance yourself. The audit log keeps the removal and how the revocation went.
+"Remove" asks for the name of the instance, typed exactly as it is, and a fresh code; the button stays unavailable until both are given. The console asks the instance to revoke the console's key, then deletes its copy of the key and everything it kept about the instance (labels, and the state history of later versions); nothing on the instance is deleted. If the instance does not answer, the removal goes on and the answer says so with the prefix of the key: revoke that key on the instance yourself. The audit log keeps the removal and how the revocation went. A removal refused because another change came first (`changed`) has already revoked the key on the instance: load the instance again and remove it again.
 
 ## Instance states
 
@@ -139,7 +139,7 @@ Once an hour the collector also reads its key again: the scopes, networks and ex
 
 A label is `key:value` (`env:production`, `client:acme`, `site:paris`) or one word (`fips`, `partner`): lower case letters, digits, `.`, `_` and `-`, at most 64 characters. Scopes are built on labels.
 
-Administration, Labels lists each label with the number of instances that carry it and the number of operators whose scope names it. **Rename** renames it on the instances, in the scopes and in the objectives at once. **Delete** removes it from the instances that carry it; a label that a scope or an objective uses cannot be deleted, and the page says how many operators it scopes instead of sending the deletion. Both ask for a fresh code.
+Administration, Labels lists each label with the number of instances that carry it and the number of operators whose scope names it. **Rename** renames it on the instances, in the scopes and in the objectives at once. A new name that is already a label is refused before sending (two labels are not merged); when the scopes of some operators already name the new name, the dialog lists them before the code: their scope then reaches the instances of the renamed label. **Delete** removes it from the instances that carry it; a label that a scope or an objective uses cannot be deleted, and the page says how many operators it scopes instead of sending the deletion. Both ask for a fresh code.
 
 ## Console settings
 
@@ -148,12 +148,13 @@ Administration, Console settings groups what the console's own settings change; 
 | Setting | Shown as | Default | Range | Meaning |
 |---|---|---|---|---|
 | `access.allowed_networks` | Allowed networks | `CONSOLE_ALLOWED_NETWORKS` | 0 to 256 networks | addresses or CIDR ranges that may reach the console, one per line; empty: every address |
+| `console.address` | Console address seen by instances | empty | one IP address, or empty | the address instances see the console come from; the add wizard and the diagnostics tell to restrict keys to it, and name no address while it is empty |
 | `session.idle_minutes` | Sign out after inactivity | 30 | 5 to 1440 | a session without any API request for this long is closed |
 | `sign_in.lockout_threshold` | Failed attempts before a delay | 5 | 3 to 50 | failures that lock an account name |
 | `sign_in.address_lockout_threshold` | (API only) | 20 | 5 to 1000 | failures that lock a client address |
 | `sign_in.lockout_minutes` | (API only) | 15 | 1 to 1440 | window in which failures are counted, and length of the lock |
-| `collector.period_seconds` | (API only) | 60 | 10 to 3600 | how often each instance is polled (each interval drawn within 10 % of it) |
-| `collector.retention_days` | (API only) | 30 | 1 to 3650 | how long the history of state changes is kept |
+| `collector.period_seconds` | Poll every (seconds) | 60 | 10 to 3600 | how often each instance is polled (each interval drawn within 10 % of it) |
+| `collector.retention_days` | Keep state history for (days) | 30 | 1 to 3650 | how long the history of state changes is kept |
 
 The page refuses, before sending, an access list that would leave out the address the console sees for your own session, and the server refuses it as well (`would_lock_out`). About shows the version of the console and where its encryption key was read (the key file or the environment, both outside the database), never the key. The same settings are changed with `PUT /api/v1/settings` (see [API.md](API.md)).
 
@@ -163,7 +164,7 @@ The network access list is described in [SECURITY.md](SECURITY.md); if it locks 
 
 The Audit log, open to `console_admin` only, lists what was done through the console, newest first: when, by which operator, the action, its target (an instance, a label or an operator), the outcome (succeeded, failed or refused) and the client address. A search covers operator, action, address, browser, instance and details; filters choose one action or one outcome. Selecting an action opens the whole entry as text: its browser, details, chain hash and the hash of the entry before it.
 
-**Verify the chain** checks every entry from the first one: the page says how many entries were verified, or names the first entry at fault, which opens in one click. **Export the log** downloads the whole journal as CSV (cells that a spreadsheet would run as a formula are neutralised); **JSON** downloads it in a form that can be verified away from the console. Verifications and exports are entries of the log themselves. Nothing in the console edits or deletes an entry.
+**Verify the chain** checks every entry from the first one: the page says how many entries were verified, or names the first entry at fault, which opens in one click. **Export the log** downloads as CSV the entries that the search and filters of the page keep (cells that a spreadsheet would run as a formula are neutralised); **JSON** downloads the whole journal, whatever the filters, in a form that can be verified away from the console. Verifications and exports are entries of the log themselves. Nothing in the console edits or deletes an entry.
 
 ## Your account
 

@@ -1,5 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import Audit from './index.jsx'
+import { ACTIONS, actionLabel } from './actions.js'
+import i18n from '../../i18n/index.js'
 import { fakeApi, ok } from '../admin/testing.js'
 import { renderWithSession } from '../../test-utils.jsx'
 
@@ -112,4 +114,60 @@ describe('Audit log', () => {
     expect(screen.getByRole('link', { name: 'JSON' })).toHaveAttribute('href', '/api/v1/audit/export.json')
     expect(api.writes().map((c) => `${c.method} ${c.path}`)).toEqual(['POST /audit/verify'])
   })
+
+  it('every action of the vocabulary has its words in each language', async () => {
+    // the server's vocabulary (docs/API.md, Audit actions)
+    expect(ACTIONS).toEqual(expect.arrayContaining(['password_accepted', 'second_factor_enrolled', 'password_changed', 'poll_requested', 'label_renamed']))
+    for (const lang of ['en', 'fr']) {
+      const t = i18n.getFixedT(lang)
+      const words = ACTIONS.map((a) => actionLabel(t, a, null))
+      expect(ACTIONS.filter((a, i) => !words[i] || words[i] === a)).toEqual([])
+      expect(new Set(words).size).toBe(ACTIONS.length)
+    }
+  })
+
+  it('an entry of the log shows the words of its action', async () => {
+    const api = fakeApi((c) => {
+      if (c.path === '/operators') return ok([])
+      if (c.path === '/audit') return ok({ entries: [entry(2, 'second_factor_enrolled', 'ok'), entry(1, 'password_accepted', 'ok')], total: 2, page: 1, per_page: 50 })
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Audit />, { path: '/audit' })
+    await screen.findByText('Password accepted')
+    expect(actionsShown()).toEqual(['Second factor set up', 'Password accepted'])
+  })
+
+  it('the CSV export carries the current filter', async () => {
+    await open()
+    const csv = () => screen.getByRole('link', { name: 'Export the log' }).getAttribute('href')
+    expect(csv()).toBe('/api/v1/audit/export.csv')
+    fireEvent.change(screen.getByRole('combobox', { name: 'Action' }), { target: { value: 'sign_in_failed' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Outcome' }), { target: { value: 'failed' } })
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Operator, action, instance…' }), { target: { value: 'x&y' } })
+    await waitFor(() => expect(csv()).toBe('/api/v1/audit/export.csv?q=x%26y&action=sign_in_failed&result=failed'))
+    // the JSON export is the whole chain, the form that verifies on its own
+    expect(screen.getByRole('link', { name: 'JSON' })).toHaveAttribute('href', '/api/v1/audit/export.json')
+  })
+
+  it('the verification counts the whole log, not the filtered page', async () => {
+    const api = fakeApi((c) => {
+      if (c.path === '/operators') return ok([])
+      if (c.path === '/audit') {
+        const found = ENTRIES.filter((e) => !c.query.action || e.action === c.query.action)
+        return ok({ entries: found.slice(0, Number(c.query.per_page)), total: found.length, page: 1, per_page: Number(c.query.per_page) })
+      }
+      if (c.path === '/audit/verify') return new Promise(() => {})
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Audit />, { path: '/audit' })
+    await screen.findByText('Operator created')
+    fireEvent.change(screen.getByRole('combobox', { name: 'Action' }), { target: { value: 'sign_in' } })
+    await waitFor(() => expect(screen.getByText('1 entry')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Verify the chain' }))
+    expect(await screen.findByText('Verifying the 4 entries of the chain…')).toBeInTheDocument()
+    expect(screen.queryByText(/Verifying 0/)).toBeNull()
+  })
 })
+

@@ -89,7 +89,7 @@ A route about one instance answers 404 `not_found`, with the same body, whether 
 
 `trust` is `{"mode": "pin"}` (the default: the public key of the confirmed certificate), `{"mode": "ca", "ca_pem": "…"}` or `{"mode": "system"}`. `fingerprint` is the SHA-256 of the certificate, 64 hexadecimal digits with or without colons; it must be the one the instance presents at that moment. `labels` is a list (see Labels). A change of `url` or `trust` erases the stored key: `has_key` turns false until `PUT …/key`.
 
-An instance is shown as `id`, `name`, `url`, `labels`, `trust_mode`, `has_key`, `key_prefix`, `key_scopes`, `key_networks`, `key_expires_at`, `instance_id` (the one the instance reports), `generation` (`recent` for UCM 3.5 and later, `legacy` for 3.1 to 3.4), `version`, `ha`, `created_at`, `updated_at`. `key_scopes`, and the `scopes` of the audit entries, list every scope the key holds, on all CAs or on some, and every scope stored on the key. The key itself is never in an answer.
+An instance is shown as `id`, `name`, `url`, `labels`, `trust_mode`, `has_key`, `key_prefix`, `key_scopes`, `key_networks`, `key_expires_at`, `instance_id` (the one the instance reports), `generation` (`recent` for UCM 3.5 and later, `legacy` for 3.1 to 3.4), `version`, `ha`, `created_at`, `updated_at`. `key_scopes`, and the `scopes` of `instance_added` and `key_replaced` `ok` entries, list every scope the key holds, on all CAs or on some, and every scope stored on the key. The key itself is never in an answer.
 
 Warnings, which do not refuse: `read_settings`, `key_no_network`, `key_no_expiry`, `key_expires_soon` (with `expires_at` and `days`, under 14 days), `legacy_instance`, `ha_trusted_proxies`.
 
@@ -136,8 +136,8 @@ All audit routes need `console_admin`. None edits or deletes an entry.
 | `GET /api/v1/audit` | Entries, newest first, with `total`, `page` and `per_page`. |
 | `GET /api/v1/audit/<rank>` | One entry; `404 not_found` when there is none. |
 | `POST /api/v1/audit/verify` | Verifies the whole chain; written to the log. |
-| `GET /api/v1/audit/export.csv` | The whole log as CSV, formula cells neutralised; written to the log. |
-| `GET /api/v1/audit/export.json` | The whole log as JSON, verifiable on its own; written to the log. |
+| `GET /api/v1/audit/export.csv` | The entries the filters of `GET /audit` keep (all of them without a filter) as CSV, formula cells neutralised; written to the log with its `filter`. |
+| `GET /api/v1/audit/export.json` | The whole log as JSON, verifiable on its own, whatever the filters; written to the log. |
 
 Filters of `GET /api/v1/audit`, all optional and combined:
 
@@ -183,7 +183,7 @@ The `action` of an entry is one of these codes, the same everywhere (filters, ex
 | `settings_changed` | `ok`, `refused` | console settings |
 | `key_rotated` | `ok` | console key rotated (`cli`) |
 | `audit_verified` | `ok` | chain verified |
-| `audit_exported` | `ok` | log exported |
+| `audit_exported` | `ok` | log exported (`format`, and the `filter` of a CSV export) |
 | `instance_added` | `ok`, `refused`, `failed` | instance enrolled (`url`, `trust_mode`, `key_prefix`, `scopes`, `labels`, `warnings`), or refused (`reason`: a refusal code, `scopes` in excess) or failed on a diagnostic of the instance |
 | `instance_edited` | `ok` | name, labels, address or trust mode changed (`before` and `after`); `key_erased` and the erased `key_prefix` when the address or trust mode changed |
 | `instance_removed` | `ok`, `refused` | instance removed; `revocation` is `revoked`, `not_found`, `unreachable` or `no_key`, with `key_prefix`; refused (`reason`: `changed` or `not_found`) when another change came first after the key was revoked, with the same `revocation` |

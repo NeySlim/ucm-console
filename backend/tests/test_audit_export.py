@@ -106,3 +106,24 @@ def test_export_holds_no_lock_while_it_streams(app, admin, monkeypatch):
     doc = json.loads("".join(c.decode() if isinstance(c, bytes) else c for c in received))
     assert len(doc["entries"]) == 6
     assert chain.verify_export(doc).valid
+
+
+def test_csv_export_carries_the_filter(app, admin):
+    with app.app_context():
+        audit_sink.record("instance_added", "ok", instance="1", instance_name="kept")
+        audit_sink.record("instance_added", "refused", instance="2", instance_name="other result")
+        audit_sink.record("instance_edited", "ok", instance="3", instance_name="other action")
+    resp = admin.get("/api/v1/audit/export.csv?action=instance_added&result=ok")
+    assert resp.status_code == 200
+    body = list(csv.DictReader(io.StringIO(resp.get_data(as_text=True))))
+    assert [(r["action"], r["result"], r["instance_name"]) for r in body] == [("instance_added", "ok", "kept")]
+    with app.app_context(), db.engine().connect() as conn:
+        last = chain.from_row(conn.execute(chain.audit_log.select().order_by(chain.audit_log.c.rank.desc())).first())
+    assert last["action"] == "audit_exported"
+    assert last["details"] == {"format": "csv", "filter": {"action": "instance_added", "result": "ok"}}
+
+    assert admin.get("/api/v1/audit/export.csv?result=maybe").status_code == 400
+    # the JSON export stays the whole chain: only the whole chain verifies on its own
+    doc = admin.get("/api/v1/audit/export.json?action=instance_added").get_json()
+    assert _recompute(doc) is None
+    assert {e["action"] for e in doc["entries"]} >= {"instance_added", "instance_edited", "audit_exported"}

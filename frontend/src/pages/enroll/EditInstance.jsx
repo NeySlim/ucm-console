@@ -14,8 +14,8 @@ import '../../styles/auth.css'
 import '../../styles/enroll.css'
 
 /**
- * Edit an instance: name and labels; a new address goes through its certificate again and erases the stored
- * key. Every save is confirmed by a fresh code. `onSaved(instance)`; `instance.key_erased` asks for the key.
+ * Edit an instance: name and labels; a new address or trust mode goes through the certificate again and erases
+ * the stored key. Every save is confirmed by a fresh code. `onSaved(instance)`; `instance.key_erased` asks for the key.
  */
 export default function EditInstance({ open, ...rest }) {
   return open ? <Edit {...rest} /> : null
@@ -38,16 +38,19 @@ function Edit({ instance, onClose, onSaved }) {
   const [issue, setIssue] = useState(null)
   const [busy, setBusy] = useState(false)
   const [confirming, setConfirming] = useState(false)
+  const [retrust, setRetrust] = useState(false)
 
   const moved = url.trim() !== instance.url
+  // a new address or a new trust mode: both are confirmed on the certificate presented now
+  const reaching = moved || retrust
 
   const changes = () => {
     const body = {}
     if (name.trim() && name.trim() !== instance.name) body.name = name.trim()
     const next = [...parseLabels(labels).labels].sort()
     if (!sameList(next, [...(instance.labels || [])].sort())) body.labels = next
-    if (moved) {
-      body.url = probe.url
+    if (moved) body.url = probe.url
+    if (moved || (retrust && (trust !== instance.trust_mode || trust === 'ca'))) {
       body.trust = trust === 'ca' ? { mode: 'ca', ca_pem: caPem } : { mode: trust }
       body.fingerprint = probe.certificate.fingerprint
     }
@@ -61,15 +64,15 @@ function Edit({ instance, onClose, onSaved }) {
     if (!url.trim()) found.url = 'enroll:add.urlMissing'
     else if (!isHttps(url)) found.url = 'enroll:add.urlHttps'
     if (parseLabels(labels).invalid) found.labels = 'enroll:add.labelsInvalid'
-    if (probe && moved) {
+    if (probe && reaching) {
       if (!confirmed) found.confirm = 'enroll:add.confirmMissing'
       if (trust === 'ca' && !caPem.trim()) found.caPem = 'enroll:add.caInvalid'
     }
     setErrors(found)
     if (Object.values(found).some(Boolean)) return
     setIssue(null)
-    if (moved && !probe) {
-      // the new address shows its certificate first: nothing is saved before it is confirmed
+    if (reaching && !probe) {
+      // the certificate is shown first: nothing is saved before it is confirmed
       setBusy(true)
       try {
         const data = await api.post('/instances/probe', { url: url.trim() }, { scope: false })
@@ -132,9 +135,9 @@ function Edit({ instance, onClose, onSaved }) {
       actions={
         <>
           <button type="button" className="btn" onClick={() => onClose?.()} disabled={busy}>{t('enroll:add.cancel')}</button>
-          <button type="submit" form={formId} className="btn pri" disabled={busy || isBlocking(issue) || (moved && probe && !confirmed)}>
-            <Icon name={moved && !probe ? 'right' : 'check'} />
-            {t(moved && !probe ? (busy ? 'enroll:add.connecting' : 'enroll:add.connect') : 'enroll:edit.save')}
+          <button type="submit" form={formId} className="btn pri" disabled={busy || isBlocking(issue) || (reaching && probe && !confirmed)}>
+            <Icon name={reaching && !probe ? 'right' : 'check'} />
+            {t(reaching && !probe ? (busy ? 'enroll:add.connecting' : 'enroll:add.connect') : 'enroll:edit.save')}
           </button>
         </>
       }
@@ -147,7 +150,14 @@ function Edit({ instance, onClose, onSaved }) {
         <Field label={t('enroll:add.url')} error={errors.url ? t(errors.url) : null}>
           <input name="url" type="url" className="ui-control mono" autoComplete="off" spellCheck={false} autoCapitalize="off" aria-invalid={issue ? true : undefined} value={url} onChange={(e) => changeUrl(e.target.value)} />
         </Field>
-        {moved ? (
+        {!reaching ? (
+          <p>
+            <button type="button" className="btn sm" onClick={() => setRetrust(true)}>
+              {t('enroll:edit.changeTrust')}
+            </button>
+          </p>
+        ) : null}
+        {reaching ? (
           <p className="ui-notice is-warn" role="status" data-url-change>
             <Icon name="alert" />
             <span>{t('enroll:edit.urlChange')}</span>
@@ -156,7 +166,7 @@ function Edit({ instance, onClose, onSaved }) {
         <Field label={t('enroll:add.labels')} hint={t('enroll:add.labelsHint')} error={errors.labels ? t(errors.labels) : null}>
           <input name="labels" type="text" className="ui-control" autoComplete="off" spellCheck={false} autoCapitalize="off" value={labels} onChange={(e) => { setLabels(e.target.value); setErrors((x) => ({ ...x, labels: null })) }} />
         </Field>
-        {moved && probe ? (
+        {reaching && probe ? (
           <>
             <p className="add-lead">{t('enroll:add.certLead')}</p>
             <CertificateView certificate={probe.certificate} />

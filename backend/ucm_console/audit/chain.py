@@ -227,10 +227,10 @@ def read_head(conn):
     return {"rank": row.rank, "hash": row.hash}
 
 
-def read_page(conn, after, last_rank):
-    """Up to PAGE entries of rank above `after` and up to `last_rank`, in order."""
+def read_page(conn, after, last_rank, conds=()):
+    """Up to PAGE entries of rank above `after` and up to `last_rank` that meet `conds`, in order."""
     return [from_row(row) for row in conn.execute(
-        select(audit_log).where(audit_log.c.rank > after, audit_log.c.rank <= last_rank)
+        select(audit_log).where(audit_log.c.rank > after, audit_log.c.rank <= last_rank, *conds)
         .order_by(audit_log.c.rank).limit(PAGE)
     ).all()]
 

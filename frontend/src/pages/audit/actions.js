@@ -6,7 +6,7 @@ export const ACTIONS = [
   'operator_created', 'operator_updated', 'operator_password_reset', 'operator_second_factor_reset', 'operator_unlocked',
   'scope_changed', 'out_of_scope', 'settings_changed', 'key_rotated', 'audit_verified', 'audit_exported',
   'instance_added', 'instance_edited', 'instance_removed', 'tls_trusted', 'identity_accepted', 'key_replaced',
-  'inventory_exported', 'label_created', 'label_renamed', 'label_deleted',
+  'inventory_exported', 'label_created', 'label_renamed', 'label_deleted', 'poll_requested',
 ]
 
 const LABELS = {
@@ -24,7 +24,27 @@ const LABELS = {
   objective_changed: 'audit:audit.objectiveChanged',
   alert_acknowledged: 'audit:audit.alertAcknowledged',
   report_generated: 'audit:audit.reportGenerated',
-  polled_on_request: 'audit:audit.polledOnRequest',
+  poll_requested: 'audit:audit.polledOnRequest',
+  password_accepted: 'audit:audit.passwordAccepted',
+  sign_out: 'audit:audit.signOut',
+  step_up_failed: 'audit:audit.stepUpFailed',
+  password_changed: 'audit:audit.passwordChanged',
+  second_factor_enrolled: 'audit:audit.secondFactorEnrolled',
+  backup_codes_renewed: 'audit:audit.backupCodesRenewed',
+  sessions_closed: 'audit:audit.sessionsClosed',
+  operator_updated: 'audit:audit.operatorUpdated',
+  operator_password_reset: 'audit:audit.operatorPasswordReset',
+  operator_second_factor_reset: 'audit:audit.operatorSecondFactorReset',
+  operator_unlocked: 'audit:audit.operatorUnlocked',
+  key_rotated: 'audit:audit.keyRotated',
+  audit_verified: 'audit:audit.auditVerified',
+  audit_exported: 'audit:audit.auditExported',
+  identity_accepted: 'audit:audit.identityAccepted',
+  key_replaced: 'audit:audit.keyReplaced',
+  inventory_exported: 'audit:audit.inventoryExported',
+  label_created: 'audit:audit.labelCreated',
+  label_renamed: 'audit:audit.labelRenamed',
+  label_deleted: 'audit:audit.labelDeleted',
 }
 
 /** The words of an action, or null when the interface has none (the code is then shown). */

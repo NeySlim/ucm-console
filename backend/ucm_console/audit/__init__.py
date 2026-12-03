@@ -17,6 +17,7 @@ PER_PAGE = 50
 MAX_PER_PAGE = 200
 MAX_PAGE = 100000
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_FILTERS = ("q", "action", "result", "operator", "instance", "from", "to")
 _SEARCHED = ("actor", "action", "address", "user_agent", "instance_id", "instance_name", "details")
 
 
@@ -129,8 +130,16 @@ def verify():
 @bp.get("/audit/export.csv")
 @policy(action="audit.export", role="console_admin")
 def export_csv():
-    audit_sink.record("audit_exported", "ok", details={"format": "csv"})
-    return export.response(db.engine(), "csv")
+    try:
+        conds = _conditions(request.args)
+    except InvalidFilter as exc:
+        return error("invalid_filter", str(exc), 400)
+    details = {"format": "csv"}
+    kept = {k: request.args[k][:200] for k in _FILTERS if request.args.get(k)}
+    if kept:
+        details["filter"] = kept
+    audit_sink.record("audit_exported", "ok", details=details)
+    return export.response(db.engine(), "csv", conds)
 
 
 @bp.get("/audit/export.json")

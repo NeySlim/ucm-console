@@ -96,6 +96,8 @@
     "colOperators": "Operators scoped",
     "rename": "Rename",
     "delete": "Delete",
+    "renameTaken": "The label {{name}} exists already: two labels are not merged. Choose another name.",
+    "renameWidens": "These operators’ scopes name {{name}} and will reach the instances of {{label}}: {{operators}}.",
     "deleteInUse_one": "This label scopes {{count}} operator: change their scope first.",
     "deleteInUse_other": "This label scopes {{count}} operators: change their scope first."
   },
@@ -110,7 +112,6 @@
     "lockout": "Failed attempts before a delay",
     "collector": "Collector",
     "interval": "Poll every",
-    "parallel": "Instances read at once",
     "retention": "Keep state history for",
     "days": "days",
     "seconds": "seconds",
@@ -126,5 +127,17 @@
     "saved": "Settings saved.",
     "noChange": "No pending change.",
     "cancelChanges": "Discard the changes"
+  },
+  "err": {
+    "other": "The console refused this change ({{code}}).",
+    "notFound": "This item no longer exists. The page was loaded again.",
+    "changed": "Another change came first. Load the page again and retry.",
+    "forbidden": "Your role does not allow this action.",
+    "invalidOperator": "A username has 1 to 64 of a-z 0-9 . _ @ -, a display name 1 to 200 characters, and the e-mail address must be valid.",
+    "invalidScope": "This scope names a label or an instance that does not exist.",
+    "invalidLabel": "A label is key:value or one word: letters, digits, dot, dash or underscore, at most 64 characters.",
+    "labelExists": "A label of this name exists already.",
+    "invalidSetting": "A value is outside what this setting accepts. Nothing was saved.",
+    "unknownSetting": "This console does not know one of these settings. Nothing was saved."
   }
 }

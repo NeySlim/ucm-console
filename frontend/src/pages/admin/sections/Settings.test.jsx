@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import Settings from './Settings.jsx'
-import { fakeApi, needsCode, ok } from '../testing.js'
+import { fakeApi, needsCode, ok, refuse } from '../testing.js'
 import { renderWithSession } from '../../../test-utils.jsx'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -75,5 +75,68 @@ describe('Console settings', () => {
     expect(screen.getByText('No pending change.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(api.writes()).toEqual([])
+  })
+
+  it('the console address is a setting of the page', async () => {
+    const api = fakeApi((c) => {
+      if (c.path === '/settings' && c.method === 'GET') return ok({ ...STORED, 'console.address': '' })
+      if (c.path === '/settings/about') return ok({ key_source: 'file' })
+      if (c.path === '/account/sessions') return ok([])
+      if (c.path === '/settings' && c.method === 'PUT') return needsCode(c) || ok({ ...STORED, ...c.body })
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Settings />, { path: '/admin/settings' })
+    const address = await screen.findByLabelText('Console address seen by instances')
+    expect(address).toHaveValue('')
+    fireEvent.change(address, { target: { value: '198.51.100.20' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const dialog = screen.getByRole('dialog', { name: 'Confirm with your second factor' })
+    fireEvent.change(within(dialog).getByLabelText('Verification code'), { target: { value: '123456' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByText('Settings saved.')).toBeInTheDocument()
+    expect(api.writes()).toMatchObject([{ method: 'PUT', path: '/settings', body: { 'console.address': '198.51.100.20' } }])
+  })
+
+  it('collector settings use the keys the server defines', async () => {
+    const api = fakeApi((c) => {
+      if (c.path === '/settings' && c.method === 'GET') return ok({ ...STORED, 'collector.period_seconds': 60, 'collector.retention_days': 30 })
+      if (c.path === '/settings/about') return ok({ key_source: 'file' })
+      if (c.path === '/account/sessions') return ok([])
+      if (c.path === '/settings' && c.method === 'PUT') return needsCode(c) || ok({ ...STORED, ...c.body })
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Settings />, { path: '/admin/settings' })
+    const period = await screen.findByLabelText('Poll every')
+    expect(period).toHaveValue('60')
+    expect(screen.getByLabelText('Keep state history for')).toHaveValue('30')
+    expect(screen.queryByText('Instances read at once')).toBeNull()
+    fireEvent.change(period, { target: { value: '120' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const dialog = screen.getByRole('dialog', { name: 'Confirm with your second factor' })
+    fireEvent.change(within(dialog).getByLabelText('Verification code'), { target: { value: '123456' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByText('Settings saved.')).toBeInTheDocument()
+    expect(api.writes()).toMatchObject([{ method: 'PUT', path: '/settings', body: { 'collector.period_seconds': 120 } }])
+  })
+
+  it('a refused value is said in the interface language', async () => {
+    const api = fakeApi((c) => {
+      if (c.path === '/settings' && c.method === 'GET') return ok(STORED)
+      if (c.path === '/settings/about') return ok({ key_source: 'file' })
+      if (c.path === '/account/sessions') return ok([])
+      if (c.path === '/settings' && c.method === 'PUT') return needsCode(c) || refuse(400, 'invalid_setting', 'session.idle_minutes: value out of type or bounds')
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Settings />, { path: '/admin/settings' })
+    fireEvent.change(await screen.findByLabelText('Sign out after inactivity'), { target: { value: '1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const dialog = screen.getByRole('dialog', { name: 'Confirm with your second factor' })
+    fireEvent.change(within(dialog).getByLabelText('Verification code'), { target: { value: '123456' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('A value is outside what this setting accepts. Nothing was saved.')
+    expect(screen.queryByText(/out of type or bounds/)).toBeNull()
   })
 })

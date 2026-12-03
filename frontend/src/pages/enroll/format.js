@@ -34,12 +34,12 @@ export function formatDate(value, lang) {
   return new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }).format(d)
 }
 
-// The setting of the console's own address as instances see it, until then the address the browser used
+// The setting of the console's own address as instances see it
 export const CONSOLE_ADDRESS_SETTING = 'console.address'
 
-/** The console's address to restrict keys to: the setting when an administrator gave it, else the page's host. */
+/** The console's address to restrict keys to, as an administrator set it; '' while unset: texts then name none. */
 export function useConsoleAddress() {
-  const [address, setAddress] = useState(() => (typeof window === 'undefined' ? '' : window.location.hostname))
+  const [address, setAddress] = useState('')
   useEffect(() => {
     let live = true
     api.get('/settings', { scope: false }).then(

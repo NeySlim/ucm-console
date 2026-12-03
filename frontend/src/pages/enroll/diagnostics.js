@@ -29,6 +29,9 @@ export const DIAG_TEXT = {
   failed: 'enroll:diag.failed',
 }
 
+// The texts that name the console's address, without it when no address is set
+const NO_ADDRESS_TEXT = { '403network': 'enroll:diag.403networkNoAddress', '403allowlist': 'enroll:diag.403allowlistNoAddress' }
+
 // What a diagnostic offers to do next: the review of what changed
 export const DIAG_ACTION = { tlsMismatch: 'enroll:diag.tlsReview', identity: 'enroll:diag.identityReview' }
 
@@ -83,6 +86,7 @@ export function issueOf(error, context = {}) {
   }
   if (code === 'duplicate') Object.assign(params, { name: extra.instance?.name ?? '', url: extra.instance?.url ?? '' })
   const out = { code, params, step: STEP[code] ?? 3 }
+  if (!params.address && NO_ADDRESS_TEXT[code]) out.text = NO_ADDRESS_TEXT[code]
   if (code === 'identity') out.ids = { known: extra.known ?? null, reported: extra.reported ?? null }
   return out
 }

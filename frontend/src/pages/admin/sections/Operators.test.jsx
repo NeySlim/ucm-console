@@ -164,4 +164,15 @@ describe('Operators', () => {
     expect(api.writes().at(-1)).toMatchObject({ method: 'PUT', path: '/operators/2/scope', body: { kind: 'labels', values: ['env:production', 'env:lab'] }, headers: { 'X-Fresh-Code': '200002' } })
     expect(api.writes().every((w) => w.headers['X-Fresh-Code'])).toBe(true)
   })
+
+  it('a refusal is said in the interface language, never in the server words', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Sam Ortega' }))
+    const sam = screen.getByRole('region', { name: 'Sam Ortega' })
+    vi.stubGlobal('fetch', fakeApi((c) => (c.method === 'GET' ? (c.path === '/operators' ? ok([DANA, SAM]) : ok({ labels: [], instances: [] })) : refuse(409, 'some_new_code', 'Server words.'))).fetch)
+    fireEvent.click(within(sam).getByRole('button', { name: 'Disable' }))
+    await confirmWithCode('Disable')
+    expect(await screen.findByRole('alert')).toHaveTextContent('The console refused this change (some_new_code).')
+    expect(screen.queryByText(/Server words/)).toBeNull()
+  })
 })

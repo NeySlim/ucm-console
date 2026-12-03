@@ -6,6 +6,7 @@
     "step2": "Certificate",
     "step3": "Checks",
     "howTo": "On the instance, open My account, API keys, and create a key with the Instance management preset. Restrict it to the console’s address {{address}} and give it an expiry.",
+    "howToNoAddress": "On the instance, open My account, API keys, and create a key with the Instance management preset. Restrict it to the console’s address and give it an expiry.",
     "name": "Name",
     "nameHint": "Shown in the fleet. The instance’s own name is not read.",
     "url": "Address",
@@ -44,6 +45,7 @@
     "modeCluster": "Cluster",
     "scopesOk": "Scopes: {{scopes}}",
     "warnNoNetwork": "The key accepts any source address. Restrict it to {{address}} on the instance.",
+    "warnNoNetworkNoAddress": "The key accepts any source address. Restrict it to the console’s address on the instance.",
     "warnNoExpiry": "The key never expires. Set an expiry on the instance.",
     "warnExpiry": "The key expires on {{date}}. The console will warn {{days}} days before.",
     "warnSettings": "This key can read the instance settings, which the console does not use.",
@@ -63,6 +65,7 @@
   "edit": {
     "title": "Edit {{name}}",
     "urlChange": "Changing the address or the trust mode erases the stored key: paste it again and confirm the certificate again.",
+    "changeTrust": "Change the trust mode",
     "save": "Save",
     "saved": "{{name}} was saved."
   },
@@ -107,7 +110,9 @@
     "identityReview": "Review the identity",
     "401": "The API key was refused (401). It may be revoked, expired or mistyped.",
     "403network": "The key is not allowed from the console’s address {{address}} (403). Add it to the key’s allowed networks on the instance.",
+    "403networkNoAddress": "The key is not allowed from the console’s address (403). Add it to the key’s allowed networks on the instance.",
     "403allowlist": "The instance’s administration access list refuses the console’s address {{address}} (403).",
+    "403allowlistNoAddress": "The instance’s administration access list refuses the console’s address (403).",
     "503": "The instance is in safe mode: {{reason}}.",
     "redirect": "The instance answered with a redirect to {{location}}. The console does not follow redirects: enter the final address.",
     "noRoute": "This instance has no state route: UCM 3.1 or later is required.",
