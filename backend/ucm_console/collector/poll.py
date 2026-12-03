@@ -147,6 +147,11 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
             # an identity_changed answer comes from another instance: only its state and cause are kept
             if answered and judgement.state != states.IDENTITY_CHANGED:
                 values.update(data=states.kept(reply.data), last_answer_at=int(now))
+                reported = reply.data.get("instance_id")
+                if row["instance_id"] is None and isinstance(reported, str) and reported == clean(reported, 64):
+                    # enrolled without an identity: the first one reported is kept, a later change is then seen
+                    instance_columns["instance_id"] = reported
+                    values["identity"] = states.CONFIRMED
                 mode = reply.data.get("mode") or {}
                 version = reply.data.get("version")
                 instance_columns.update(version=clean(version, 40) if isinstance(version, str) else None,
@@ -183,6 +188,11 @@ def _write(engine, lease, token, row, values, previous, instance_columns, now):
         current = conn.execute(text(f"SELECT revision FROM instances WHERE id = :i{lock}"), {"i": row["id"]}).scalar()
         if current is None or current != row["revision"]:
             return False
+        changed = {k: v for k, v in instance_columns.items() if row.get(k) != v}
+        if "instance_id" in changed and store.duplicate(conn, instance_id=changed["instance_id"]):
+            # another enrolled instance reports it: not learnt, the identity stays unconfirmed
+            del changed["instance_id"]
+            values["identity"] = states.UNCONFIRMED
         names = list(STATE_COLUMNS)
         updates = ", ".join(f"{n} = excluded.{n}" for n in names if n != "instance_id")
         conn.execute(text(f"INSERT INTO instance_state ({', '.join(names)}) VALUES ({', '.join(':' + n for n in names)}) "
@@ -191,7 +201,6 @@ def _write(engine, lease, token, row, values, previous, instance_columns, now):
             conn.execute(text("INSERT INTO state_transitions (instance_id, at, from_state, to_state, cause) "
                               "VALUES (:i, :at, :f, :t, :c)"),
                          {"i": row["id"], "at": now, "f": previous, "t": values["state"], "c": values["cause"]})
-        changed = {k: v for k, v in instance_columns.items() if row.get(k) != v}
         if changed:
             store.update(conn, row["id"], row["revision"], changed)
     return True

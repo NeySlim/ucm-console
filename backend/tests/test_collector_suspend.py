@@ -1,5 +1,5 @@
 """A changed certificate or identity stops every request until a console_admin confirms; a null identity does not."""
-from tests.support.collector import instance, poll, state, state_requests, transitions
+from tests.support.collector import instance, make_collector, poll, state, state_requests, transitions
 from tests.support.fake_instance import make_certificate, state_answer
 
 pytest_plugins = ("tests.support.loopback", "tests.support.inventory", "tests.support.collector_fixtures")
@@ -93,3 +93,36 @@ def test_polling_resumes_after_confirmation(admin, fake_instance, enrolled, coll
     assert state(admin.env.app, enrolled)["state"] == "up"
     assert [t["to_state"] for t in transitions(admin.env.app, enrolled)] == [
         "up", "tls_mismatch", "up", "identity_changed", "up"]
+
+
+def test_identity_learnt_at_the_first_answer_then_watched(admin, fake_instance, second_instance, app, auth):
+    fake_instance.respond(set={"instance_id": None})
+    ident = admin.added(fake_instance)["id"]
+    assert instance(app, ident)["instance_id"] is None
+    collector = make_collector(app, auth.clock)
+    try:
+        fake_instance.respond()
+        poll(collector, ident)
+        learnt = state_answer()["instance_id"]
+        assert instance(app, ident)["instance_id"] == learnt
+        assert (state(app, ident)["state"], state(app, ident)["identity"]) == ("up", "confirmed")
+        fake_instance.respond(set={"instance_id": "f" * 32})
+        poll(collector, ident)
+        assert state(app, ident)["state"] == "identity_changed"
+        assert instance(app, ident)["instance_id"] == learnt
+    finally:
+        collector.close()
+
+
+def test_identity_of_another_instance_is_not_learnt(admin, fake_instance, second_instance, app, auth):
+    taken = admin.added(fake_instance)["id"]
+    second_instance.respond(set={"instance_id": None})
+    ident = admin.added(second_instance, name="other", url="https://b.instance.test")["id"]
+    collector = make_collector(app, auth.clock)
+    try:
+        second_instance.respond(set={"instance_id": instance(app, taken)["instance_id"]})
+        poll(collector, ident)
+        assert instance(app, ident)["instance_id"] is None
+        assert (state(app, ident)["state"], state(app, ident)["identity"]) == ("up", "unconfirmed")
+    finally:
+        collector.close()

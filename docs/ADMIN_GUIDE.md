@@ -131,7 +131,7 @@ The collector polls each instance once a period and keeps what it last read; the
 | `identity_changed` | it reports another `instance_id` than the one enrolled; polling stops | accept the new identity only after a reinstallation made on purpose, otherwise remove the instance |
 | `unsupported` | no state route (UCM older than 3.1) or a state of an unknown shape | update the instance |
 
-In `down`, `auth_failed`, `tls_mismatch` and `identity_changed`, the values shown are those of the last answer, with their age; they are never shown as fresh. An instance that reports no `instance_id` (its database does not answer) stays polled, with its identity shown as unconfirmed. Every change of state is kept, with its cause, for `collector.retention_days`.
+In `down`, `auth_failed`, `tls_mismatch` and `identity_changed`, the values shown are those of the last answer, with their age; they are never shown as fresh. An instance that reports no `instance_id` (its database does not answer) stays polled, with its identity shown as unconfirmed. One enrolled without an `instance_id` keeps the first one it reports, unless another enrolled instance already has it; a later change is then `identity_changed`. Every change of state is kept, with its cause, for `collector.retention_days`.
 
 Once an hour the collector also reads its key again: the scopes, networks and expiry shown are refreshed, a scope wider than the console allows is flagged (the key is kept: replace it with a narrower one), and on UCM 3.1 to 3.4 a key of the same account that the console does not hold is flagged.
 
