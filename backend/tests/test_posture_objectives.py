@@ -1,12 +1,17 @@
 """Backup objectives: the strictest label wins, a default, env:production preset; changed by an admin with a code."""
+import threading
+import time
+
 import pytest
 from sqlalchemy import text
 
 from tests.support import audit as journal
+from tests.support.database import on_postgres
 from tests.support.inventory import sign_in_admin
 from tests.support.posture import NOW, data, fleet_states, iso, put_state, scoped_viewer
 from ucm_console import db
 from ucm_console.collector.scheduler import PERIOD
+from ucm_console.posture import objectives
 
 
 @pytest.fixture
@@ -120,3 +125,46 @@ def test_viewer_sees_the_objectives_of_its_labels(admin, auth):
     viewer = scoped_viewer(auth, "vera", ["env:lab"])
     assert viewer.get("/api/v1/objectives").get_json()["data"] == {
         "default_hours": 168, "objectives": [{"label": "env:lab", "backup_max_age_hours": 48}]}
+
+
+def _someone_waits_on_a_lock(app, timeout=10.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with db.engine_of(app).connect() as conn:
+            if conn.execute(text("SELECT COUNT(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' "
+                                 "AND datname = current_database()")).scalar_one():
+                return True
+        time.sleep(0.05)
+    return False
+
+
+@pytest.mark.skipif(not on_postgres(), reason="PostgreSQL only: SQLite serialises every writer")
+def test_two_changes_at_once_never_merge_their_tables(admin, auth, monkeypatch):
+    app = admin.env.app
+    other = sign_in_admin(auth, "erin")
+    fresh = other.code()
+    second = {"default_hours": 48, "objectives": [{"label": "env:lab", "backup_max_age_hours": 12}]}
+    original = objectives.write
+    seen = {}
+
+    def put_second():
+        seen["put"] = other.browser.put("/api/v1/objectives", json=second, headers=fresh)
+
+    def write_then_let_the_second_in(conn, table, now):
+        original(conn, table, now)
+        if "writer" not in seen:
+            # the first change has written, not committed: the second one runs now
+            seen["writer"] = threading.Thread(target=put_second)
+            seen["writer"].start()
+            seen["waited"] = _someone_waits_on_a_lock(app)
+
+    monkeypatch.setattr(objectives, "write", write_then_let_the_second_in)
+    first = _put(admin, {"default_hours": 72, "objectives": [{"label": "env:production", "backup_max_age_hours": 6}]})
+    seen["writer"].join(30)
+    assert seen["waited"] is True
+    assert first.status_code == 200, first.get_json()
+    assert seen["put"].status_code == 200, seen["put"].get_json()
+    # the later change replaced the whole table: nothing of the first one is left
+    assert admin.browser.get("/api/v1/objectives").get_json()["data"] == second
+    with db.engine_of(app).connect() as conn:
+        assert conn.execute(text("SELECT COUNT(*) FROM objectives")).scalar_one() == 2

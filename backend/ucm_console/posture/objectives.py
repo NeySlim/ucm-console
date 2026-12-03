@@ -64,6 +64,14 @@ def parse(body):
             "objectives": [{"label": k, "backup_max_age_hours": v} for k, v in sorted(out.items())]}
 
 
+def hold_against_writers(conn):
+    """A table change runs wholly after another: two at once would each keep the rows the other inserted.
+    Taken after hold_against_rename (scopes then objectives, the rename's order); SQLite's immediate
+    transaction already serialises them."""
+    if conn.dialect.name == "postgresql":
+        conn.execute(text("LOCK TABLE objectives IN SHARE ROW EXCLUSIVE MODE"))
+
+
 def write(conn, table, now):
     """Replace every objective in the caller's transaction, which already holds off a label rename."""
     conn.execute(text("DELETE FROM objectives"))
@@ -75,4 +83,4 @@ def write(conn, table, now):
                      {"l": row["label"], "h": row["backup_max_age_hours"], "t": now})
 
 
-__all__ = ["ObjectiveError", "LabelError", "read", "for_labels", "parse", "write"]
+__all__ = ["ObjectiveError", "LabelError", "read", "for_labels", "parse", "hold_against_writers", "write"]

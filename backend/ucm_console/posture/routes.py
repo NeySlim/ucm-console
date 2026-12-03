@@ -185,6 +185,7 @@ def update_objectives():
     with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
         # wholly before or after a label rename, which carries the objectives' labels along
         label_store.hold_against_rename(conn)
+        objectives.hold_against_writers(conn)
         before = objectives.read(conn)
         objectives.write(conn, wanted, clock.now())
         after = objectives.read(conn)
