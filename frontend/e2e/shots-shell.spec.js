@@ -23,6 +23,8 @@ test('shell with its menus open', async ({ browser }, testInfo) => {
     const page = await context.newPage()
     const errors = watchErrors(page)
     await page.goto('/overview')
+    // the page drawn first: the menus open over the overview, not over its loading line
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     await page.getByRole('button', { name: /Scope/ }).click()
     await page.screenshot({ path: path.join(shotDir(testInfo), `shell-overview-${c.theme}-${c.mode}-${c.lang}-scope-open.png`) })
     await page.keyboard.press('Escape')
