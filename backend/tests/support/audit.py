@@ -24,6 +24,12 @@ def rows(app):
         return [dict(r._mapping) for r in conn.execute(text("SELECT * FROM audit_log ORDER BY rank"))]
 
 
+def entries(app):
+    """The journal as entries (details parsed), whatever process wrote them."""
+    with db.engine_of(app).connect() as conn:
+        return [chain.from_row(r) for r in conn.execute(text("SELECT * FROM audit_log ORDER BY rank"))]
+
+
 def execute(app, sql, params=None):
     with db.engine_of(app).begin() as conn:
         conn.execute(text(sql), params or {})

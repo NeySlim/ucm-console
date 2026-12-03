@@ -1,5 +1,5 @@
 from tests.support.auth import PASSWORD
-from ucm_console import audit_sink
+from tests.support import audit as journal
 
 
 def test_password_then_totp_opens_a_session(auth):
@@ -32,7 +32,8 @@ def test_refusal_is_the_same_for_unknown_and_wrong_password(auth):
         seen.append((resp.status_code, resp.get_json(), resp.headers.get("Set-Cookie"), resp.headers.get("Retry-After")))
     assert seen[0] == seen[1] == seen[2]
     assert seen[0][0] == 401 and seen[0][1]["error"]["code"] == "refused" and seen[0][2] is None
-    entries = audit_sink.memory_entries(auth.app)
+    entries = journal.entries(auth.app)
+    assert [e for e in entries if e["action"] == "auth.sign_in" and e["result"] == "failed"]
     assert not any("wrong password" in repr(e) or PASSWORD in repr(e) for e in entries)
 
 

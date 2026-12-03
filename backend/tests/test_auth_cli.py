@@ -4,7 +4,8 @@ import re
 import pytest
 from sqlalchemy import text
 
-from ucm_console import audit_sink, cli, db
+from tests.support import audit as journal
+from ucm_console import cli, db
 
 @pytest.fixture
 def console_env(config, monkeypatch):
@@ -32,7 +33,7 @@ def _temporary(out):
 def test_create_admin_writes_an_audit_entry_as_cli(console_env, capsys, app):
     assert cli.main(["create-admin", "--username", "Root", "--email", "root@example.com"]) == 0
     _temporary(capsys.readouterr().out)
-    entries = audit_sink.memory_entries(console_env[-1])
+    entries = journal.entries(console_env[-1])
     created = [e for e in entries if e["action"] == "operators.create"]
     assert len(created) == 1
     assert created[0]["actor"] == "cli" and created[0]["result"] == "ok"
@@ -45,7 +46,7 @@ def test_create_admin_writes_an_audit_entry_as_cli(console_env, capsys, app):
 
     assert cli.main(["create-admin", "--username", "root"]) == 2
     assert "taken" in capsys.readouterr().err
-    refused = [e for e in audit_sink.memory_entries(console_env[-1]) if e["action"] == "operators.create"]
+    refused = [e for e in journal.entries(console_env[-1]) if e["action"] == "operators.create"]
     assert refused[-1]["result"] == "refused" and refused[-1]["actor"] == "cli"
 
 
@@ -72,7 +73,7 @@ def test_no_secret_in_logs(console_env, capsys, caplog, app, auth):
     secrets_seen += ["my own long passphrase", "wrong but close passphrase", "another long passphrase",
                      secret, b.cookie(), *codes]
 
-    entries = audit_sink.memory_entries(console_env[-1]) + audit_sink.memory_entries(app)
+    entries = journal.entries(app)
     assert any(e["action"] == "account.password.change" and e["result"] == "ok" for e in entries)
     seen = "\n".join([caplog.text, printed.err, repr(entries)])
     for value in secrets_seen:
