@@ -31,11 +31,13 @@ const CAUSE = {
   forbiddenAddress: 'instances:history.cause.forbiddenAddress',
 }
 
-function Cause({ code }) {
+// `invalid` into auth_failed is a 403 the instance did not type: a refusal, not a malformed answer
+function Cause({ code, to }) {
   const { t } = useTranslation()
   if (!code) return '–'
+  if (code === 'invalid' && to === 'auth_failed') return t('instances:history.cause.invalid403')
   const key = Object.hasOwn(CAUSE, code) ? CAUSE[code] : null
-  return key ? t(key) : <span title={bounded(code, 64)}>{t('instances:history.cause.other')}</span>
+  return key ? t(key) : t('instances:history.cause.other', { code: bounded(code, 64) })
 }
 
 /** The state transitions the collector recorded on the retention window, newest first. */
@@ -46,7 +48,7 @@ export default function History({ history, now }) {
     { key: 'at', label: t('instances:history.colWhen'), className: 'nw', render: (r) => <Ago at={r.at} now={now} /> },
     { key: 'from', label: t('instances:history.colFrom'), render: (r) => (r.from ? <StatePill state={r.from} /> : '–') },
     { key: 'to', label: t('instances:history.colTo'), render: (r) => <StatePill state={r.to} /> },
-    { key: 'cause', label: t('instances:history.colCause'), render: (r) => <Cause code={r.cause} /> },
+    { key: 'cause', label: t('instances:history.colCause'), render: (r) => <Cause code={r.cause} to={r.to} /> },
   ]
   return (
     <Card title={t('instances:history.title')} flush data-card="history">

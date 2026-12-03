@@ -19,14 +19,20 @@ describe('History', () => {
     // the cause reads as a phrase, never the raw code
     expect(within(rows[0]).getByText('No answer in time')).toBeInTheDocument()
     expect(within(rows[0]).queryByText('timeout')).toBeNull()
-    expect(within(rows[1]).getByText('Answered')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('Answered, all checks pass')).toBeInTheDocument()
     expect(within(rows[1]).getByText('First poll pending')).toBeInTheDocument()
 
     document.body.innerHTML = ''
     render(<History history={{ retention_days: 30, transitions: [{ at: iso(60), from: 'up', to: 'degraded', cause: 'nodeLate' }, { at: iso(120), from: 'up', to: 'down', cause: 'somethingNew' }] }} now={NOW} />)
     expect(screen.getByText('A node stopped answering')).toBeInTheDocument()
-    // a code this interface does not know: a phrase, the code kept in the title
-    expect(screen.getByText('Other cause')).toHaveAttribute('title', 'somethingNew')
+    // a code this interface does not know: a phrase that shows the code
+    expect(screen.getByText('Other cause (somethingNew)')).not.toHaveAttribute('title')
+
+    // an untyped refusal (403) reads as such; an answer outside the contract keeps its phrase
+    document.body.innerHTML = ''
+    render(<History history={{ retention_days: 30, transitions: [{ at: iso(60), from: 'up', to: 'auth_failed', cause: 'invalid' }, { at: iso(120), from: 'pending', to: 'down', cause: 'invalid' }] }} now={NOW} />)
+    expect(screen.getByText('Request refused (403)')).toBeInTheDocument()
+    expect(screen.getByText('Answer outside the state contract')).toBeInTheDocument()
 
     document.body.innerHTML = ''
     render(<History history={{ retention_days: 30, transitions: [] }} now={NOW} />)
