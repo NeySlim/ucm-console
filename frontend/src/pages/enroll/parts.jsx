@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
 import PasswordInput from '../../auth/PasswordInput.jsx'
 import Field from '../../components/Field.jsx'
@@ -6,6 +7,18 @@ import { CheckLine } from './Diagnostic.jsx'
 import { formatDate, formatFingerprint } from './format.js'
 
 const message = (t, m) => (!m ? null : typeof m === 'string' ? t(m) : t(m.key, m.params))
+
+/** A SHA-256 in full, pairs joined by colons; a line may break after a colon only, never inside a pair. */
+export function Fingerprint({ hex }) {
+  const pairs = formatFingerprint(hex).split(':')
+  return pairs.map((p, i) => (
+    <Fragment key={i}>
+      {i ? ':' : ''}
+      {i ? <wbr /> : null}
+      {p}
+    </Fragment>
+  ))
+}
 
 /** The certificate an instance presents: fingerprint in full, subject, issuer, validity, as plain text. */
 export function CertificateView({ certificate }) {
@@ -16,7 +29,7 @@ export function CertificateView({ certificate }) {
     <div className="cert-view">
       <dl className="kv">
         <dt>{t('enroll:add.certFingerprint')}</dt>
-        <dd className="mono fp" data-fingerprint>{formatFingerprint(certificate.fingerprint)}</dd>
+        <dd className="mono fp" data-fingerprint><Fingerprint hex={certificate.fingerprint} /></dd>
         <dt>{t('enroll:add.certSubject')}</dt>
         <dd className="mono">{certificate.subject}</dd>
         <dt>{t('enroll:add.certIssuer')}</dt>

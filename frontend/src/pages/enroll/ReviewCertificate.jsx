@@ -7,8 +7,7 @@ import Icon from '../../components/Icon.jsx'
 import { useToast } from '../../components/Toast.jsx'
 import Diagnostic from './Diagnostic.jsx'
 import { codeRefusal, issueOf } from './diagnostics.js'
-import { formatFingerprint } from './format.js'
-import { CertificateView, CodeField, ConfirmFingerprint } from './parts.jsx'
+import { CertificateView, CodeField, ConfirmFingerprint, Fingerprint } from './parts.jsx'
 import '../../styles/auth.css'
 import '../../styles/enroll.css'
 
@@ -97,9 +96,9 @@ function Review({ instance, onClose, onTrusted }) {
         <Diagnostic issue={issue} />
         <dl className="kv pins">
           <dt>{t('enroll:tls.confirmed')}</dt>
-          <dd className="mono fp" data-pin="confirmed">{instance.public_key_sha256 ? formatFingerprint(instance.public_key_sha256) : ABSENT}</dd>
+          <dd className="mono fp" data-pin="confirmed">{instance.public_key_sha256 ? <Fingerprint hex={instance.public_key_sha256} /> : ABSENT}</dd>
           <dt>{t('enroll:tls.presented')}</dt>
-          <dd className="mono fp" data-pin="presented">{presented ? formatFingerprint(presented) : ABSENT}</dd>
+          <dd className="mono fp" data-pin="presented">{presented ? <Fingerprint hex={presented} /> : ABSENT}</dd>
         </dl>
         {probe ? (
           <>
