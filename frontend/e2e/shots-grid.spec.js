@@ -3,12 +3,13 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { GRID, shootGrid, shotName } from './support/shots.js'
-import { account } from './support/fleet.js'
+import { account, fleetData } from './support/fleet.js'
 import { freshAddress, signedInState } from './support/real.js'
 
 // The common grid on the Instances screen, against the simulated fleet: the six files with the mockup's names,
 // and two runs that give the same files (the date zone is painted over).
 
+const UP = fleetData().instances.filter((e) => e.expected_state === 'up').length
 const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
 
 async function grid(browser, testInfo, baseURL) {
@@ -20,9 +21,14 @@ async function grid(browser, testInfo, baseURL) {
       await context.addCookies(state.cookies)
       await context.setExtraHTTPHeaders({ 'X-Forwarded-For': freshAddress() })
     },
-    ready: (page) => expect(page.locator('li[data-instance]')).toHaveCount(12),
-    // the date zone: the top bar (freshness of the collector) and the foot of the rail (its last round)
-    mask: (page) => [page.locator('header.top'), page.locator('.rail-foot')],
+    // another spec stops one instance for a while: the list refreshes itself until all are back in their states
+    ready: async (page) => {
+      await expect(page.locator('[data-instance]')).toHaveCount(12)
+      await expect(page.locator('tbody [data-state="up"]')).toHaveCount(UP, { timeout: 120000 })
+    },
+    // the date zone: the top bar (freshness of the collector), the foot of the rail (its last round) and the age
+    // of each instance's read
+    mask: (page) => [page.locator('header.top'), page.locator('.rail-foot'), page.locator('[data-read]')],
   })
 }
 
