@@ -184,6 +184,16 @@ The setting `posture.legacy_warning` (boolean, off by default) flags UCM 3.1 to 
 | expiry, backup, version, compliance | `not_read` | `unread` | `state` (no fresh answer) |
 | revocation | `revocation_not_read` | `unread` | |
 
+## Alerts
+
+Opened from the causes of the queue "To handle", on the caller's scope (`?scope=<label>` narrows it). Lifecycle: [ALERTS.md](ALERTS.md).
+
+| Route | Role | Answer |
+|---|---|---|
+| `GET /alerts` | any | `alerts`, newest first: `id`, `instance_id`, `name`, `dimension`, `nature`, `severity` (`action` or `watch`), `severity_changed_at`, `state` (`open`, `acknowledged`, `closed`), `opened_at`, `acknowledged_by`, `acknowledged_at`, `closed_at`, `concordant_reads`. `?state=open` (default) lists the live alerts; `all` adds those closed in the last `?days=` (1 to 400, default 30); else 400 `invalid_state` or `invalid_days` |
+| `GET /alerts/count` | any | `total` and `by_severity` (`action`, `watch`): the alerts in state `open`, not yet acknowledged |
+| `POST /alerts/<id>/acknowledge` | `fleet_operator` | the alert, `acknowledged`; audited as `alert_acknowledged`; an alert outside the scope answers 404, a closed one 409 `alert_closed`; acknowledging twice changes nothing |
+
 ## Audit log
 
 All audit routes need `console_admin`. None edits or deletes an entry.
@@ -251,6 +261,7 @@ The `action` of an entry is one of these codes, the same everywhere (filters, ex
 | `label_created`, `label_renamed`, `label_deleted` | `ok`, `refused` | label created, renamed (`before`, `after`, and `widened`: the operators, `operator_id` and `username`, whose scope named the new name and not the old one, and now reaches the instances of the label) or deleted; a deletion refused while a scope or an objective uses it |
 | `scope_changed` | `ok`, `refused` | scope of an operator changed (`before` and `after`) or refused (`reason`: `scope_empty`, `invalid_scope`) |
 | `objectives_changed` | `ok`, `refused` | backup objectives replaced (`before` and `after`), or refused (`reason`: `invalid_objectives`, `invalid_label`) |
+| `alert_acknowledged` | `ok` | alert acknowledged by an operator (`alert_id`, `dimension`, `nature`); the instance is the alert's |
 | `poll_requested` | `ok`, `refused` | "poll now" asked for an instance, or refused (`reason`: `too_many_requests`, `suspended`, `key_missing`) |
 | `out_of_scope` | `refused` | a request named an instance outside the operator's scope (`details.known: true`) or one that does not exist (`known: false`); `details.action` names the route |
 

@@ -1,0 +1,33 @@
+# Alerts
+
+An alert is raised for a cause of the queue "To handle" (see [POSTURE.md](POSTURE.md)) that lasts, and closes itself when the instance says the cause is gone. Nothing leaves the console at present: alerts are read in the interface and through [the API](API.md#alerts).
+
+## Natures and severities
+
+One alert per cause: the nature is the cause's phrase code (`backup_failed`, `ca_expiring_critical`, `key_expires_soon`, ...) and the dimension it belongs to. Its severity is the verdict of the cause:
+
+- `action`: action required.
+- `watch`: to watch.
+
+The alerts follow the queue exactly. In particular a version one build behind is a watch of the Version dimension, which the queue does not list, so it raises no alert; two builds behind or more is an action and does.
+
+## Life of an alert
+
+- **Opened** when the cause has been seen by three polls in a row. Two reads open nothing, and a cause that appears and disappears faster does not open or close anything.
+- **Closed** when the cause has been absent from three polls in a row, for both severities. No operator gesture closes an alert. A dimension that could not be read (data not fresh or not understood) counts neither way: what it said last is not known to be over.
+- **One live alert per cause.** A cause that comes back after the alert closed opens a new alert, again after three reads.
+- **Severity follows the cause.** A cause that moves from `watch` to `action` (or back) keeps its alert: the severity changes, `severity_changed_at` records when, and an acknowledgement stays.
+- **Acknowledged** by a `fleet_operator` or a `console_admin` within their scope. The alert stays in the list, no longer counts as `open`, and is closed only by the cause going. The acknowledgement is in the audit log (`alert_acknowledged`: operator, alert, instance).
+- A node that UCM stops reporting after 15 passes leaves the cluster state: the cause disappears and the alert closes by the rule above; the transition stays in the instance's history.
+
+## What an alert holds
+
+The instance, the dimension and nature, the severity, its state, the instants (opened, severity changed, acknowledged, closed), who acknowledged it, and the number of concordant reads. Never a line of a log, a certificate subject or any text an instance sent.
+
+## Retention
+
+Closed alerts are kept 13 months, then purged by the next poll. Alerts are deleted with their instance.
+
+## Not yet available
+
+Sending by e-mail or webhook, recipients by label, silencing an alert, and a daily digest.
