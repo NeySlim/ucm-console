@@ -18,6 +18,8 @@ const ACTIONS = {
   sessions: () => (code) => api.delete('/account/sessions', { scope: false, freshCode: code }),
 }
 
+const BAD_NOTICES = new Set(['common:loadError', 'auth:acc.changedMeanwhile'])
+
 function useAccount() {
   const [state, setState] = useState({ status: 'loading' })
   const load = useCallback(
@@ -85,6 +87,8 @@ export default function Account() {
     setAsking(null)
     if (what === 'password' && error?.code === 'refused') return setErrors({ current: 'auth:acc.currentRefused' })
     if (what === 'password' && error?.code === 'weak_password') return setErrors({ fresh: 'auth:enroll.weakPassword' })
+    // 409 changed: another change to the password came first; nothing was changed by this one
+    if (what === 'password' && error?.code === 'changed') return setNotice('auth:acc.changedMeanwhile')
     setNotice('common:loadError')
   }
 
@@ -96,7 +100,7 @@ export default function Account() {
     <>
       <PageHeader title={t('auth:acc.title')} />
       {notice ? (
-        <p className={`ui-notice${notice === 'common:loadError' ? ' is-bad' : ''}`} role="status">
+        <p className={`ui-notice${BAD_NOTICES.has(notice) ? ' is-bad' : ''}`} role="status">
           {t(notice)}
         </p>
       ) : null}

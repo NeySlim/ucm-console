@@ -25,6 +25,7 @@ function server() {
       return json(200, { data: { closed } })
     }
     if (path === '/account/sessions') return json(200, { data: sessions })
+    if (path === '/account/password' && init.method === 'PUT') return json(409, { error: { code: 'changed', message: 'Changed.' } })
     return json(404, { error: { code: 'not_found', message: 'Not found.' } })
   }
   return { fetch, calls }
@@ -56,5 +57,23 @@ describe('Account', () => {
     expect(close.headers['X-Fresh-Code']).toBe('123456')
     expect(close.headers['X-CSRF-Token']).toBe('csrf-test-token')
     expect(screen.getByRole('button', { name: 'Close the other sessions' })).toBeDisabled()
+  })
+
+  it('a password changed meanwhile asks to try again', async () => {
+    const { fetch, calls } = server()
+    vi.stubGlobal('fetch', fetch)
+    renderWithSession(<Account />, { path: '/account' })
+    await screen.findByText('192.0.2.20')
+    fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'the current passphrase' } })
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'a brand new passphrase' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Change the password' }))
+    const dialog = screen.getByRole('dialog', { name: 'Confirm with your second factor' })
+    fireEvent.change(within(dialog).getByLabelText('Verification code'), { target: { value: '123456' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm' }))
+
+    const notice = await screen.findByText('Your password changed in the meantime. Try again.')
+    expect(notice).toHaveClass('is-bad')
+    expect(calls.find((c) => c.method === 'PUT').path).toBe('/account/password')
+    expect(screen.getByLabelText('New password')).toHaveValue('a brand new passphrase')
   })
 })
