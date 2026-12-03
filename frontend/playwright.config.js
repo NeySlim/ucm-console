@@ -3,11 +3,11 @@ import { defineConfig, devices } from '@playwright/test'
 // Two projects (scripts/ci/e2e.sh):
 // - static: the built interface served alone by `vite preview` with the console's CSP, every /api/v1 call
 //   answered by the test (e2e/support/static.js);
-// - real: the console started by e2e.sh over HTTPS (CONSOLE_E2E_URL, self-signed certificate), for the
-//   specs of REAL_SPECS; absent when no console runs.
+// - real: the console started by e2e.sh over HTTPS (CONSOLE_E2E_URL, self-signed certificate) with its fake
+//   instances, for the specs of REAL_SPECS; absent when no console runs.
 const PORT = Number(process.env.CONSOLE_E2E_PORT || 4173)
 const REAL_URL = process.env.CONSOLE_E2E_URL || ''
-const REAL_SPECS = /(^|[\\/])(auth|account|shots-auth)\.spec\.js$/
+const REAL_SPECS = /(^|[\\/])(auth|account|shots-auth|enroll|shots-enroll)\.spec\.js$/
 const executablePath = process.env.CONSOLE_E2E_CHROMIUM || undefined
 const browser = { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }
 

@@ -41,6 +41,11 @@ export function collector(scope, { state = 'running', lastRoundSecondsAgo = 12 }
   }
 }
 
+/** The inventory's list of the instances in `scope`, as GET /api/v1/instances gives it. */
+export function instances(scope) {
+  return inScope(scope).map(([id, labels], i) => ({ id: i + 1, name: id, url: `https://${id}.example.com`, labels, trust_mode: 'pin', has_key: true }))
+}
+
 /** Answers /api/v1 on `page` (or a browser context) for an operator of `role`; `scope: false` and
  * `collector: false` leave out the session's scope and the collector route. */
 export async function staticApi(target, options = {}) {
@@ -52,6 +57,8 @@ export async function staticApi(target, options = {}) {
     if (path === '/collector' && options.collector !== false) return json(200, { data: collector(url.searchParams.get('scope'), options.collector) })
     if (path === '/auth/logout') return json(200, { data: null })
     if (path === '/account/backup-codes') return json(200, { data: { remaining: 10 } })
+    if (path === '/instances') return json(200, { data: { instances: instances(url.searchParams.get('scope')), total: inScope(url.searchParams.get('scope')).length } })
+    if (path === '/settings') return json(200, { data: {} })
     if (path === '/account/sessions') return json(200, { data: [{ id: 's1', state: 'active', created_at: 1764763200, last_seen: Math.floor(Date.now() / 1000), address: '192.0.2.10', user_agent: 'Chromium', current: true }] })
     return json(404, { error: { code: 'not_found', message: 'Not found.' } })
   })

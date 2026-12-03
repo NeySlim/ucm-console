@@ -59,26 +59,60 @@ Administration is open to `console_admin` only. Every change below asks for a fr
 
 ## Adding an instance
 
-Adding, editing and removing instances is open to `console_admin` only, and each change asks for a fresh code.
+Adding, editing and removing instances is open to `console_admin` only, and each change asks for a fresh code (a code of the authenticator app or a backup code). Other roles see neither the "Add an instance" entry nor its page.
 
-1. **On the instance**, open My account, API keys, and create a key for this console: with the `read:instance` scope alone, or with the Instance management preset if this console will also start backups and updates later. Restrict it to the console's address and give it an expiry. Use an account for this console only, so the instance's audit log names it.
-2. **In the console**, give a name, the HTTPS address of the instance (or of its load balancer for a cluster), the key and the labels. The console first connects without the key and shows the certificate the instance presents.
-3. **Compare the fingerprint** out of band: the instance shows the SHA-256 of its certificate in Settings, HTTPS, Fingerprint (SHA256). Confirm only if they match, and choose how the console trusts the instance: its public key pinned (a certificate renewed on the same key still passes), a CA you paste in PEM, or the system CAs (offered only when they trust the certificate).
-4. **The console sends the key** only now, and only to the certificate you confirmed: it reads the key's scopes, networks and expiry, then the state of the instance, and stores the key encrypted. It is never shown again.
+"Add an instance", on the Instances page, opens a wizard in three steps.
 
-The key is refused when it lacks `read:instance` or holds any scope other than `read:instance`, `write:backups`, `write:updates` and `read:settings`, wildcards included (`*`, `admin:*`, `read:*`, `*:settings`…): the refusal names the scopes in excess. `read:settings` is accepted with a warning. Other warnings, which do not stop the enrolment: a key bound to no network, a key that never expires, a key that expires within 14 days, an instance of UCM 3.1 to 3.4 (its key reaches more than its scopes, see [SECURITY.md](SECURITY.md#the-key-of-an-instance)), and a cluster, whose key network binding only holds when its load balancer is declared to UCM as a trusted proxy.
+1. **Address and key.** On the instance, open My account, API keys, and create a key for this console: with the `read:instance` scope alone, or with the Instance management preset if this console will also start backups and updates later. Restrict it to the console's address (the wizard names it as your browser reaches the console) and give it an expiry. Use an account for this console only, so the instance's audit log names it. In the console, give a name (the host of the address when left empty), the HTTPS address of the instance (or of its load balancer for a cluster) and labels separated by commas. "Connect" opens a TLS connection without any key and reads the certificate the instance presents.
+2. **Certificate.** Compare the fingerprint, shown in full, with the one the instance shows in Settings, HTTPS, Fingerprint (SHA256). Choose how the console trusts the instance: its public key pinned (offered first; a certificate renewed on the same key still passes), a CA you paste in PEM, or the system CAs (offered only when they trust the certificate). "Next" stays unavailable until you tick "I compared the fingerprint with the instance's and they match"; changing the address on the first step drops that confirmation.
+3. **Checks.** Paste the key and a fresh code, then "Add the instance". The key field is a password field the browser is asked not to fill or keep; it is emptied whenever you leave this step and once the instance is added. The console sends the key only now, and only to the certificate you confirmed: it reads the key's scopes, networks and expiry, then the state of the instance, and stores the key encrypted. It is never shown again. The step then lists what was read (version, single node or cluster, instance ID, scopes) and each warning.
 
-An instance already in the console, by its address or by the `instance_id` it reports, is refused.
+The key is refused when it lacks `read:instance` or holds any scope other than `read:instance`, `write:backups`, `write:updates` and `read:settings`, wildcards included (`*`, `admin:*`, `read:*`, `*:settings`…): the refusal names the scopes in excess, and "Add the instance" stays unavailable until another key is pasted. `read:settings` is accepted with a warning. Other warnings, which do not stop the enrolment: a key bound to no network, a key that never expires, a key that expires within 14 days, an instance of UCM 3.1 to 3.4 (its key reaches more than its scopes, see [SECURITY.md](SECURITY.md#the-key-of-an-instance)), and a cluster, whose key network binding only holds when its load balancer is declared to UCM as a trusted proxy.
+
+An instance already in the console, by its address or by the `instance_id` it reports, is refused: the wizard goes back to the address. If the instance presents another certificate between your comparison and the add, nothing is sent with the key: the wizard goes back to the certificate step with the new fingerprint, to compare again.
+
+### What the diagnostics mean
+
+Each failure of the wizard, and of the boxes below, is told by one sentence.
+
+| Diagnostic | Meaning |
+|---|---|
+| No answer since … | The connection closed before a complete answer, or the instance answered with a server error. |
+| The instance did not answer within … s | No connection, TLS handshake or answer in time: check the address, the route and the firewall. |
+| The console could not connect to … | The name does not resolve, the connection is refused, or the TLS handshake failed. |
+| The certificate presented is not trusted | The CA you pasted, or the system CAs, do not trust the certificate: pin its key or provide its CA. |
+| The instance presents a different key from the one confirmed | The pinned key changed: see [When the certificate changes](#when-the-certificate-changes). |
+| The instance at this address now reports another instance ID | A reinstallation, or a database restored or copied: review the identity or remove the instance. |
+| The API key was refused (401) | The key is revoked, expired or mistyped. |
+| The key is not allowed from the console's address (403) | The key's allowed networks do not hold the console's address: add it on the instance. |
+| The instance's administration access list refuses the console's address (403) | The instance's own access list refuses the console. |
+| The instance is in safe mode | UCM runs in safe mode on the instance, with the reason it gives. |
+| The instance answered with a redirect | The console follows no redirect: enter the final address. |
+| This instance has no state route | UCM 3.1 or later is required. |
+| The instance reports state schema … | This console does not read that schema: update the console. |
+| The answer is larger than … | The answer went past the size limit and was refused. |
+| The answer does not match the state contract | The instance answered something else than UCM's recorded answers. |
+| This address is refused | Loopback, link-local and cloud metadata addresses are never contacted, whatever name leads to them. |
+| This key carries more than the console needs | The scopes in excess are named: create a key with the Instance management preset only. |
+| This key lacks … | The key has no `read:instance`. |
+| The key could not be found among its owner's keys | Paste the key in full, as the instance showed it. |
+| This instance is already in the console as … | Another entry has this address or this instance ID. |
 
 ## Editing an instance
 
-The name and the labels change at once. Changing the address or the trust mode (a pasted CA included) asks to confirm the certificate again and **erases the stored key**: paste the key again (`PUT /api/v1/instances/<id>/key`), and it goes only to the new address. The erased key stays valid on the instance until you revoke it there; the audit log keeps its prefix.
+"Edit" changes the name, the address and the labels; "Save" asks for a fresh code. Changing the address shows the certificate of the new address first, to compare and confirm as in the wizard, and **erases the stored key**: the console then asks for the key again ("Replace the key", `PUT /api/v1/instances/<id>/key`), and it goes only to the new address. The erased key stays valid on the instance until you revoke it there; the audit log keeps its prefix. Changing the trust mode alone (a pasted CA included) goes through the API (`PATCH /api/v1/instances/<id>`) with the same effect.
 
-When the instance presents a new certificate on the same address, confirm it with "Trust the new key": the key is kept. When it reports another `instance_id` (a reinstallation), accept the new identity only if the reinstallation was on purpose; otherwise remove the instance. A key that belongs to another instance than the one known is refused.
+"Replace the key" pastes a new key, checked as in the wizard, through the trust already confirmed.
+
+## When the certificate changes
+
+With a pinned key, a certificate renewed on the same key passes unnoticed. A new key stops every authenticated request to the instance ("The instance presents a different key from the one confirmed"). "Review the certificate" shows the public key confirmed before and the one presented now, side by side, with the certificate presented (fingerprint, subject, issuer, validity). Compare the fingerprint with the one the instance shows, tick the box, give a fresh code, then "Trust the new key": the key of the console is kept, and requests go through again on the new key. Nothing is trusted without the box and the code. With a provided CA or the system CAs, any certificate they trust passes.
+
+When the instance reports another `instance_id` (a reinstallation), "Review the identity" shows the known and the reported ID. Accept the new identity only if the reinstallation was on purpose; otherwise remove the instance and look for the cause. A key that belongs to another instance than the one known is refused.
 
 ## Removing an instance
 
-Type the name of the instance and a fresh code. The console asks the instance to revoke the console's key, then deletes its copy of the key and everything it kept about the instance (labels, and the state history of later versions); nothing on the instance is deleted. If the instance does not answer, the removal goes on and the answer says so with the prefix of the key: revoke that key on the instance yourself. The audit log keeps the removal and how the revocation went.
+"Remove" asks for the name of the instance, typed exactly as it is, and a fresh code; the button stays unavailable until both are given. The console asks the instance to revoke the console's key, then deletes its copy of the key and everything it kept about the instance (labels, and the state history of later versions); nothing on the instance is deleted. If the instance does not answer, the removal goes on and the answer says so with the prefix of the key: revoke that key on the instance yourself. The audit log keeps the removal and how the revocation went.
 
 ## Instance states
 

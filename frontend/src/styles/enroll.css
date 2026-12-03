@@ -1,0 +1,41 @@
+/*
+ * The add wizard and the boxes of an instance (edit, key, certificate, identity, removal): UCM's wide dialog,
+ * steps and check lines on the console's tokens only; no colour of their own.
+ */
+.dlg:has(.add-wizard), .dlg:has(.box-form) { width: min(640px, 100%); }
+.dlg > footer .grow { flex: 1; }
+.add-wizard, .box-form { display: flex; flex-direction: column; gap: 14px; }
+.add-sub { margin-top: -6px; font-size: 12px; }
+.add-lead { font-size: 13px; line-height: 1.6; color: var(--text); }
+.add-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--muted); }
+.add-steps li { display: inline-flex; align-items: center; gap: 7px; }
+.add-steps .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--control); font-variant-numeric: tabular-nums; }
+.add-steps li.on { color: var(--text); font-weight: 600; }
+.add-steps li.on .n { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.add-steps li.done .n { border-color: var(--good); color: var(--good); }
+.diag { align-items: flex-start; }
+.diag-text { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.cert-view { display: flex; flex-direction: column; gap: 8px; }
+.cert-view .kv dd, .pins dd { overflow-wrap: anywhere; }
+.cert-view .kv dd.fp, .pins dd.fp { overflow-wrap: normal; word-break: normal; }
+.add-wizard .stepup, .box-form .stepup { margin-top: 0; }
+.fp { letter-spacing: .2px; line-height: 1.6; }
+.trust-choice { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.trust-choice legend { margin-bottom: 4px; }
+.confirm-fp { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border: 1px solid var(--control); border-radius: 4px; background: var(--raised); }
+.checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.check-line { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--text); }
+.check-line > span:last-child { min-width: 0; overflow-wrap: anywhere; padding-top: 2px; }
+.btn.danger { color: var(--bad); border-color: var(--bad); background: var(--badbg); }
+.btn.danger:hover { background: var(--badbg); filter: brightness(.96); }
+.inst-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); }
+.inst-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.inst-list li:last-child { border-bottom: 0; }
+.inst-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.inst-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+
+@media (max-width: 860px) {
+  .dlg:has(.add-wizard), .dlg:has(.box-form) { width: 100%; }
+  .dlg-scrim:has(.add-wizard), .dlg-scrim:has(.box-form) { padding: 8px; }
+  .inst-list li { padding: 10px 12px; }
+}
