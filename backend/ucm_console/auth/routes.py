@@ -365,10 +365,10 @@ def change_password():
             audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"},
                               conn=conn)
         elif row["password_hash"] != verified:
-            # changed by another request during the hash: the password checked is no longer the current one
+            # changed during the hash (another change, or a rehash at sign-in): not a wrong password
             lockout.withdraw_failure(conn, pending)
-            outcome = "refused"
-            audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"},
+            outcome = "changed"
+            audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "changed_meanwhile"},
                               conn=conn)
         else:
             lockout.withdraw_failure(conn, pending)
@@ -380,6 +380,8 @@ def change_password():
                               conn=conn)
     if outcome == "refused":
         return error("refused", "The current password is not correct.", 400)
+    if outcome == "changed":
+        return error("changed", "The password changed meanwhile. Try again.", 409)
     return ok({"other_sessions_closed": closed, "csrf_token": _csrf()})
 
 

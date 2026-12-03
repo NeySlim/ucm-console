@@ -4,6 +4,7 @@ import time
 
 from sqlalchemy import text
 
+from tests.support import audit as journal
 from tests.support.auth import PASSWORD
 
 from ucm_console import db
@@ -164,7 +165,11 @@ def test_a_password_changed_during_the_hash_is_not_overwritten(auth, monkeypatch
                     json={"current_password": PASSWORD, "new_password": "the one set here"},
                     headers={"X-Fresh-Code": code})
     assert done == [200]
-    assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "refused"
+    # not a wrong password: the one typed may well have been right (a rehash at sign-in changes the hash too)
+    assert resp.status_code == 409 and resp.get_json()["error"]["code"] == "changed"
+    assert "current password is not correct" not in resp.get_json()["error"]["message"]
+    refused = [e for e in journal.entries(auth.app) if (e["action"], e["result"]) == ("password_changed", "refused")]
+    assert refused[-1]["details"]["reason"] == "changed_meanwhile"
     assert _failures(auth.app, "dana") == 0
     monkeypatch.setattr(passwords, "verify_password", real)
     assert auth.browser().post("/api/v1/auth/login", json={"username": "dana", "password": "the one set here"}

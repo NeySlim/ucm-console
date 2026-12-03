@@ -43,6 +43,8 @@ Refusals: 409 `password_change_required`, `password_already_changed`, `already_e
 | `DELETE /account/sessions` | yes | | `closed`: the other sessions |
 | `DELETE /account/sessions/<id>` | yes | | `closed`; 404 `not_found` for a session that is not yours |
 
+Refusals of `PUT /account/password`: 400 `refused` (the current password is wrong), `weak_password`; 409 `changed` (the password changed while it was being checked: try again).
+
 ## Operators (`console_admin`)
 
 | Route | Code | Body | Answer |
