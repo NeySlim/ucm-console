@@ -1,0 +1,4 @@
+/* The alerts page: the glyph of the severity beside the title, as the mockup's V.alerts */
+.alert-title { display: flex; gap: 8px; align-items: center; }
+.alert-title b { font-weight: 600; }
+.alerts-notice { margin-bottom: 16px; }

@@ -1,0 +1,35 @@
+{
+  "title": "Alerts",
+  "lead": "One alert per cause, closed by itself when the instance says the cause is gone.",
+  "filters": "Alerts shown",
+  "filter": {
+    "open": "Open",
+    "openCount": "Open · {{count}}",
+    "all": "All, 30 days"
+  },
+  "card": "Alerts",
+  "col": {
+    "alert": "Alert",
+    "instance": "Instance",
+    "since": "Since",
+    "state": "State",
+    "by": "By",
+    "action": "Action"
+  },
+  "state": {
+    "open": "Open",
+    "acknowledged": "Acknowledged",
+    "closed": "Closed by itself"
+  },
+  "acknowledge": "Acknowledge",
+  "foot": "An alert carries the instance, the state and the time. Never a log line, a subject or anything an instance answered.",
+  "emptyOpen": "No open alert",
+  "emptyOpenText": "An alert opens when three polls in a row see a cause of the queue “To handle”, and closes by itself when three polls in a row no longer see it.",
+  "emptyAll": "No alert in the last 30 days",
+  "loadError": "The alerts could not be read.",
+  "retry": "Try again",
+  "ackClosed": "This alert closed by itself in the meantime.",
+  "ackFailed": "The alert was not acknowledged. Try again.",
+  "count_one": "{{count}} open alert",
+  "count_other": "{{count}} open alerts"
+}

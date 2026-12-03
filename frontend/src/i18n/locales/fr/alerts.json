@@ -1,0 +1,35 @@
+{
+  "title": "Alertes",
+  "lead": "Une alerte par cause, close d’elle-même quand l’instance dit que la cause a disparu.",
+  "filters": "Alertes affichées",
+  "filter": {
+    "open": "Ouvertes",
+    "openCount": "Ouvertes · {{count}}",
+    "all": "Toutes, 30 jours"
+  },
+  "card": "Alertes",
+  "col": {
+    "alert": "Alerte",
+    "instance": "Instance",
+    "since": "Depuis",
+    "state": "État",
+    "by": "Par",
+    "action": "Action"
+  },
+  "state": {
+    "open": "Ouverte",
+    "acknowledged": "Prise en compte",
+    "closed": "Fermée d’elle-même"
+  },
+  "acknowledge": "Prendre en compte",
+  "foot": "Une alerte porte l’instance, l’état et l’heure. Jamais une ligne de journal, un sujet ni une réponse d’instance.",
+  "emptyOpen": "Aucune alerte ouverte",
+  "emptyOpenText": "Une alerte s’ouvre quand trois interrogations de suite voient une cause de la file « À traiter », et se ferme d’elle-même quand trois interrogations de suite ne la voient plus.",
+  "emptyAll": "Aucune alerte ces 30 derniers jours",
+  "loadError": "Les alertes n’ont pas pu être lues.",
+  "retry": "Réessayer",
+  "ackClosed": "Cette alerte s’est fermée d’elle-même entre-temps.",
+  "ackFailed": "L’alerte n’a pas été prise en compte. Réessayez.",
+  "count_one": "{{count}} alerte ouverte",
+  "count_other": "{{count}} alertes ouvertes"
+}
