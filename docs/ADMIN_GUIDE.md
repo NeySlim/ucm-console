@@ -20,6 +20,18 @@ The same command restores access when no administrator can sign in: it creates a
 | `fleet_operator` | as `fleet_viewer`, and act on instances (later versions) |
 | `console_admin` | everything, including operators and console settings |
 
+A `fleet_viewer` or `fleet_operator` sees only the instances of their scope; a `console_admin` sees them all, whatever scope is recorded for them.
+
+## Giving a role and a scope
+
+Set the role when you create the operator, or change it later. Then give the scope with `PUT /api/v1/operators/<id>/scope` (see [API.md](API.md#roles-and-scopes)), which asks for a fresh code. A scope is one of:
+
+- **All instances** (`all`);
+- **Instances carrying these labels** (`labels`): an instance is in scope when it carries at least one of them, including instances labelled later;
+- **These instances** (`instances`), named by their ids.
+
+An empty scope is refused. Until a scope is given, a new `fleet_viewer` or `fleet_operator` sees no instance. Changing a scope gives every open session of the operator a new id: their browser must sign in again, and the new scope applies at once. Every change is written to the audit log with the scope before and after.
+
 ## Operators
 
 Administration is open to `console_admin` only. Every change below asks for a fresh code from the administrator's authenticator app (or one of their backup codes), except lifting a lock.

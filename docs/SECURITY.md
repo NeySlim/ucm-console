@@ -82,7 +82,17 @@ Private networks are allowed: instances live there. No setting, environment vari
 
 ## Access policy
 
-Every route declares its minimal role, its scope and whether it needs a fresh second-factor code; a route without a declaration is refused. Routes that need scopes are refused until that check exists.
+Every route declares its minimal role, its scope and whether it needs a fresh second-factor code; a route without a declaration is refused. A test walks every route of the application and fails on a route without a declaration, or on a route about one instance that does not name it.
+
+## Roles and scopes
+
+Three fixed roles, one per operator: `fleet_viewer` reads; `fleet_operator` can do everything a `fleet_viewer` can, and will act on instances; `console_admin` sees every instance and administers the console. `GET /api/v1/roles` gives the roles and what each may do.
+
+A `fleet_viewer` or `fleet_operator` sees only the instances of their scope: the whole fleet, the instances carrying at least one of a set of labels, or a list of instances. The scope is read from the database at every request, so a label added to an instance, or a changed scope, takes effect at the next request. An operator with no scope recorded sees no instance; an empty scope cannot be saved.
+
+- **Nothing outside the scope.** A list or a count of instances is computed on the caller's scope by the server: no route answers with the name, address or identifier of an instance outside it, nor with a total that counts it.
+- **Outside and unknown answer alike.** A request about an instance outside the scope gets the same 404 `not_found`, with the same body, as a request about an instance that does not exist. Both are written to the audit log as `out_of_scope`, with whether the instance exists.
+- **Who changes a scope.** Only a `console_admin`, with a fresh second-factor code. The audit log keeps the scope before and after. The operator's open sessions get new ids, so their browser must sign in again.
 
 ## Who can sign in
 
