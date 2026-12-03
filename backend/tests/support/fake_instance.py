@@ -136,7 +136,7 @@ def verify_answer(generation="recent", permissions=("read:instance",), key_id=7,
 
 
 class FakeInstance:
-    """`behaviour` keys (see respond): status, redirect, too_large, delay, trickle, close, body, drop."""
+    """`behaviour` keys (see respond): status, message, redirect, too_large, delay, trickle, close, body, drop."""
 
     def __init__(self, names=(DEFAULT_NAME,), *, case="system_instance", generation="recent", version=None,
                  api_key=None, certificate=None, key_id=7, permissions=("read:instance",)):
@@ -146,6 +146,7 @@ class FakeInstance:
         self.key_id = key_id
         self.permissions = tuple(permissions)
         self.listed_prefix = None   # the prefix the legacy list shows for the key, when not its own
+        self.row_missing = False    # verify takes the key, its own row answers 404 "API key not found"
         self.revoked = []
         self.connections = []
         self.behaviour = {}
@@ -307,14 +308,18 @@ class FakeInstance:
 
     def _answer(self, method, path, headers):
         b = self.behaviour
+        # "{authorization}" in a redirect or a message stands for the header received: an echoing proxy
+        echo = headers.get("authorization", "")
         if b.get("redirect"):
-            return 302, {"Location": b["redirect"], "Content-Length": "0"}, b""
+            return 302, {"Location": b["redirect"].replace("{authorization}", echo), "Content-Length": "0"}, b""
         if b.get("too_large"):
             return 200, {"Content-Type": "application/json"}, b""
         if b.get("body") is not None:
             return 200, {"Content-Type": b.get("content_type", "application/json"),
                          "Content-Length": str(len(b["body"]))}, b["body"]
         status = b.get("status")
+        if b.get("message") is not None:
+            return _problem(status, b["message"].replace("{authorization}", echo))
         if status == "403network":
             return _problem(403, KEY_NETWORK_REFUSAL)
         if status == "403allowlist":
@@ -343,7 +348,7 @@ class FakeInstance:
             return _ok([self._row(3, "ucm_ak_ZZZZ"), self._row(self.key_id, self.listed_prefix or self.key_prefix)])
         if path.startswith("/api/v2/account/apikeys/"):
             key_id = path.rsplit("/", 1)[1]
-            if not key_id.isdigit() or int(key_id) != self.key_id:
+            if not key_id.isdigit() or int(key_id) != self.key_id or self.row_missing:
                 return _problem(404, "API key not found")
             if method == "GET":
                 return _ok(self._row(self.key_id, self.key_prefix))

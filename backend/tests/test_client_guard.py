@@ -51,6 +51,8 @@ REFUSED = {
     "metadata-alibaba": "100.100.100.200",
     "metadata-oracle": "192.0.0.192",
     "metadata-v6": "fd00:ec2::254",
+    "metadata-gcp-v6": "fd20:ce::254",
+    "metadata-eks-pod-identity-v6": "fd00:ec2::23",
     "unspecified": "0.0.0.0",
     "unspecified-v6": "::",
     "multicast": "224.0.0.251",
@@ -123,6 +125,38 @@ def test_own_address_is_what_this_host_can_bind():
     assert guard.is_own_address(guard.parse("127.0.0.1"))
     assert not guard.is_own_address(guard.parse("192.0.2.77"))
     assert not guard.is_own_address(guard.parse("2001:db8::77"))
+
+
+FIB_TRIE = """Main:
+  +-- 0.0.0.0/0 3 0 5
+     |-- 0.0.0.0
+        /0 universe UNICAST
+     +-- 10.1.2.0/24 2 0 2
+        |-- 10.1.2.0
+           /24 link UNICAST
+        |-- 10.1.2.3
+           /32 host LOCAL
+        |-- 10.1.2.255
+           /32 link BROADCAST
+"""
+IF_INET6 = ("fe80000000000000be2411fffe492c67 02 40 20 80    eth0\n"
+            "fd123456000000000000000000000007 02 40 00 80    eth0\n")
+
+
+def test_any_address_binds_then_the_interfaces_decide(monkeypatch, tmp_path):
+    from ucm_console.instance_client import guard
+
+    (tmp_path / "fib_trie").write_text(FIB_TRIE)
+    (tmp_path / "if_inet6").write_text(IF_INET6)
+    monkeypatch.setattr(guard, "_FIB_TRIE", str(tmp_path / "fib_trie"))
+    monkeypatch.setattr(guard, "_IF_INET6", str(tmp_path / "if_inet6"))
+    # ip_nonlocal_bind: this host binds any address, the sentinel included
+    monkeypatch.setattr(guard, "_bindable", lambda address: True)
+    assert guard.is_own_address(guard.parse("10.1.2.3"))
+    assert guard.is_own_address(guard.parse("fd12:3456::7"))
+    assert not guard.is_own_address(guard.parse("10.1.2.4"))
+    assert not guard.is_own_address(guard.parse("10.1.2.255"))
+    assert not guard.is_own_address(guard.parse("fd12:3456::8"))
 
 
 def test_one_refused_address_refuses_the_name():

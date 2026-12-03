@@ -16,6 +16,8 @@ CLOUD_METADATA = frozenset(ipaddress.ip_address(a) for a in (
     "192.0.0.192",       # Oracle Cloud
     "169.254.42.42",     # Scaleway
     "fd00:ec2::254",     # AWS IPv6
+    "fd00:ec2::23",      # AWS EKS Pod Identity Agent, IPv6 (IPv4 169.254.170.23 is link-local)
+    "fd20:ce::254",      # GCP IPv6 (IPv6-only instances)
     "fd00:42::42",       # Scaleway IPv6
 ))
 
@@ -34,6 +36,9 @@ _IPV4_COMPATIBLE = ipaddress.ip_network("::/96")
 _ISATAP_IDENTIFIERS = (0x00005EFE, 0x02005EFE)
 # never assigned to a host: if it binds, this host binds any address and the probe tells nothing
 _BIND_SENTINEL = {4: "203.0.113.254", 6: "2001:db8::fe"}
+# the addresses of the interfaces, read when the probe tells nothing (ip_nonlocal_bind)
+_FIB_TRIE = "/proc/net/fib_trie"
+_IF_INET6 = "/proc/net/if_inet6"
 
 
 def _bits(value, first, last):
@@ -95,10 +100,47 @@ def _bindable(address):
         sock.close()
 
 
+def _read(path):
+    try:
+        with open(path, encoding="ascii", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def interface_addresses():
+    """Every address assigned to an interface of this host: the LOCAL entries of the IPv4 routing
+    trie and the IPv6 addresses of the interfaces (Linux); on another system, those of the host name."""
+    found, last = set(), None
+    for line in _read(_FIB_TRIE).splitlines():
+        text = line.strip()
+        if text.startswith("|-- "):
+            last = text[4:].strip()
+        elif text.endswith("host LOCAL") and last:
+            found.add(last)
+    for line in _read(_IF_INET6).splitlines():
+        fields = line.split()
+        if fields and len(fields[0]) == 32:
+            found.add(":".join(fields[0][i:i + 4] for i in range(0, 32, 4)))
+    if not found:
+        try:
+            found = {info[4][0] for info in socket.getaddrinfo(socket.gethostname(), None)}
+        except OSError:
+            pass
+    addresses = set()
+    for value in found:
+        try:
+            addresses.add(parse(value))
+        except ValueError:
+            continue
+    return addresses
+
+
 def is_own_address(address):
-    """Whether `address` is assigned to this host: only a local address can be bound."""
+    """Whether `address` is assigned to this host: only a local address can be bound, unless this host
+    binds any address, when the list of its interfaces decides."""
     if _bindable(ipaddress.ip_address(_BIND_SENTINEL[address.version])):
-        return False
+        return address in interface_addresses()
     return _bindable(address)
 
 

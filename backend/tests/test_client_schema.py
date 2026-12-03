@@ -169,3 +169,40 @@ def test_null_only_leaf_takes_its_type():
     answer = verify_answer("recent")
     answer["user"]["custom_role_name"] = "Auditors"
     assert schema.VERIFY_RECENT.errors(answer) == []
+
+
+# Leaves UCM may send null or a value, though its recorded cases hold only one of the two
+# (models/cluster.py, services/cluster_maintenance.py, services/instance_state.py, auth/key_scopes.py).
+BOTH_WAYS = [
+    ("state", "mode.nodes[].version", "3.5"),
+    ("state", "health.maintenance.restored_at", "2026-11-26T10:01:00Z"),
+    ("state", "update.available", True),
+    ("verify", "api_key.expires_at", "2027-11-26T10:00:00Z"),
+    ("verify", "user.custom_role_name", "Auditors"),
+]
+
+
+def _set_leaf(data, path, value):
+    nodes = [data]
+    *parents, last = path.split(".")
+    for part in parents:
+        if part.endswith("[]"):
+            nodes = [item for n in nodes for item in n[part[:-2]]]
+        else:
+            nodes = [n[part] for n in nodes]
+    if last.endswith("[]"):
+        raise ValueError(path)
+    assert nodes
+    for node in nodes:
+        node[last] = value
+
+
+@pytest.mark.parametrize("kind,path,value", BOTH_WAYS, ids=[p for _, p, _ in BOTH_WAYS])
+def test_leaf_ucm_sends_null_or_a_value(kind, path, value):
+    for given in (None, value):
+        if kind == "state":
+            data, shape = state("system_instance_ha_maintenance"), schema.STATE
+        else:
+            data, shape = verify_answer("recent"), schema.VERIFY_RECENT
+        _set_leaf(data, path, given)
+        assert shape.errors(data) == [], (path, given)

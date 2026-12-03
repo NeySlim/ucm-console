@@ -46,7 +46,7 @@ Behind a reverse proxy, declare it in `CONSOLE_TRUSTED_PROXIES`: the console the
 
 ## How the console reaches an instance
 
-All traffic to an instance goes through one client (`instance_client`), over HTTPS only. The API key is sent in the `Authorization: Bearer` header, never in the URL, and never appears in an error message, a log line or a trace.
+All traffic to an instance goes through one client (`instance_client`), over HTTPS only. The API key is sent in the `Authorization: Bearer` header, never in the URL, and never appears in an error message, a log line or a trace: when an instance or a proxy echoes the header back (in an error message or a redirect location), the key is replaced by `[api key]` before the text is kept or cut.
 
 ### Trust modes
 
@@ -70,9 +70,9 @@ The check is made right after the TLS handshake and before the request is writte
 The name of an instance is resolved once per call, the addresses it gives are checked, and the connection goes to one of those addresses: the name is never resolved a second time. If any address is refused, the instance is refused (`forbiddenAddress`):
 
 - loopback, link-local, unspecified and multicast addresses;
-- cloud metadata endpoints (AWS, Azure, GCP, DigitalOcean, Alibaba, Oracle, Scaleway, in IPv4 and IPv6);
+- cloud metadata endpoints (AWS with its EKS Pod Identity Agent, Azure, GCP, DigitalOcean, Alibaba, Oracle, Scaleway, in IPv4 and IPv6);
 - the same addresses written in an IPv6 form that carries an IPv4 address (mapped, compatible, 6to4, Teredo, NAT64, ISATAP);
-- the console's own addresses (the address of `CONSOLE_BIND`, and any address this host can bind).
+- the console's own addresses (the address of `CONSOLE_BIND`, and any address this host can bind; on a host that binds any address, `ip_nonlocal_bind`, the addresses of its interfaces).
 
 Private networks are allowed: instances live there. No setting, environment variable or command-line option opens loopback; the tests reach their local fake instances through a resolver and a connector that only the test code installs, and the address check still runs on what that resolver returns.
 

@@ -72,3 +72,32 @@ def test_unauthenticated_verify_is_401(fake_instance, seam_client):
     with pytest.raises(InstanceError) as err:
         seam_client.verify_key(_pinned(fake_instance))
     assert err.value.code == "401"
+
+
+def test_missing_own_row_is_a_key_diagnostic(fake_instance, seam_client):
+    target = _pinned(fake_instance)
+    for call in (seam_client.read_own_key, seam_client.revoke_own_key):
+        with pytest.raises(InstanceError) as err:
+            call(target, fake_instance.key_id + 1)
+        assert err.value.code == "keyNotFound", call
+    assert fake_instance.revoked == []
+
+
+def test_recent_key_without_its_row_is_not_found(fake_instance, seam_client):
+    fake_instance.row_missing = True
+    reading = seam_client.read_key(_pinned(fake_instance))
+    assert reading.generation == "recent" and not reading.found
+    assert reading.key_id == fake_instance.key_id and reading.key_prefix is None
+
+
+def test_no_route_is_said_of_the_state_route_only(fake_instance, seam_client):
+    fake_instance.respond(status=404)
+    target = _pinned(fake_instance)
+    with pytest.raises(InstanceError) as err:
+        seam_client.read_state(target)
+    assert err.value.code == "noRoute"
+    for call in (seam_client.verify_key, lambda t: seam_client.read_own_key(t, fake_instance.key_id),
+                 lambda t: seam_client.revoke_own_key(t, fake_instance.key_id)):
+        with pytest.raises(InstanceError) as err:
+            call(target)
+        assert err.value.code == "invalid" and err.value.params["status"] == 404

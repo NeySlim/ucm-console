@@ -16,7 +16,7 @@ The CI jobs are thin wrappers around scripts you can run yourself, from the repo
 - `bash scripts/ci/frontend.sh`: lint, unit tests, build and `check:i18n` (run `npm ci` in `frontend/` first).
 - `bash scripts/ci/e2e.sh`: the end-to-end tests and captures of the interface; see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-The `hygiene` job also runs `check-action-pins.sh`, `check-locks.sh`, `check-pg-list.sh` and `check-public-text.sh`, which you can run the same way.
+The `hygiene` job also runs `check-action-pins.sh`, `check-locks.sh`, `check-pg-list.sh` and `check-public-text.sh`, which you can run the same way. `check-action-pins.sh` wants every action pinned by its commit SHA and every container image by its sha256 digest, each with its version in a comment.
 
 ## Commit messages
 

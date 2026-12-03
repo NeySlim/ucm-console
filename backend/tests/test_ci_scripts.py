@@ -51,6 +51,35 @@ def test_the_repository_actions_are_pinned():
     assert run("check-action-pins.sh").returncode == 0
 
 
+DIGEST = "sha256:" + "b" * 64
+SERVICE = ("jobs:\n  a:\n    services:\n      postgres:\n        image: {image}\n"
+           "    steps:\n      - uses: actions/checkout@" + PIN + " # v7.0.1\n")
+
+
+@pytest.mark.parametrize("image,ok", [
+    (f"postgres:16@{DIGEST} # 16.16", True),
+    ("postgres:16", False),
+    ("'postgres:16'", False),
+    (f"postgres@{DIGEST}", False),
+    ("postgres:16@sha256:abc # 16", False),
+])
+def test_service_image_is_pinned_by_digest(tmp_path, image, ok):
+    write(tmp_path / ".github/workflows/t.yml", SERVICE.format(image=image))
+    result = run("check-action-pins.sh", str(tmp_path))
+    assert (result.returncode == 0) is ok, result.stderr
+    if not ok:
+        assert "postgres" in result.stderr
+
+
+def test_checkout_keeps_no_credentials():
+    wf = yaml.safe_load((REPO / ".github/workflows/tests.yml").read_text())
+    checkouts = [step for job in wf["jobs"].values() for step in job["steps"]
+                 if step.get("uses", "").startswith("actions/checkout@")]
+    assert len(checkouts) == len(wf["jobs"])
+    for step in checkouts:
+        assert step.get("with", {}).get("persist-credentials") is False, step
+
+
 def pg_tree(root, listed, body):
     write(root / "scripts/ci/pg-tests.txt", "# comment\n" + "".join(f"{n}\n" for n in listed))
     write(root / "backend/tests/test_db.py", body)
@@ -77,6 +106,40 @@ def test_listed_test_file_passes_and_a_ghost_entry_is_caught(tmp_path):
 
 def test_the_repository_pg_list_is_complete():
     assert run("check-pg-list.sh").returncode == 0
+
+
+INDIRECT_SUPPORT = (
+    "import pytest\n\n\n@pytest.fixture\ndef app(config):\n    return config\n\n\n"
+    "@pytest.fixture\ndef auth(app, monkeypatch):\n    return app\n\n\n"
+    "@pytest.fixture(name='operator')\ndef _operator(auth):\n    return auth\n"
+)
+
+
+@pytest.mark.parametrize("body", [
+    "def test_x(auth):\n    pass\n",
+    "def test_x(operator):\n    pass\n",
+    "import pytest\n\n\n@pytest.fixture\ndef admin(auth):\n    return auth\n\n\ndef test_x(admin):\n    pass\n",
+    "import pytest\n\n\n@pytest.mark.usefixtures('auth')\ndef test_x():\n    pass\n",
+], ids=["support-fixture", "renamed-fixture", "local-fixture", "usefixtures"])
+def test_indirect_database_fixture_is_caught(tmp_path, body):
+    pg_tree(tmp_path, [], body)
+    write(tmp_path / "backend/tests/support/auth.py", INDIRECT_SUPPORT)
+    write(tmp_path / "backend/tests/conftest.py", "from tests.support.auth import auth  # noqa: F401\n")
+    result = run("check-pg-list.sh", str(tmp_path))
+    assert result.returncode != 0
+    assert "tests/test_db.py" in result.stderr
+    assert "test_plain" not in result.stderr
+
+
+def test_unlisting_an_auth_test_is_caught(tmp_path):
+    shutil.copytree(REPO / "backend/tests", tmp_path / "backend/tests")
+    listed = (REPO / "scripts/ci/pg-tests.txt").read_text().splitlines()
+    assert "tests/test_auth_session.py" in listed
+    write(tmp_path / "scripts/ci/pg-tests.txt",
+          "".join(f"{line}\n" for line in listed if line != "tests/test_auth_session.py"))
+    result = run("check-pg-list.sh", str(tmp_path))
+    assert result.returncode != 0
+    assert "tests/test_auth_session.py" in result.stderr
 
 
 def lock_tree(root):
