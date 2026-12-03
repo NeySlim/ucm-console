@@ -34,20 +34,39 @@ def _params(node):
     return {a.arg for a in args.posonlyargs + args.args + args.kwonlyargs}
 
 
-def _usefixtures(node):
+def _marks_fixtures(marks):
     names = set()
-    for deco in node.decorator_list:
-        if isinstance(deco, ast.Call) and _dotted(deco).endswith("usefixtures"):
-            names |= {a.value for a in deco.args if isinstance(a, ast.Constant) and isinstance(a.value, str)}
+    for mark in marks:
+        if isinstance(mark, ast.Call) and _dotted(mark).endswith("usefixtures"):
+            names |= {a.value for a in mark.args if isinstance(a, ast.Constant) and isinstance(a.value, str)}
     return names
+
+
+def _usefixtures(node):
+    return _marks_fixtures(node.decorator_list)
+
+
+def _module_usefixtures(tree):
+    """`pytestmark = pytest.mark.usefixtures(...)` or a list/tuple of marks at module level."""
+    names = set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "pytestmark" for t in node.targets):
+            value = node.value
+            names |= _marks_fixtures(value.elts if isinstance(value, (ast.List, ast.Tuple)) else [value])
+    return names
+
+
+def _autouse(deco):
+    return isinstance(deco, ast.Call) and any(
+        kw.arg == "autouse" and isinstance(kw.value, ast.Constant) and kw.value.value is True for kw in deco.keywords)
 
 
 def _uses_helper(node):
     return any(isinstance(n, ast.Name) and n.id in HELPERS for n in ast.walk(node))
 
 
-def fixtures_of(tree):
-    """{fixture name: (fixtures it asks for, whether it calls a database helper)}."""
+def fixtures_of(tree, autouse):
+    """{fixture name: (fixtures it asks for, whether it calls a database helper)}; autouse names in `autouse`."""
     found = {}
     for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -61,6 +80,8 @@ def fixtures_of(tree):
                     if kw.arg == "name" and isinstance(kw.value, ast.Constant):
                         name = kw.value.value
             found[name] = (_params(node) | _usefixtures(node), _uses_helper(node))
+            if _autouse(deco):
+                autouse.add(name)
     return found
 
 
@@ -78,19 +99,26 @@ def database_fixtures(known):
 
 
 tests = root / "backend/tests"
-shared = {}
+shared, shared_autouse = {}, set()
 for path in sorted([tests / "conftest.py", *(tests / "support").glob("*.py")]):
     if path.is_file():
-        shared.update(fixtures_of(ast.parse(path.read_text())))
+        shared.update(fixtures_of(ast.parse(path.read_text()), shared_autouse))
 
 
 def uses_database(path):
     tree = ast.parse(path.read_text())
-    known = {**shared, **fixtures_of(tree)}
+    autouse = set(shared_autouse)
+    known = {**shared, **fixtures_of(tree, autouse)}
     db = database_fixtures(known)
+    # fixtures no test names: autouse ones and module-level pytestmark
+    if (autouse | _module_usefixtures(tree)) & db:
+        return True
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             if node.name.startswith("test") and (_params(node) | _usefixtures(node)) & db:
+                return True
+        elif isinstance(node, ast.ClassDef):
+            if _usefixtures(node) & db:
                 return True
         elif isinstance(node, ast.ImportFrom):
             if any(a.name in HELPERS for a in node.names):

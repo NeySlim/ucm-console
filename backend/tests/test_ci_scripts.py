@@ -120,7 +120,12 @@ INDIRECT_SUPPORT = (
     "def test_x(operator):\n    pass\n",
     "import pytest\n\n\n@pytest.fixture\ndef admin(auth):\n    return auth\n\n\ndef test_x(admin):\n    pass\n",
     "import pytest\n\n\n@pytest.mark.usefixtures('auth')\ndef test_x():\n    pass\n",
-], ids=["support-fixture", "renamed-fixture", "local-fixture", "usefixtures"])
+    "import pytest\n\n\n@pytest.fixture(autouse=True)\ndef _base(app):\n    pass\n\n\ndef test_x():\n    pass\n",
+    "import pytest\n\n\n@pytest.mark.usefixtures('app')\nclass TestX:\n    def test_x(self):\n        pass\n",
+    "import pytest\n\npytestmark = pytest.mark.usefixtures('auth')\n\n\ndef test_x():\n    pass\n",
+    "import pytest\n\npytestmark = [pytest.mark.slow, pytest.mark.usefixtures('app')]\n\n\ndef test_x():\n    pass\n",
+], ids=["support-fixture", "renamed-fixture", "local-fixture", "usefixtures", "autouse-fixture", "class-mark",
+        "module-mark", "module-mark-list"])
 def test_indirect_database_fixture_is_caught(tmp_path, body):
     pg_tree(tmp_path, [], body)
     write(tmp_path / "backend/tests/support/auth.py", INDIRECT_SUPPORT)
@@ -129,6 +134,12 @@ def test_indirect_database_fixture_is_caught(tmp_path, body):
     assert result.returncode != 0
     assert "tests/test_db.py" in result.stderr
     assert "test_plain" not in result.stderr
+
+
+def test_autouse_fixture_without_database_is_not_counted(tmp_path):
+    body = "import pytest\n\n\n@pytest.fixture(autouse=True)\ndef _env(tmp_path):\n    pass\n\n\ndef test_x():\n    pass\n"
+    pg_tree(tmp_path, [], body)
+    assert run("check-pg-list.sh", str(tmp_path)).returncode == 0
 
 
 def test_unlisting_an_auth_test_is_caught(tmp_path):
