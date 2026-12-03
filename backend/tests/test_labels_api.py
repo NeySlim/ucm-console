@@ -1,4 +1,6 @@
 """Labels: key:value or one word; one a scope or an objective uses is never deleted; a rename follows everywhere."""
+import threading
+
 import pytest
 from sqlalchemy import text
 
@@ -142,3 +144,35 @@ def test_rename_names_the_operators_whose_scope_widens(admin, auth):
     entry = journal.entries(app)[-1]
     assert entry["action"] == "label_renamed" and entry["details"] == {
         "before": "env:lab", "after": "env:qa", "widened": [{"operator_id": waiting, "username": "xan"}]}
+
+
+def test_no_scope_write_slips_between_widened_and_rename(admin, auth, monkeypatch):
+    app = admin.env.app
+    late, _ = auth.operator("yan", role="fleet_viewer")
+    assert admin.browser.put(f"/api/v1/operators/{late}/scope", json={"kind": "labels", "values": ["fips"]},
+                             headers=admin.code()).status_code == 200
+    committed = threading.Event()
+
+    def concurrent_scope_write():
+        with db.engine_of(app).connect() as conn, conn.begin():
+            conn.execute(text("INSERT INTO operator_scopes (operator_id, kind, value) VALUES (:o, 'labels', 'env:qa')"),
+                         {"o": late})
+        committed.set()
+
+    original = label_store.widened_by_rename
+    seen = {}
+
+    def widened_then_write(conn, old, new):
+        found = original(conn, old, new)
+        writer = threading.Thread(target=concurrent_scope_write)
+        writer.start()
+        # a scope write that commits here would widen yan's scope without the entry naming yan
+        seen["inside"] = committed.wait(1.0)
+        seen["writer"] = writer
+        return found
+
+    monkeypatch.setattr(label_store, "widened_by_rename", widened_then_write)
+    assert admin.browser.patch("/api/v1/labels/env:lab", json={"name": "env:qa"}, headers=admin.code()).status_code == 200
+    seen["writer"].join(30)
+    assert seen["inside"] is False
+    assert committed.is_set()

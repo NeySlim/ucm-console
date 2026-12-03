@@ -92,6 +92,10 @@ def exists(conn, name):
 
 def widened_by_rename(conn, old, new):
     """Operators whose label scope names `new` but not `old`: after the rename it matches `old`'s instances."""
+    # no scope write may commit before the rename does, or it widens a scope the entry does not name;
+    # SQLite's immediate transaction already holds every writer off
+    if conn.dialect.name == "postgresql":
+        conn.execute(text("LOCK TABLE operator_scopes IN SHARE ROW EXCLUSIVE MODE"))
     rows = conn.execute(text(
         "SELECT o.id, o.username FROM operators o JOIN operator_scopes s ON s.operator_id = o.id "
         "WHERE s.kind = 'labels' AND s.value = :new AND NOT EXISTS (SELECT 1 FROM operator_scopes t "
