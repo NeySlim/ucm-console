@@ -51,6 +51,11 @@ class LoopbackSeam:
 
     def resolver(self, host, port):
         self.resolved.append(host)
+        try:
+            # an address is its own resolution, as getaddrinfo gives it: the guard judges it, the seam never
+            return [str(ipaddress.ip_address(host.strip("[]")))]
+        except ValueError:
+            pass
         if not is_example_name(host):
             raise SeamRefused(socket.EAI_NONAME, f"the loopback seam does not resolve {host!r}")
         address = self._names.get(host.rstrip(".").lower())

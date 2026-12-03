@@ -4,7 +4,8 @@
 #   static  the built interface served alone by `vite preview`, every /api/v1 call answered by the test
 #           (frontend/e2e/support/static.js);
 #   real    the console itself on a new base: migrate, a first console_admin by the CLI (random temporary
-#           password), served over HTTPS on 127.0.0.1; only the specs of the real console run;
+#           password), served over HTTPS on 127.0.0.1 with the loopback seam and fake instances
+#           (backend/tests/support/serve_with_seam.py); only the specs of the real console run;
 #   all     (default) both.
 # CONSOLE_E2E_CHROMIUM: a Chromium to use instead of the one Playwright downloads.
 set -euo pipefail
@@ -50,7 +51,12 @@ start_console() {
   CONSOLE_E2E_ADMIN_PASSWORD=$(printf '%s\n' "$out" | sed -n 's/.*(shown once): //p')
   [ -n "$CONSOLE_E2E_ADMIN_PASSWORD" ] || { echo "e2e.sh: create-admin gave no temporary password" >&2; exit 2; }
   export CONSOLE_E2E_ADMIN_USERNAME=admin CONSOLE_E2E_ADMIN_PASSWORD
-  (cd "$backend" && exec "$py" -m ucm_console serve) >"$work/console.log" 2>&1 &
+  # fake instances reached by names reserved for examples; the address guard stays whole
+  local fakes=()
+  for n in $(seq -w 1 12); do fakes+=(--fake "enroll-$n.example.com"); done
+  export CONSOLE_E2E_MANIFEST=$work/instances.json CONSOLE_E2E_CONTROL=$work/control
+  (cd "$backend" && exec "$py" -m tests.support.serve_with_seam "${fakes[@]}" \
+    --manifest "$CONSOLE_E2E_MANIFEST" --control "$CONSOLE_E2E_CONTROL") >"$work/console.log" 2>&1 &
   console_pid=$!
   export CONSOLE_E2E_URL=https://127.0.0.1:$port
   for _ in $(seq 1 120); do
