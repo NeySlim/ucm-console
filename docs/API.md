@@ -16,7 +16,7 @@ Routes are under `/api/v1/` and speak JSON. A success answers `{"data": …}`, a
 | `POST /auth/login` | `username`, `password` | `state`: `second_factor` (whenever a second factor is set up), else `enrollment`; `csrf_token`; `username` |
 | `POST /auth/second-factor` | `code` (TOTP or backup code) | `state: active` and `operator`, or `state: enrollment` when a temporary password must be replaced first; `csrf_token`, `backup_codes_left` |
 | `POST /auth/logout` | | `state: anonymous` |
-| `GET /auth/session` | | `state`: `anonymous`, `expired`, `second_factor`, `enrollment` or `active`; `csrf_token`; `idle_minutes`; `operator` when active |
+| `GET /auth/session` | | `state`: `anonymous`, `expired`, `second_factor`, `enrollment` or `active`; `csrf_token`; `idle_minutes`; `operator` when active (`id`, `username`, `display_name`, `role`, `second_factor_since`) |
 
 Refusals of `login`: 400 `bad_request` (a username or password missing, or not UTF-8 text; the latter counts as a failed attempt), 401 `refused` (the same for an unknown name and a wrong password), 403 `disabled` (right password, disabled account), 429 `locked` or `rate_limited` with `retry_after` in seconds and the `Retry-After` header. `second-factor`: 401 `refused`, 401 `no_pending_sign_in`, 429 as above.
 
@@ -27,7 +27,7 @@ Open only to a session in the `enrollment` state; any other session gets 401 `no
 | Route | Body | Answer |
 |---|---|---|
 | `POST /auth/enroll/password` | `new_password` (12 to 1024 characters) | the session state: still `enrollment`, or `active` if a second factor is already set up (it was proven before) |
-| `POST /auth/enroll/totp` | | `secret`, `otpauth_uri` (the only answer that carries the secret) |
+| `POST /auth/enroll/totp` | | `secret`, `otpauth_uri`, `qr_code` (the URI drawn as an SVG `data:` URI); the only answer that carries the secret |
 | `POST /auth/enroll/totp/confirm` | `code` | `state: active`, `operator`, `csrf_token`, `backup_codes` (ten, shown only here) |
 
 Refusals: 409 `password_change_required`, `password_already_changed`, `already_enrolled`, `enrollment_not_started`; 400 `weak_password`, `same_password`, `refused`.

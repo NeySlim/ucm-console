@@ -1,3 +1,4 @@
+import base64
 import re
 import tempfile
 from pathlib import Path
@@ -105,3 +106,24 @@ def test_backup_codes_shown_once(auth):
         stored += [str(v) for v in conn.execute(text("SELECT * FROM operators")).one()]
     for code in codes:
         assert not any(code in seen or code.replace("-", "") in seen for seen in later + stored)
+
+
+def test_enrollment_draws_the_key_as_a_qr_code(auth):
+    b, _ = _enrolling(auth)
+    data = b.post("/api/v1/auth/enroll/totp").get_json()["data"]
+    prefix = "data:image/svg+xml;base64,"
+    assert data["qr_code"].startswith(prefix)
+    svg = base64.b64decode(data["qr_code"][len(prefix):]).decode()
+    assert svg.lstrip().startswith(("<?xml", "<svg")) and "<path" in svg
+    # the picture is drawn here, never read again: the session and the account carry no secret
+    assert data["secret"] not in b.get("/api/v1/auth/session").get_data(as_text=True)
+
+
+def test_active_session_tells_when_the_second_factor_was_set_up(auth):
+    since = auth.clock.t
+    _, secret = auth.operator("dana")
+    b = auth.browser()
+    auth.clock.advance(3600)
+    auth.sign_in(b, "dana", secret)
+    operator = b.get("/api/v1/auth/session").get_json()["data"]["operator"]
+    assert operator["second_factor_since"] == since

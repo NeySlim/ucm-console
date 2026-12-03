@@ -1,0 +1,2 @@
+# The authenticator key drawn as a QR code at enrollment (SVG, no imaging library); BSD licence; the version UCM installs
+qrcode==8.2
