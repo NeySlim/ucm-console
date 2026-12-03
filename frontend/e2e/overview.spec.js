@@ -32,7 +32,8 @@ test('tiles, queue and matrix match the simulated fleet', async ({ browser, base
       expect(instances).toBe(12)
       await expect(tile(page, 'Instances answering')).toHaveText(`${collector.instances.answering} / ${collector.instances.total}`, { timeout: 2000 })
       await expect(tile(page, 'Authorities')).toHaveText(`${dims.expiry.ok} / 12`, { timeout: 2000 })
-      await expect(tile(page, 'Backups within objective')).toHaveText(`${dims.backup.ok} / 12`, { timeout: 2000 })
+      const backupsRead = dims.backup.ok + dims.backup.watch + dims.backup.action
+      await expect(tile(page, 'Backups within objective')).toHaveText(`${dims.backup.ok} / ${backupsRead}`, { timeout: 2000 })
       await expect(tile(page, 'On the current release')).toHaveText(`${dims.version.ok} / 12`, { timeout: 2000 })
       expect((await matrixNames(page)).sort()).toEqual(overview.matrix.map((r) => r.name).sort())
       await expect(causes(page)).toHaveCount(overview.queue.length, { timeout: 2000 })
@@ -86,9 +87,11 @@ test('changing the scope changes every figure', async ({ browser, baseURL }) => 
     const scoped = await api(page, '/posture/overview?scope=client:a')
     await expect(page.locator('.matrix a.nm')).toHaveCount(2)
     expect((await matrixNames(page)).sort()).toEqual(['Client A', 'Client A, recovery site'])
-    for (const name of ['Authorities', 'Backups within objective', 'On the current release']) {
+    for (const name of ['Authorities', 'On the current release']) {
       await expect(tile(page, name)).toContainText('/ 2')
     }
+    const read = scoped.tiles.by_dimension.backup
+    await expect(tile(page, 'Backups within objective')).toHaveText(`${read.ok} / ${read.ok + read.watch + read.action}`)
     await expect(tile(page, 'Instances answering')).toContainText('/ 2')
     const after = await page.locator('.tiles .v').allTextContents()
     after.forEach((value, i) => expect(value, `tile ${i}`).not.toBe(before[i]))

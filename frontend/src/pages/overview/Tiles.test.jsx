@@ -19,7 +19,8 @@ describe('Tiles', () => {
     // 4 unread and nothing found: "Not read", never "None expires within 90 days"
     expect(within(tileOf('Authorities')).getByText('Not read', { selector: 'span' })).toBeInTheDocument()
     expect(within(tileOf('Authorities')).queryByText('None expires within 90 days')).toBeNull()
-    expect(tileOf('Backups within objective').querySelector('.v')).toHaveTextContent('6 / 12')
+    // the Backups page's denominator: the instances whose backup was read (4 of 12 unread)
+    expect(tileOf('Backups within objective').querySelector('.v')).toHaveTextContent('6 / 8')
     expect(within(tileOf('Backups within objective')).getByText('Objective set per label')).toBeInTheDocument()
     expect(tileOf('On the current release').querySelector('.v')).toHaveTextContent('3 / 12')
     expect(within(tileOf('On the current release')).getByText('Current release: 3.5')).toBeInTheDocument()
