@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { Route, Routes } from 'react-router'
 import Reports from './index.jsx'
 import { catalogueFor, reportsFetch } from './testing.js'
+import { setScope } from '../../scope/store.js'
 import { renderWithSession, sessionOf } from '../../test-utils.jsx'
 
 const PDF = new TextEncoder().encode('%PDF-1.7 report of client:a')
@@ -124,6 +125,19 @@ describe('Download', () => {
     open(() => [status, body])
     fireEvent.click(within(await card('Backup evidence')).getByRole('button', { name: 'Download PDF' }))
     expect(await within(await card('Backup evidence')).findByRole('alert')).toHaveTextContent(words)
+  })
+
+  it('shows a refusal: gone once the rail names another scope', async () => {
+    const session = sessionOf('fleet_operator')
+    const api = reportsFetch({ catalogue: catalogueFor('fleet_operator'), generate: () => [404, { error: { code: 'unknown_scope', message: 'No such label in your scope.' } }] })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Routes><Route path="/reports" element={<Reports />} /></Routes>, { session, path: '/reports' })
+    fireEvent.click(within(await card('Backup evidence')).getByRole('button', { name: 'Download PDF' }))
+    await within(await card('Backup evidence')).findByRole('alert')
+    act(() => {
+      expect(setScope('env:production')).toBe(true)
+    })
+    await waitFor(() => expect(within(screen.getByRole('group', { name: 'Backup evidence' })).queryByRole('alert')).toBeNull())
   })
 
   it('shows a refusal: no answer at all', async () => {
