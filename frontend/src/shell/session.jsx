@@ -5,7 +5,8 @@ import { configureScope } from '../scope/store.js'
 /*
  * The signed-in operator, read once from GET /api/v1/auth/session (docs/API.md), which answers 200 with
  * `state`: anonymous, expired, second_factor, enrollment or active. Only `active` opens the shell; any
- * other state goes to sign-in, which carries on the pending step.
+ * other state goes to sign-in, which carries on the pending step. `scope` may be absent (no scope
+ * served yet): the shell then offers no choice and sends no scope parameter.
  */
 export const SessionContext = createContext({ status: 'loading', operator: null, scope: null })
 
@@ -17,7 +18,7 @@ export function normalizeSession(data) {
     status: 'ready',
     operator: {
       username: String(operator.username ?? ''),
-      name: String(operator.name || operator.username || ''),
+      name: String(operator.display_name || operator.username || ''),
       role: String(operator.role ?? ''),
     },
     scope: {

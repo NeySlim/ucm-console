@@ -6,7 +6,7 @@ import { SessionContext, adoptSession, normalizeSession } from './shell/session.
 export function sessionOf(role, { wholeFleet = role === 'console_admin', labels } = {}) {
   return normalizeSession({
     state: 'active',
-    operator: { username: `user-${role}`, name: 'Dana Martin', role },
+    operator: { username: `user-${role}`, display_name: 'Dana Martin', role },
     scope: {
       whole_fleet: wholeFleet,
       instances: 12,
