@@ -55,8 +55,8 @@ def read(conn, ids, now, versions=None, table=None):
     `table`: objectives to judge with instead of the stored ones (a preview)."""
     versions = versions if versions is not None else current(conn)
     by_channel = {channel: v["version"] for channel, v in versions[0].items()}
-    period = settings.get(PERIOD)
-    legacy_warning = settings.get(LEGACY_WARNING)
+    period = settings.get(PERIOD, conn)
+    legacy_warning = settings.get(LEGACY_WARNING, conn)
     table = table if table is not None else objectives.read(conn)
     rows = store.rows(conn, ids)
     tags = store.labels_of(conn, [r["id"] for r in rows])

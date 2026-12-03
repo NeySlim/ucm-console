@@ -111,10 +111,15 @@ def _read(conn, key):
     return json.loads(row[0]) if row else None
 
 
-def get(key):
+def get(key, conn=None):
+    """The value of `key`; read on `conn` when given: a caller holding a read must not open a second connection
+    (on SQLite it would wait behind a writer that waits for the first)."""
     defn = _definition(key)
-    with db.engine().connect() as conn:
+    if conn is not None:
         stored = _read(conn, key)
+    else:
+        with db.engine().connect() as own:
+            stored = _read(own, key)
     return _default(defn) if stored is None else stored
 
 
