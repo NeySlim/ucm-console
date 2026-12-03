@@ -2,9 +2,11 @@
 
 No HTML, no markdown, no link and no image is ever given to the library, no font is read outside the package's
 folder, and every string a data module holds is printed as text, bounded."""
+import functools
 import logging
 from pathlib import Path
 
+from fontTools.ttLib import TTFont
 from fpdf import FPDF
 
 from ..safe_text import clean
@@ -59,8 +61,24 @@ class _Document(FPDF):
         self.set_text_color(0)
 
 
+@functools.cache
+def _covered():
+    """The code points every style prints: each DejaVu style or, failing it, the CJK fallback."""
+    cmaps = {name: set(TTFont(font_file(name), lazy=True).getBestCmap()) for name in FONTS}
+    cjk = cmaps["UCMReportCJK-Regular.ttf"]
+    return frozenset((cmaps["DejaVuSans.ttf"] | cjk) & (cmaps["DejaVuSans-Bold.ttf"] | cjk))
+
+
+def _named(ch):
+    code = ord(ch)
+    if code < 0x20 or code in _covered():
+        return ch
+    return f"\\u{code:04x}" if code <= 0xFFFF else f"\\U{code:08x}"
+
+
 def _text(value, limit=CELL_LIMIT):
-    return "" if value is None else clean(value, limit)
+    """Bounded text; a character no embedded font has is written as its code point instead of vanishing."""
+    return "" if value is None else "".join(_named(ch) for ch in clean(value, limit))
 
 
 def _widths(columns, rows, total):

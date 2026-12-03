@@ -73,3 +73,14 @@ def test_fonts_come_from_the_package_only(monkeypatch):
     monkeypatch.setattr(FPDF, "add_font", spy)
     pdf.render(Report("fleet_posture", "Report", "", [("a", "b")], [], "en"))
     assert loaded and all(p.parent == pdf.FONT_DIR for p in loaded)
+
+
+def test_a_character_no_font_has_is_named_not_dropped(caplog):
+    covered = set()
+    for name in pdf.FONTS:
+        covered |= set(TTFont(pdf.FONT_DIR / name).getBestCmap())
+    assert not {ord(c) for c in "한국어鿏𠀀"} & covered
+    with caplog.at_level(logging.WARNING):
+        data = pdf.render(Report("fleet_posture", "Report", "", [("name", "a한국어 鿏 𠀀b é 中")], [], "en"))
+    assert [r.getMessage() for r in caplog.records if r.name.startswith("fpdf")] == []
+    assert "a\\ud55c\\uad6d\\uc5b4 \\u9fcf \\U00020000b é 中" in pdf_text(data)

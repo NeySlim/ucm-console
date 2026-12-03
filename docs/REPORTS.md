@@ -25,7 +25,7 @@ Contents are what the console computed: verdicts, numbers, dates, names and addr
 
 ## Safety of the files
 
-- **PDF**: text and tables drawn with embedded fonts. No HTML, no markdown, no link and no image is given to the library, and no font is read outside the package. A name such as `<img src=...>` or `**x**` is printed as it is; every string is bounded (80 characters in a cell). A table prints at most 2,000 rows; a line under it counts the others, which the CSV holds.
+- **PDF**: text and tables drawn with embedded fonts. No HTML, no markdown, no link and no image is given to the library, and no font is read outside the package. A name such as `<img src=...>` or `**x**` is printed as it is; every string is bounded (80 characters in a cell). A character none of the embedded fonts has is printed as its code point (`\ud55c`), never dropped. A table prints at most 2,000 rows; a line under it counts the others, which the CSV holds.
 - **CSV**: UTF-8, a cell a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, a tab or a line break) is prefixed with `'`. The report holds its head as field and value rows, then each table under its title.
 - Producing a file is audited (`report_generated`: nature, label, period, format, number of instances); the preview is not.
 
