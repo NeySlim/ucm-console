@@ -86,3 +86,59 @@ def test_alerts_step_after_the_posture_on_a_real_poll(admin, fake_instance, enro
     finally:
         collector.close()
     assert ("expiry", "ca_expiring_critical") in [(a["dimension"], a["nature"]) for a in live(app, enrolled)]
+
+
+def test_causes_rolled_back_are_not_counted_absent(admin, fake_instance, enrolled, collector, app, auth):
+    from sqlalchemy import event
+
+    for _ in range(3):
+        poll(collector, enrolled)
+        auth.clock.advance(60)
+    assert live(app, enrolled)
+    engine = db.engine_of(app)
+    failures = {"left": 0}
+
+    def fail_posture_commit(conn):
+        if failures["left"]:
+            failures["left"] -= 1
+            raise RuntimeError("commit failed")
+
+    def arm(instance, state, outcome):
+        failures["left"] = 1
+
+    # the posture's commit fails three polls in a row: its causes were not refreshed, the alerts stay open
+    hooks._CALLBACKS.insert(0, arm)
+    event.listen(engine, "commit", fail_posture_commit)
+    try:
+        for _ in range(3):
+            poll(collector, enrolled)
+            auth.clock.advance(60)
+    finally:
+        event.remove(engine, "commit", fail_posture_commit)
+        hooks.remove(arm)
+    assert live(app, enrolled)
+
+
+def test_a_lease_taken_over_stops_the_callbacks_quietly(admin, fake_instance, enrolled, collector, app, caplog):
+    import logging
+
+    from ucm_console.collector.lease import LeaseLost
+
+    ran = []
+
+    def lost(instance, state, outcome):
+        raise LeaseLost("taken")
+
+    def after(instance, state, outcome):
+        ran.append(instance["id"])
+
+    hooks._CALLBACKS.insert(0, lost)
+    hooks._CALLBACKS.insert(1, after)
+    caplog.set_level(logging.INFO, logger="ucm_console.collector.hooks")
+    try:
+        poll(collector, enrolled)
+    finally:
+        hooks.remove(lost)
+        hooks.remove(after)
+    assert ran == []
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR and r.name == "ucm_console.collector.hooks"]

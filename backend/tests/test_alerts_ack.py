@@ -71,3 +71,10 @@ def test_acknowledge_is_audited(world, auth):
     assert entry["result"] == "ok" and entry["actor"] == str(live(world, 2)[0]["acknowledged_by"])
     assert entry["instance_id"] == "2" and entry["instance_name"] == "bravo-prod"
     assert entry["details"] == {"alert_id": alert["id"], "dimension": "backup", "nature": "backup_failed"}
+
+
+def test_an_id_past_the_database_integer_is_unknown(world, auth):
+    other = scoped_viewer(auth, "olga", ["env:lab"], role="fleet_operator")
+    resp = other.post(f"/api/v1/alerts/{2**31}/acknowledge")
+    assert resp.status_code == 404
+    assert journal.entries(world)[-1]["details"] == {"action": "alerts.acknowledge", "known": False}
