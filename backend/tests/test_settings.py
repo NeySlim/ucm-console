@@ -104,6 +104,19 @@ def test_a_key_longer_than_its_column_is_refused(monkeypatch):
         settings.define("k" * 101, "int", 1)
 
 
+def test_rescue_command_without_a_stored_list_writes_no_entry(app, config, monkeypatch, capsys):
+    from tests.support.audit import entries
+    from ucm_console import cli
+
+    monkeypatch.setenv("CONSOLE_DATA_DIR", str(config.data_dir))
+    monkeypatch.setenv("CONSOLE_DATABASE_URL", config.database_url)
+    monkeypatch.setenv("CONSOLE_KEY_ENCRYPTION_KEY", config.key.decode())
+    monkeypatch.setenv("CONSOLE_ALLOWED_NETWORKS", "10.0.0.0/8")
+    assert cli.main(["reset-access-list"]) == 0
+    assert "10.0.0.0/8" in capsys.readouterr().out
+    assert [e for e in entries(app) if e["action"] == "settings_changed"] == []
+
+
 def test_rescue_command_resets_a_list_that_locks_everyone_out(app, config, monkeypatch, capsys):
     from tests.support.audit import entries
     from ucm_console import cli

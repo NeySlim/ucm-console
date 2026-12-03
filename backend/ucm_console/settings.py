@@ -143,13 +143,14 @@ def set(key, value):
 
 
 def reset(key, on_write=None):
-    """Forget the stored value: the default applies again. `on_write(conn, before, after)` as in set_many."""
+    """Forget the stored value: the default applies again. `on_write(conn, before, after)` as in set_many,
+    called only when a stored value was removed (nothing changed, nothing to record)."""
     defn = _definition(key)
     before = {key: get(key)}
     with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
-        conn.execute(text("DELETE FROM settings WHERE key = :k"), {"k": key})
+        removed = conn.execute(text("DELETE FROM settings WHERE key = :k"), {"k": key}).rowcount
         after = {key: _default(defn)}
-        if on_write is not None:
+        if on_write is not None and removed:
             on_write(conn, before, after)
     return before, after
 
