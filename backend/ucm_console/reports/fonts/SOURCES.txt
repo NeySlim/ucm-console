@@ -1,0 +1,23 @@
+Fonts embedded in the PDF reports. The reports read these files only (see reports/pdf.py), never a system font.
+Format of a record: file, origin, version, SHA-256, licence file. A test compares each digest.
+
+DejaVuSans.ttf
+  origin:  DejaVu Fonts 2.37, dejavu-fonts-ttf-2.37.tar.bz2 (https://github.com/dejavu-fonts/dejavu-fonts/releases/tag/version_2_37), ttf/DejaVuSans.ttf, unmodified
+  version: 2.37
+  sha256:  7da195a74c55bef988d0d48f9508bd5d849425c1770dba5d7bfc6ce9ed848954
+  licence: Bitstream Vera licence with public domain changes, LICENSE-DejaVu.txt
+
+DejaVuSans-Bold.ttf
+  origin:  DejaVu Fonts 2.37, same archive, ttf/DejaVuSans-Bold.ttf, unmodified
+  version: 2.37
+  sha256:  e6476c1b80502924294eed40894c5b18e06c181444ca953e5334262df9c27724
+  licence: Bitstream Vera licence with public domain changes, LICENSE-DejaVu.txt
+
+UCMReportCJK-Regular.ttf
+  origin:  subset of Noto Sans SC (https://github.com/google/fonts/tree/main/ofl/notosanssc, NotoSansSC[wght].ttf,
+           sha256 a3041811a78c361b1de50f953c805e0244951c21c5bd412f7232ef0d899af0da), instantiated at weight 400 and cut to
+           the GB 2312 and JIS X 0208 characters, kana, CJK and fullwidth punctuation and ASCII, by scripts/fonts/subset-cjk.py;
+           renamed "UCM Report CJK" as the licence requires of a modified version
+  version: 2.004 (upstream), subset made on 2026-12-03
+  sha256:  0fce51b48240439179e8828f350caffd87b044d45f0f81ad5609ff1f6c85adb6
+  licence: SIL Open Font License 1.1, LICENSE-OFL-NotoSansSC.txt (Copyright 2014-2021 Adobe, with Reserved Font Name 'Source')

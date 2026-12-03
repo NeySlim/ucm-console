@@ -1,0 +1,7 @@
+# PDF reports (docs/REPORTS.md): fpdf2, LGPL-3.0, the version and the dependencies UCM installs (its CI resolves these)
+fpdf2==2.9.0
+fonttools==4.68.0
+Pillow==13.0.0
+defusedxml==0.7.1
+# tests only: reads the text back from a produced PDF; BSD-3-Clause
+pypdf==7.2.0
