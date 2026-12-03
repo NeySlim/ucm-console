@@ -63,7 +63,7 @@ def test_step_up_during_a_lock_says_locked(auth):
     assert b.get("/api/v1/account/backup-codes").get_json()["data"]["remaining"] == 0
 
 
-def test_fresh_code_is_spent_only_by_a_valid_password_change(auth):
+def test_fresh_code_is_kept_only_for_a_refused_new_password(auth):
     _, secret = auth.operator("dana", role="fleet_viewer")
     b = auth.browser()
     auth.sign_in(b, "dana", secret)
@@ -71,10 +71,7 @@ def test_fresh_code_is_spent_only_by_a_valid_password_change(auth):
     wrong_code = "000000" if auth.code(secret) != "000000" else "111111"
     change = {"current_password": PASSWORD, "new_password": "a brand new passphrase"}
     for code in (auth.fresh(secret), backup["backup_codes"][0]):
-        # a wrong current password, or a weak new one, leaves the code unspent
-        resp = b.put("/api/v1/account/password", json={**change, "current_password": "not the password"},
-                     headers={"X-Fresh-Code": code})
-        assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "refused"
+        # a weak new password leaves the code unspent
         resp = b.put("/api/v1/account/password", json={**change, "new_password": "short"},
                      headers={"X-Fresh-Code": code})
         assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "weak_password"
@@ -86,3 +83,26 @@ def test_fresh_code_is_spent_only_by_a_valid_password_change(auth):
     resp = b.put("/api/v1/account/password", json={**change, "current_password": "not the password"},
                  headers={"X-Fresh-Code": wrong_code})
     assert resp.status_code == 403 and resp.get_json()["error"]["code"] == "fresh_code_required"
+
+
+def test_wrong_current_password_spends_the_code_and_counts_to_the_lock(auth):
+    from ucm_console.auth import lockout
+
+    _, secret = auth.operator("dana", role="fleet_viewer")
+    auth.set(lockout.LOCKOUT_THRESHOLD, 3)
+    b = auth.browser()
+    auth.sign_in(b, "dana", secret)
+    backup = b.post("/api/v1/account/backup-codes", headers={"X-Fresh-Code": auth.fresh(secret)}).get_json()["data"]
+    code = backup["backup_codes"][0]
+    wrong = {"current_password": "not the password", "new_password": "a brand new passphrase"}
+    resp = b.put("/api/v1/account/password", json=wrong, headers={"X-Fresh-Code": code})
+    assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "refused"
+    assert b.get("/api/v1/account/backup-codes").get_json()["data"]["remaining"] == 9
+    resp = b.put("/api/v1/account/password", json=wrong, headers={"X-Fresh-Code": code})
+    assert resp.status_code == 403 and resp.get_json()["error"]["code"] == "fresh_code_required"
+    resp = b.put("/api/v1/account/password", json=wrong, headers={"X-Fresh-Code": auth.fresh(secret)})
+    assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "refused"
+    # three failures: even the right password with a good code now meets the lock
+    resp = b.put("/api/v1/account/password", json={**wrong, "current_password": PASSWORD},
+                 headers={"X-Fresh-Code": auth.fresh(secret)})
+    assert resp.status_code == 429 and resp.get_json()["error"]["code"] == "locked"
