@@ -21,6 +21,7 @@
     "acknowledged": "Prise en compte",
     "closed": "Fermée d’elle-même"
   },
+  "closedTitle": "Cause disparue : {{title}}",
   "acknowledge": "Prendre en compte",
   "foot": "Une alerte porte l’instance, l’état et l’heure. Jamais une ligne de journal, un sujet ni une réponse d’instance.",
   "emptyOpen": "Aucune alerte ouverte",

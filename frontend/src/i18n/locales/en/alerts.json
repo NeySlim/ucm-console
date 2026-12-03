@@ -21,6 +21,7 @@
     "acknowledged": "Acknowledged",
     "closed": "Closed by itself"
   },
+  "closedTitle": "Cause gone: {{title}}",
   "acknowledge": "Acknowledge",
   "foot": "An alert carries the instance, the state and the time. Never a log line, a subject or anything an instance answered.",
   "emptyOpen": "No open alert",

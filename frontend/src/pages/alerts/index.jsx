@@ -102,11 +102,14 @@ export default function Alerts() {
       key: 'alert',
       label: t('alerts:col.alert'),
       render: (a) => {
-        const glyph = glyphOf(a.severity)
+        const title = alertTitle(t, a, lineOf(a, state.queue ?? []), now)
+        // a closed alert: the mockup's check, named by its state; a live one: the glyph of its severity
+        const closed = a.state === 'closed'
+        const glyph = closed ? 'ok' : glyphOf(a.severity)
         return (
           <span className="alert-title" data-alert={a.id} data-severity={a.severity}>
-            <VerdictMark value={glyph} label={t(VERDICT_LABEL[glyph])} />
-            <b>{alertTitle(t, a, lineOf(a, state.queue ?? []), now)}</b>
+            <VerdictMark value={glyph} label={closed ? t(STATE.closed) : t(VERDICT_LABEL[glyph])} />
+            <b>{closed ? t('alerts:closedTitle', { title }) : title}</b>
           </span>
         )
       },
