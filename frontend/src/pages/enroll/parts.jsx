@@ -99,12 +99,13 @@ export function ConfirmFingerprint({ checked, onChange, error }) {
   )
 }
 
-/** The API key: a password field the browser neither fills nor keeps; the value lives in the caller's state only. */
+/** The API key: a password field the browser neither fills nor keeps ("off" is ignored on password fields,
+ * "new-password" is not); the value lives in the caller's state only. */
 export function KeyField({ value, onChange, error }) {
   const { t } = useTranslation()
   return (
     <Field label={t('enroll:add.key')} hint={t('enroll:add.keyHint')} error={message(t, error)}>
-      <PasswordInput name="api-key" className="ui-control mono" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value)} />
+      <PasswordInput name="api-key" className="ui-control mono" autoComplete="new-password" value={value} onChange={(e) => onChange(e.target.value)} />
     </Field>
   )
 }

@@ -86,7 +86,7 @@ describe('Add wizard', () => {
     const { fetch, view } = open()
     let field = await toKey()
     expect(field).toHaveAttribute('type', 'password')
-    expect(field).toHaveAttribute('autocomplete', 'off')
+    expect(field).toHaveAttribute('autocomplete', 'new-password')
     fireEvent.change(field, { target: { value: KEY } })
     fireEvent.click(button('Back'))
     fireEvent.click(button('Next'))
