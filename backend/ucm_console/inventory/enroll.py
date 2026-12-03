@@ -16,6 +16,7 @@ KEY_PREFIX_LENGTH = 12   # what UCM keeps of a key (auth/unified.py), and all th
 MAX_KEY = 512
 MAX_CA_PEM = 64 * 1024
 MAX_NAME = 200
+MAX_INSTANCE_ID = 64
 
 
 class EnrollError(ValueError):
@@ -47,6 +48,11 @@ def name_of(value):
             or any(not c.isprintable() for c in value):
         raise EnrollError("invalid_instance", f"A name has 1 to {MAX_NAME} printable characters.")
     return value.strip()
+
+
+def is_instance_id(value):
+    """An instance_id an operator can read and type: what is learnt or accepted, nothing else."""
+    return isinstance(value, str) and bool(value) and len(value) <= MAX_INSTANCE_ID and value.isprintable()
 
 
 def api_key_of(value):

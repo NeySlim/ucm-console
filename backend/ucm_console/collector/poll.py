@@ -148,7 +148,7 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
             if answered and judgement.state != states.IDENTITY_CHANGED:
                 values.update(data=states.kept(reply.data), last_answer_at=int(now))
                 reported = reply.data.get("instance_id")
-                if row["instance_id"] is None and isinstance(reported, str) and reported == clean(reported, 64):
+                if row["instance_id"] is None and enroll.is_instance_id(reported):
                     # enrolled without an identity: the first one reported is kept, a later change is then seen
                     instance_columns["instance_id"] = reported
                     values["identity"] = states.CONFIRMED

@@ -340,7 +340,7 @@ def trust_certificate(instance_id):
 
 def _identity_input(body):
     reported = body.get("instance_id")
-    if not isinstance(reported, str) or not reported or len(reported) > 64 or not reported.isprintable():
+    if not enroll.is_instance_id(reported):
         raise EnrollError("invalid_instance", "Send the instance_id the instance reports.")
     return reported
 

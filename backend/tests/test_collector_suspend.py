@@ -1,4 +1,6 @@
 """A changed certificate or identity stops every request until a console_admin confirms; a null identity does not."""
+import pytest
+
 from tests.support.collector import instance, make_collector, poll, state, state_requests, transitions
 from tests.support.fake_instance import make_certificate, state_answer
 
@@ -124,5 +126,19 @@ def test_identity_of_another_instance_is_not_learnt(admin, fake_instance, second
         poll(collector, ident)
         assert instance(app, ident)["instance_id"] is None
         assert (state(app, ident)["state"], state(app, ident)["identity"]) == ("up", "unconfirmed")
+    finally:
+        collector.close()
+
+
+@pytest.mark.parametrize("reported", ["", "a" * 31 + "\u200b", "b" * 65])
+def test_an_identity_the_operator_could_not_type_is_not_learnt(admin, fake_instance, app, auth, reported):
+    fake_instance.respond(set={"instance_id": None})
+    ident = admin.added(fake_instance)["id"]
+    collector = make_collector(app, auth.clock)
+    try:
+        fake_instance.respond(set={"instance_id": reported})
+        poll(collector, ident)
+        assert instance(app, ident)["instance_id"] is None
+        assert state(app, ident)["identity"] == "unconfirmed"
     finally:
         collector.close()
