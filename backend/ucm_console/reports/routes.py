@@ -51,7 +51,7 @@ def _context(nature, params, conn):
     label = raw.strip().lower() if raw and raw.strip() else None
     summary = scope_of(g.operator, conn)
     covered = [entry["name"] for entry in summary["labels"]]
-    # a label outside the caller's scope is refused like one nobody carries
+    # a label outside the caller's scope is refused like a label that does not exist
     if label is not None and label not in covered:
         raise Refused("unknown_scope", "No such label in your scope.", 404)
     ids = instances_in_view(g.operator, label, conn)

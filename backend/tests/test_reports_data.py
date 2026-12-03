@@ -6,7 +6,7 @@ import pytest
 from tests.support.aggregates import put
 from tests.support.inventory import sign_in_admin
 from tests.support.posture import fleet_states
-from tests.support.reports import DECEMBER, NOVEMBER, day_row, header, post, preview, section, seed
+from tests.support.reports import DECEMBER, NOVEMBER, day_row, header, post, preview, section
 from ucm_console.reports import period
 
 

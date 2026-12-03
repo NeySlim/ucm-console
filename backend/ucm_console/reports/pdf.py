@@ -112,7 +112,7 @@ def _table(pdf, columns, rows, headings=True, limit=CELL_LIMIT):
 def render(report):
     t = texts.translator(report.lang if report.lang in texts.LANGUAGES else texts.FALLBACK)
     pdf = _Document(report.title)
-    pdf.set_title(_text(report.title, 200))
+    pdf.set_title(clean(report.title, 200))
     pdf.set_creator("UCM Console")
     pdf.add_page()
     pdf.set_font("report", "B", 16)
