@@ -7,6 +7,8 @@ from flask import current_app
 from sqlalchemy import inspect, text
 
 KEY_EXTENSION = "ucm_console.key"
+# written by rotate-key before the database changes, moved onto master.key after the commit
+PENDING_KEY_FILE_NAME = "master.key.new"
 _IDENT = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
 _REGISTRY: set = set()
 
@@ -90,25 +92,53 @@ def _present_columns(conn):
     return present
 
 
-def check_start(engine, key):
-    """Refuse to start when sealed values exist and the key is missing or does not open every one."""
+def _unopened(conn, key):
+    """The first column holding a value that `key` does not open, with the reason; None when all open."""
+    for table, column in _present_columns(conn):
+        values = conn.execute(
+            text(f'SELECT DISTINCT "{column}" FROM "{table}" WHERE "{column}" IS NOT NULL')
+        ).scalars()
+        for value in values:
+            if not key:
+                return f"{table}.{column}", "missing"
+            try:
+                unseal(value, key)
+            except SealError:
+                return f"{table}.{column}", "wrong"
+    return None
+
+
+def _pending_opens(conn, pending_file):
+    """Whether the key file left by an interrupted rotation opens every sealed value."""
+    if pending_file is None or not pending_file.is_file():
+        return False
+    try:
+        key = pending_file.read_bytes().strip()
+        Fernet(key)
+    except (OSError, ValueError):
+        return False
+    return _unopened(conn, key) is None
+
+
+def check_start(engine, key, pending_file=None):
+    """Refuse to start when sealed values exist and the key is missing or does not open every one.
+
+    A `pending_file` (master.key.new) that opens them all is named in the refusal, never used.
+    """
     with engine.connect() as conn:
-        for table, column in _present_columns(conn):
-            values = conn.execute(
-                text(f'SELECT DISTINCT "{column}" FROM "{table}" WHERE "{column}" IS NOT NULL')
-            ).scalars()
-            for value in values:
-                if not key:
-                    raise StartupRefused(
-                        f"{table}.{column} holds sealed values and no encryption key is configured: "
-                        "set CONSOLE_KEY_ENCRYPTION_KEY or restore master.key in the data directory"
-                    )
-                try:
-                    unseal(value, key)
-                except SealError:
-                    raise StartupRefused(
-                        f"the configured encryption key does not open the sealed values of {table}.{column}"
-                    ) from None
+        found = _unopened(conn, key)
+        if found is None:
+            return
+        where, reason = found
+        if reason == "missing":
+            message = (f"{where} holds sealed values and no encryption key is configured: "
+                       "set CONSOLE_KEY_ENCRYPTION_KEY or restore master.key in the data directory")
+        else:
+            message = f"the configured encryption key does not open the sealed values of {where}"
+        if _pending_opens(conn, pending_file):
+            message += ("; master.key.new in the data directory opens them all: a key rotation stopped "
+                        "after the database changed, put that key in place of the configured one")
+        raise StartupRefused(message)
 
 
 def _reseal(old_f, new_f, token):

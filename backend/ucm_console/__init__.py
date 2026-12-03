@@ -29,7 +29,7 @@ def create_app(config=None):
         {"env": "from CONSOLE_KEY_ENCRYPTION_KEY", "file": "from master.key"}.get(cfg.key_source, "not set"),
     )
     try:
-        crypto.check_start(engine, cfg.key)
+        crypto.check_start(engine, cfg.key, cfg.data_dir / crypto.PENDING_KEY_FILE_NAME)
     except BaseException:
         engine.dispose()
         raise

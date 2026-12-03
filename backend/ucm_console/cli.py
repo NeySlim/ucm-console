@@ -107,7 +107,7 @@ def _rotate_locked(args, cfg):
             print("error: no encryption key is configured, there is nothing to rotate from", file=sys.stderr)
             return 2
         if cfg.key_source == "file":
-            target = cfg.data_dir / "master.key.new"
+            target = cfg.data_dir / crypto.PENDING_KEY_FILE_NAME
         elif args.new_key_file:
             target = Path(args.new_key_file)
         else:

@@ -23,7 +23,7 @@ The same check runs for `migrate`, `rotate-key` and `serve`. Neither the key nor
 
 Stop the console first, every console that shares the database. `python -m ucm_console rotate-key` refuses to run while `serve` holds the data directory, and `serve` refuses to start during a rotation; a console on another host is not seen. The command draws a new key and reseals every value of every registered column in one database transaction. If anything fails, the transaction is rolled back and the old key still opens everything.
 
-- Key in `master.key`: the new key is first written to `master.key.new` (mode 0600), the database is resealed, then `master.key` is replaced and the old key is gone.
+- Key in `master.key`: the new key is first written to `master.key.new` (mode 0600), the database is resealed, then `master.key` is replaced and the old key is gone. If the command stops between the two, the start is refused and the message names `master.key.new` when that file opens every value: move it onto `master.key`. The console never falls back to it by itself.
 - Key in `CONSOLE_KEY_ENCRYPTION_KEY`: give `--new-key-file <path>`; the new key is written there (mode 0600) before the database changes. Set the variable to it before the next start.
 
 The command never prints the key. Database archives taken before the rotation open only with the old key: keep it with them or destroy both.

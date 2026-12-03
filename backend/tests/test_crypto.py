@@ -102,3 +102,23 @@ def test_start_checks_every_sealed_value(app, config, probe):
     _probe_rows(app, crypto.seal("first", config.key), crypto.seal("second", crypto.generate_key()))
     with pytest.raises(crypto.StartupRefused):
         create_app(config)
+
+
+def test_refusal_names_the_key_of_an_interrupted_rotation(app, config, probe):
+    # a rotation stopped between the commit and the replacement of master.key
+    new = crypto.generate_key()
+    _probe_rows(app, crypto.seal("instance api key", new))
+    config.data_dir.mkdir(parents=True, exist_ok=True)
+    pending = config.data_dir / "master.key.new"
+    pending.write_bytes(crypto.generate_key())
+    with pytest.raises(crypto.StartupRefused) as other:
+        create_app(config)
+    assert "master.key.new" not in str(other.value)
+
+    pending.write_bytes(new + b"\n")
+    # named, never used in its place
+    for key in (config.key, None):
+        with pytest.raises(crypto.StartupRefused) as named:
+            create_app(dataclasses.replace(config, key=key, key_source="file" if key else None))
+        assert "master.key.new" in str(named.value)
+        assert new.decode() not in str(named.value)
