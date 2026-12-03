@@ -109,3 +109,23 @@ def test_other_state_refusal_is_auth_failed_never_down(admin, fake_instance, enr
     kept = state(admin.env.app, enrolled)
     assert (kept["state"], kept["cause"], kept["connect_failures"]) == ("auth_failed", "invalid", 0)
     assert "key_missing_scope" not in [f["code"] for f in kept["key_flags"]]
+
+
+def test_scope_given_back_after_down_drops_the_flag_at_once(admin, fake_instance, enrolled, collector):
+    # refused, then unreachable: the first answer with the scope back still reads the key again
+    poll(collector, enrolled)
+    fake_instance.permissions = ("write:backups",)
+    admin.env.clock.advance(60)
+    poll(collector, enrolled)
+    fake_instance.respond(close=True)
+    for _ in range(3):
+        admin.env.clock.advance(60)
+        poll(collector, enrolled)
+    assert state(admin.env.app, enrolled)["state"] == "down"
+    fake_instance.permissions = ("read:instance",)
+    fake_instance.respond()
+    admin.env.clock.advance(60)
+    poll(collector, enrolled)
+    kept = state(admin.env.app, enrolled)
+    assert kept["state"] == "up"
+    assert "key_missing_scope" not in [f["code"] for f in kept["key_flags"]]

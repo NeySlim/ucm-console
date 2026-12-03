@@ -166,7 +166,8 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
                 checked = values["key_checked_at"]
                 # a key refused at the last poll is read again on the first answer: its flag goes at once
                 refused_before = (before is not None and before["state"] == states.AUTH_FAILED
-                                  and before["cause"] in states.REFUSAL_CAUSES)
+                                  and before["cause"] in states.REFUSAL_CAUSES) \
+                    or any(f.get("code") == "key_missing_scope" for f in json.loads(values.get("key_flags") or "[]"))
                 if checked is None or now - checked >= KEY_EVERY or refused_before:
                     columns, flags = _reread_key(client, target, bool(mode.get("ha")), now)
                     instance_columns.update(columns)
