@@ -1,0 +1,152 @@
+{
+  "list": {
+    "title": "Instances",
+    "lead": "L’inventaire : ce qui est enrôlé, où cela tourne et comment la console l’atteint.",
+    "export": "Exporter",
+    "add": "Ajouter une instance",
+    "count_one": "{{count}} instance",
+    "count_other": "{{count}} instances",
+    "grouping": "Regroupement",
+    "byEnv": "Par environnement",
+    "byClient": "Par client",
+    "flat": "À plat",
+    "other": "Autres",
+    "worstTip": "La pire des sept dimensions de posture"
+  },
+  "col": {
+    "instance": "Instance",
+    "state": "État",
+    "version": "Version",
+    "mode": "Mode",
+    "package": "Paquet",
+    "database": "Base",
+    "labels": "Étiquettes",
+    "posture": "Posture",
+    "read": "Lu"
+  },
+  "mode": {
+    "single": "Nœud seul",
+    "ha": "HA, {{count}} nœuds",
+    "haUnread": "HA"
+  },
+  "family": {
+    "deb": "DEB",
+    "rpmEl": "RPM ({{el}})",
+    "container": "Conteneur"
+  },
+  "env": {
+    "production": "Production",
+    "staging": "Préproduction",
+    "lab": "Laboratoire",
+    "edge": "Périphérie"
+  },
+  "duration": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
+    "days": "{{n}} j"
+  },
+  "fleet": {
+    "haLate": "HA, {{count}} nœuds, {{late}} en retard",
+    "emptyTitle": "Aucune instance pour l’instant",
+    "emptyText": "Créez une clé d’API sur une instance UCM avec le préréglage Gestion de l’instance, puis ajoutez-la ici.",
+    "emptyViewerTitle": "Aucune instance dans votre périmètre",
+    "emptyViewerText": "Demandez à un administrateur de la console d’élargir votre périmètre.",
+    "noMatchTitle": "Aucune instance ne correspond",
+    "noMatchText": "Modifiez la recherche ou les filtres.",
+    "reset": "Réinitialiser les filtres",
+    "loading": "Chargement du parc…",
+    "loadError": "Le parc n’a pas pu être lu",
+    "loadErrorCause": "La console a répondu {{status}} à {{request}}.",
+    "retry": "Réessayer"
+  },
+  "inst": {
+    "pollNow": "Interroger",
+    "polling": "Lecture…",
+    "pollLimited": "Cette instance a été interrogée il y a moins de {{seconds}} s. Réessayez dans un instant.",
+    "pollSuspended": "L’interrogation est suspendue jusqu’à ce qu’un administrateur de la console confirme cette instance.",
+    "pollFailed": "La console n’a pas pu demander une lecture. Réessayez.",
+    "openUi": "Ouvrir son interface",
+    "more": "Autres actions pour {{name}}",
+    "edit": "Modifier",
+    "remove": "Retirer de la console",
+    "loadError": "Cette instance n’a pas pu être lue",
+    "notFound": "Cette instance n’est pas dans votre périmètre ou n’existe plus.",
+    "nothingRead": "Rien n’a encore été lu : la première lecture est en attente.",
+    "keptValues": "Les valeurs ci-dessous datent de la dernière lecture réussie, {{ago}}."
+  },
+  "cert": {
+    "title": "L’instance présente un autre certificat TLS.",
+    "text": "Rien d’authentifié n’est envoyé tant qu’un opérateur n’a pas comparé l’empreinte avec l’administrateur de l’instance et confirmé.",
+    "age": "Les chiffres ci-dessous datent de {{age}}.",
+    "review": "Examiner"
+  },
+  "posture": {
+    "title": "Posture",
+    "foot": "Les sept dimensions des vues de parc, pour cette seule instance."
+  },
+  "identity": {
+    "title": "Identité",
+    "version": "Version",
+    "stableChannel": "canal stable",
+    "installation": "Installation",
+    "mode": "Mode",
+    "database": "Base de données",
+    "fips": "Mode FIPS",
+    "fipsActive": "Demandé et actif",
+    "fipsOff": "Désactivé",
+    "instanceId": "Identifiant d’instance"
+  },
+  "link": {
+    "title": "Lien avec la console",
+    "key": "Clé",
+    "scopes": "Scopes de la clé",
+    "expires": "Échéance de la clé",
+    "sources": "Adresses sources",
+    "trust": "Confiance TLS",
+    "trustPinned": "Clé épinglée (SHA-256)",
+    "trustCa": "AC fournie",
+    "trustSystem": "AC du système",
+    "secrets": "Secrets détenus",
+    "secretsText": "Cette clé seulement, chiffrée. Aucune clé d’AC, aucune archive, aucun mot de passe.",
+    "keyNoNetwork": "Toute adresse. Limitez la clé à l’adresse de la console sur l’instance.",
+    "keyNoExpiry": "Jamais. Fixez une échéance sur l’instance.",
+    "replaceKey": "Remplacer la clé"
+  },
+  "nodes": {
+    "title": "Nœuds du cluster",
+    "lead": "Lus par la route d’état de l’instance, à travers son répartiteur. Démarrer ou arrêter un nœud demande l’agent d’hôte.",
+    "colNode": "Nœud",
+    "colRole": "Rôle",
+    "colHeartbeat": "Dernier battement",
+    "colPackage": "Installation",
+    "leader": "Leader",
+    "follower": "Suiveur",
+    "current": "À jour",
+    "late": "En retard",
+    "stopped": "Arrêté",
+    "answered": "a répondu à la dernière lecture",
+    "single": "Cette instance tourne sur un nœud seul : {{node}}."
+  },
+  "checks": {
+    "title": "Contrôles de disponibilité",
+    "lead": "Tels que l’instance les rapporte dans son état.",
+    "database": "Base de données",
+    "scheduler": "Planificateur",
+    "disk": "Espace disque",
+    "keys": "Stockage des clés",
+    "ok": "OK"
+  },
+  "history": {
+    "title": "30 derniers jours",
+    "empty": "Aucun changement en 30 jours.",
+    "colWhen": "Quand",
+    "colFrom": "De",
+    "colTo": "Vers",
+    "colCause": "Cause"
+  },
+  "notRead": "Non lu.",
+  "copy": "Copier {{what}}",
+  "copied": "{{what}} copié",
+  "copyFailed": "Le navigateur a refusé la copie. Sélectionnez le texte."
+}

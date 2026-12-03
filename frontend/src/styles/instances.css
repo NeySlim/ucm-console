@@ -1,0 +1,26 @@
+/* The instances zone: list and instance page, on the console's tokens only; no colour of its own. */
+.inst-banner { margin-bottom: 16px; line-height: 1.6; }
+.inst-banner > div { min-width: 0; overflow-wrap: anywhere; }
+.banner-acts { margin-top: 8px; }
+.warnline { display: inline-flex; align-items: center; gap: 8px; }
+.warnline .st { width: 18px; height: 18px; }
+.warnline .st svg { width: 11px; height: 11px; }
+.copyable { display: flex; align-items: flex-start; gap: 6px; }
+.copyable > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.kv dd .copyable { margin-top: 4px; }
+.copyable .iconbtn { width: 24px; height: 24px; flex: none; margin-top: -3px; }
+.copyable .iconbtn svg { width: 14px; height: 14px; }
+.more-menu { position: relative; display: inline-flex; }
+.more-menu .menu { width: 220px; }
+.node-state { display: inline-flex; align-items: center; gap: 8px; }
+.node-state .st { width: 18px; height: 18px; }
+.node-state .st svg { width: 11px; height: 11px; }
+.answered { display: block; color: var(--muted); font-size: 12px; }
+.checks-list li > span:last-child { overflow-wrap: anywhere; }
+.inst-grid { align-items: start; }
+
+@media (max-width: 860px) {
+  .card > header .seg { width: 100%; }
+  .card > header .seg a { flex: 1; justify-content: center; }
+  .card > header .r:has(.seg) { width: 100%; margin-left: 0; }
+}

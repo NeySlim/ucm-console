@@ -1,0 +1,152 @@
+{
+  "list": {
+    "title": "Instances",
+    "lead": "The inventory: what is enrolled, where it runs and how the console reaches it.",
+    "export": "Export",
+    "add": "Add an instance",
+    "count_one": "{{count}} instance",
+    "count_other": "{{count}} instances",
+    "grouping": "Grouping",
+    "byEnv": "By environment",
+    "byClient": "By client",
+    "flat": "Flat",
+    "other": "Other",
+    "worstTip": "Worst of the seven posture dimensions"
+  },
+  "col": {
+    "instance": "Instance",
+    "state": "State",
+    "version": "Version",
+    "mode": "Mode",
+    "package": "Package",
+    "database": "Database",
+    "labels": "Labels",
+    "posture": "Posture",
+    "read": "Read"
+  },
+  "mode": {
+    "single": "Single node",
+    "ha": "HA, {{count}} nodes",
+    "haUnread": "HA"
+  },
+  "family": {
+    "deb": "DEB",
+    "rpmEl": "RPM ({{el}})",
+    "container": "Container"
+  },
+  "env": {
+    "production": "Production",
+    "staging": "Staging",
+    "lab": "Lab",
+    "edge": "Edge"
+  },
+  "duration": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
+    "days": "{{n}} d"
+  },
+  "fleet": {
+    "haLate": "HA, {{count}} nodes, {{late}} late",
+    "emptyTitle": "No instance yet",
+    "emptyText": "Create an API key on a UCM instance with the Instance management preset, then add it here.",
+    "emptyViewerTitle": "No instance in your scope",
+    "emptyViewerText": "Ask a console administrator to widen your scope.",
+    "noMatchTitle": "No instance matches",
+    "noMatchText": "Change the search or the filters.",
+    "reset": "Reset the filters",
+    "loading": "Loading the fleet…",
+    "loadError": "The fleet could not be read",
+    "loadErrorCause": "The console answered {{status}} to {{request}}.",
+    "retry": "Retry"
+  },
+  "inst": {
+    "pollNow": "Poll now",
+    "polling": "Polling…",
+    "pollLimited": "This instance was polled less than {{seconds}} s ago. Try again in a moment.",
+    "pollSuspended": "Polling is suspended until a console administrator confirms this instance.",
+    "pollFailed": "The console could not ask for a poll. Try again.",
+    "openUi": "Open its interface",
+    "more": "More actions for {{name}}",
+    "edit": "Edit",
+    "remove": "Remove from the console",
+    "loadError": "This instance could not be read",
+    "notFound": "This instance is not in your scope or no longer exists.",
+    "nothingRead": "Nothing read yet: the first poll is pending.",
+    "keptValues": "The values below are from the last successful poll, {{ago}}."
+  },
+  "cert": {
+    "title": "The instance presents another TLS certificate.",
+    "text": "Nothing authenticated is sent until an operator compares the fingerprint with the instance administrator and confirms it.",
+    "age": "Figures below are {{age}} old.",
+    "review": "Review"
+  },
+  "posture": {
+    "title": "Posture",
+    "foot": "The same seven dimensions as the fleet views, for this instance only."
+  },
+  "identity": {
+    "title": "Identity",
+    "version": "Version",
+    "stableChannel": "stable channel",
+    "installation": "Installation",
+    "mode": "Mode",
+    "database": "Database",
+    "fips": "FIPS mode",
+    "fipsActive": "Requested and active",
+    "fipsOff": "Off",
+    "instanceId": "Instance ID"
+  },
+  "link": {
+    "title": "Console link",
+    "key": "Key",
+    "scopes": "Key scopes",
+    "expires": "Key expires",
+    "sources": "Source addresses",
+    "trust": "TLS trust",
+    "trustPinned": "Pinned key (SHA-256)",
+    "trustCa": "Provided CA",
+    "trustSystem": "System CAs",
+    "secrets": "Secrets held",
+    "secretsText": "This key only, encrypted. No CA key, no archive, no password.",
+    "keyNoNetwork": "Any address. Restrict the key to the console’s address on the instance.",
+    "keyNoExpiry": "Never. Set an expiry on the instance.",
+    "replaceKey": "Replace the key"
+  },
+  "nodes": {
+    "title": "Cluster nodes",
+    "lead": "Read from the instance’s state route through its load balancer. Starting or stopping a node needs the host agent.",
+    "colNode": "Node",
+    "colRole": "Role",
+    "colHeartbeat": "Last heartbeat",
+    "colPackage": "Installation",
+    "leader": "Leader",
+    "follower": "Follower",
+    "current": "Current",
+    "late": "Late",
+    "stopped": "Stopped",
+    "answered": "answered the last poll",
+    "single": "This instance runs on a single node: {{node}}."
+  },
+  "checks": {
+    "title": "Readiness checks",
+    "lead": "As the instance reports them in its state.",
+    "database": "Database",
+    "scheduler": "Scheduler",
+    "disk": "Disk space",
+    "keys": "Key storage",
+    "ok": "OK"
+  },
+  "history": {
+    "title": "Last 30 days",
+    "empty": "No change in 30 days.",
+    "colWhen": "When",
+    "colFrom": "From",
+    "colTo": "To",
+    "colCause": "Cause"
+  },
+  "notRead": "Not read.",
+  "copy": "Copy {{what}}",
+  "copied": "{{what}} copied",
+  "copyFailed": "The browser refused to copy. Select the text instead."
+}
