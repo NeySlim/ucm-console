@@ -8,6 +8,7 @@ from pathlib import Path
 from fpdf import FPDF
 
 from ..safe_text import clean
+from . import texts
 
 FONT_DIR = Path(__file__).resolve().parent / "fonts"
 # the only font files a report loads: name -> (family, style)
@@ -18,6 +19,8 @@ FONTS = {
 }
 CELL_LIMIT = 80
 HEADER_LIMIT = 240
+# a table prints at most this many rows; a line under it counts the rest, which the CSV holds
+PDF_ROW_LIMIT = 2000
 log = logging.getLogger(__name__)
 
 
@@ -85,6 +88,7 @@ def _table(pdf, columns, rows, headings=True, limit=CELL_LIMIT):
 
 
 def render(report):
+    t = texts.translator(report.lang if report.lang in texts.LANGUAGES else texts.FALLBACK)
     pdf = _Document(report.title)
     pdf.set_title(_text(report.title, 200))
     pdf.set_creator("UCM Console")
@@ -104,5 +108,9 @@ def render(report):
             pdf.set_font("report", "", 8)
             pdf.multi_cell(0, 4, _text(section.note, 400), new_x="LMARGIN", new_y="NEXT")
         if rows:
-            _table(pdf, section.columns, rows)
+            _table(pdf, section.columns, rows[:PDF_ROW_LIMIT])
+        if len(rows) > PDF_ROW_LIMIT:
+            pdf.set_font("report", "", 8)
+            pdf.multi_cell(0, 4, t("note.pdf_rows_left", count=len(rows) - PDF_ROW_LIMIT),
+                           new_x="LMARGIN", new_y="NEXT")
     return bytes(pdf.output())

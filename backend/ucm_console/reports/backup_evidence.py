@@ -1,4 +1,6 @@
 """Backup evidence: the age of the newest archive against the objective, day by day; a day without a measure says so."""
+import datetime
+
 from ..posture import objectives
 from . import series
 from .model import Report, Section
@@ -23,6 +25,24 @@ def _applied(ctx, table):
     return "; ".join(parts)
 
 
+def _ranges(ctx, lines):
+    """One instance's days as runs: consecutive days of the same status and objective make one line, worst age kept."""
+    runs = []
+    for name, day, age, objective, status in lines:
+        last = runs[-1] if runs else None
+        if last and (last[4], last[3]) == (status, objective) and last[1] == _previous(day):
+            last[1] = day
+            last[2] = age if last[2] is None else (last[2] if age is None else max(last[2], age))
+        else:
+            runs.append([day, day, age, objective, status, name])
+    return [[name, first if first == end else ctx.t("period.range", first=first, last=end), age, objective, status]
+            for first, end, age, objective, status, name in runs]
+
+
+def _previous(day):
+    return (datetime.date.fromisoformat(day) - datetime.timedelta(days=1)).isoformat()
+
+
 def build(ctx):
     t = ctx.t
     table = objectives.read(ctx.conn)
@@ -35,6 +55,7 @@ def build(ctx):
         applied = objectives.for_labels(table, inst["labels"])["hours"]
         count = dict.fromkeys((IN, OUT, UNREAD, NONE), 0)
         worst = None
+        mine_outside = []
         for day in days:
             row = mine.get(day)
             status = _status(row)
@@ -45,7 +66,8 @@ def build(ctx):
             line = [inst["name"], day, age, row["objective_hours"] if row else None, t(f"status.{status}")]
             every.append(line)
             if status != IN:
-                outside.append(line)
+                mine_outside.append(line)
+        outside += _ranges(ctx, mine_outside)
         summary.append([inst["name"], applied, worst, count[IN], count[OUT], count[UNREAD], count[NONE]])
     return Report(
         "backup_evidence", t("report.backup_evidence.title"), t("report.backup_evidence.description"),

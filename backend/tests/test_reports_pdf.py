@@ -1,13 +1,16 @@
 """The PDF holds the report as text, and nothing an instance names is ever read as markup."""
 import http.server
 import threading
+import time
 
 import pytest
 from sqlalchemy import text
 
 from tests.support.inventory import sign_in_admin
-from tests.support.reports import pdf_text, post, seed
+from tests.support.reports import DECEMBER, day_row, pdf_text, post, seed
 from ucm_console import db
+from ucm_console.reports import pdf
+from ucm_console.reports.model import Report, Section
 
 IMG = "<img src=http://127.0.0.1:{port}/x.png>"
 
@@ -80,3 +83,58 @@ def test_long_names_are_bounded(admin, fleet):
     body = pdf_text(post(admin, "fleet_posture", "pdf").data)
     assert "n" * 190 not in body and "n" * 100 not in body
     assert "n" * 70 + "..." in body.replace(" ", "")
+
+
+def _large_fleet_outside(app, count=600):
+    """`count` instances, every day of December outside the backup objective."""
+    from tests.support.fleet import create_fleet
+    from tests.support.reports import verdicts
+    create_fleet(app, [(i, f"inst-{i:04d}", f"https://i{i}.example.test", ()) for i in range(100, 100 + count)])
+    values = {"polls": 1, "answers": 1, "last_poll_at": 1, "version": "3.5", "on_current_version": 1,
+              "backup_in_objective": 0, "backup_age_hours": 400, "objective_hours": 168, **verdicts()}
+    names = ["instance_id", "day", *values]
+    sql = (f"INSERT INTO daily_aggregates ({', '.join(names)}) VALUES ({', '.join(':' + n for n in names)})")
+    with db.engine_of(app).begin() as conn:
+        conn.execute(text(sql), [{"instance_id": i, "day": d, **values}
+                                 for i in range(100, 100 + count) for d in DECEMBER])
+
+
+def test_backup_evidence_pdf_groups_days_into_ranges(admin, fleet):
+    _large_fleet_outside(fleet)
+    started = time.monotonic()
+    resp = post(admin, "backup_evidence", "pdf", period="2026-12")
+    elapsed = time.monotonic() - started
+    assert resp.status_code == 200
+    body = pdf_text(resp.data)
+    # one line per instance and run of days of the same status, not one per day
+    assert "inst-0100 2026-12-01 to 2026-12-31 400 168 Outside objective" in body
+    assert "inst-0699 2026-12-01 to 2026-12-31" in body
+    assert "not printed" not in body
+    assert elapsed < 3 and len(resp.data) < 600_000, (elapsed, len(resp.data))
+    # the CSV keeps every day
+    assert post(admin, "backup_evidence", "csv", period="2026-12").data.decode().count("inst-0100,2026-12-") == 31
+
+
+def test_backup_evidence_pdf_breaks_a_range_on_a_change_of_status(admin, fleet):
+    _rows = [("2026-12-01", 0), ("2026-12-02", 0), ("2026-12-03", 1), ("2026-12-04", None), ("2026-12-05", 0)]
+    with db.engine_of(fleet).begin() as conn:
+        conn.execute(text("DELETE FROM daily_aggregates WHERE instance_id = 1"))
+    for day, flag in _rows:
+        day_row(fleet, 1, day, in_objective=flag)
+    body = pdf_text(post(admin, "backup_evidence", "pdf", period="2026-12").data)
+    assert "alpha-prod 2026-12-01 to 2026-12-02 3 168 Outside objective" in body
+    assert "alpha-prod 2026-12-04 3 168 Not read" in body
+    assert "alpha-prod 2026-12-05 3 168 Outside objective" in body
+    assert "alpha-prod 2026-12-06 to 2026-12-31 No measure" in body
+
+
+def test_pdf_table_rows_are_capped_and_the_rest_named():
+    rows = [[f"row-{i:05d}"] for i in range(pdf.PDF_ROW_LIMIT + 7)]
+    data = pdf.render(Report("backup_evidence", "Report", "", [("a", "b")],
+                             [Section("days", "Days", ["Name"], rows)], "en"))
+    body = pdf_text(data)
+    assert f"row-{pdf.PDF_ROW_LIMIT - 1:05d}" in body and f"row-{pdf.PDF_ROW_LIMIT:05d}" not in body
+    assert "7 rows are not printed here; the CSV holds them all." in body
+    fr = pdf_text(pdf.render(Report("backup_evidence", "Rapport", "", [("a", "b")],
+                                    [Section("days", "Jours", ["Nom"], rows)], "fr")))
+    assert "7 lignes ne sont pas imprimées ici ; le CSV les contient toutes." in fr
