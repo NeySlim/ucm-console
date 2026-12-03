@@ -1,0 +1,1 @@
+One file per lot, <LOT>.txt (name==version, what it is for and its licence in a comment), folded into requirements.txt at integration.

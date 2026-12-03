@@ -1,0 +1,9 @@
+# Test files that touch the database: played again on PostgreSQL with CONSOLE_TEST_PG_URL
+tests/test_health.py
+tests/test_migrations.py
+tests/test_crypto.py
+tests/test_rotate_key.py
+tests/test_policy.py
+tests/test_settings.py
+tests/test_http.py
+tests/test_startup_logs.py

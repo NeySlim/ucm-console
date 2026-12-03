@@ -1,0 +1,58 @@
+# Architecture
+
+UCM Console is a Flask application (`backend/ucm_console`) with a React interface (`frontend/`). It keeps its own database and its own encryption key; it never shares state with a UCM instance.
+
+## Processes
+
+`python -m ucm_console serve` applies the pending migrations, makes sure an HTTPS certificate exists (see [INSTALL.md](INSTALL.md)), then runs gunicorn over HTTPS with `CONSOLE_WORKERS` worker processes. Each worker builds the app with `create_app()`.
+
+Other commands:
+
+| Command | What it does |
+|---|---|
+| `python -m ucm_console migrate` | applies the pending migrations and exits |
+| `python -m ucm_console rotate-key` | reseals every stored secret under a new key (see [SECURITY.md](SECURITY.md)) |
+
+A package adds its own commands with `@ucm_console.cli.command(name, help)`; they are registered when the package is imported.
+
+## Data directory
+
+`CONSOLE_DATA_DIR` (default `/var/lib/ucm-console`) holds:
+
+| File | Content |
+|---|---|
+| `console.db` | the SQLite database, when `CONSOLE_DATABASE_URL` is not set |
+| `master.key` | the encryption key, when `CONSOLE_KEY_ENCRYPTION_KEY` is not set |
+| `https_cert.pem`, `https_key.pem` | the HTTPS certificate and its key (mode 0600) |
+
+## Two database engines
+
+SQLite is the default; PostgreSQL is used when `CONSOLE_DATABASE_URL` is a `postgresql://` URL (driver psycopg 3). Every test that touches the database runs on both engines: the files listed in `scripts/ci/pg-tests.txt` run again with `CONSOLE_TEST_PG_URL`.
+
+## Migrations
+
+Migrations are numbered files, `backend/ucm_console/migrations/NNN_name.py`, each with an `upgrade(op)` function that calls `op.execute(sql)`. The runner records applied versions in the `_migrations` table. Each migration runs in one transaction on both engines (SQLite included), so a migration interrupted after any statement leaves nothing behind and the next run applies it whole; a migration already applied is never run again.
+
+Migration 001 creates `settings` (key, value) and `sealed_columns`, the registry of the columns that hold sealed secrets.
+
+## Request path
+
+Every request goes through, in order: the client address (read behind the declared proxies), the network access list (every route except `/health`), then the access policy. Every route declares its policy with `@policy(action=…, role=…, scope=…, fresh_code=…)`; a route without a declaration is refused with 403, and a test fails when any rule of the URL map has none. The roles are `fleet_viewer`, `fleet_operator` and `console_admin`, each including the previous one; `public` routes (`/health`, the interface) need no operator.
+
+API routes live under `/api/v1/` and answer `{"data": …}` on success and `{"error": {"code": …, "message": …}}` on error. Paths outside `/api/` serve the built interface (`frontend/dist`), with a fallback to `index.html`.
+
+## Packages
+
+| Package | Role |
+|---|---|
+| `config`, `db`, `migrate`, `crypto`, `policy`, `settings`, `http`, `audit_sink`, `safe_text`, `tls_bootstrap`, `cli` | the base every other package builds on |
+| `auth`, `rbac`, `instance_client`, `inventory`, `collector`, `audit`, `posture`, `alerts`, `aggregates`, `reports` | one feature each; each exposes a blueprint `bp` under `/api/v1`, registered by `create_app` |
+
+Extension points that the feature packages fill without editing the base:
+
+- `policy.set_operator_loader(app, fn)`: who is calling (sessions);
+- `policy.set_scope_resolver(app, fn)`: whether a route with `scope='fleet'` or `'instance'` may run; until it is set, those routes are refused;
+- `policy.set_fresh_code_checker(app, fn)`: the second-factor confirmation of `fresh_code=True` routes; until it is set, those routes are refused;
+- `audit_sink.set_sink(app, sink)`: where audit entries go (memory until the audit log is plugged in);
+- `settings.define(key, type, default, bounds)`: a console setting;
+- `crypto.register(table, column)`: a column whose values are sealed.

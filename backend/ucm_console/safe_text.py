@@ -1,0 +1,31 @@
+"""Instance data made safe for a log line: bounded, no line break, no terminal escape."""
+import re
+
+DEFAULT_LIMIT = 512
+_MARK = "..."
+# CSI, OSC (ended by BEL or ST) and two-character ESC sequences
+_ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[@-Z\\-_]")
+_NAMED = {"\r": "\\r", "\n": "\\n"}
+
+
+def _escape(ch):
+    if ch in _NAMED:
+        return _NAMED[ch]
+    code = ord(ch)
+    if ch == "\t":
+        return ch
+    if code < 0x20 or code == 0x7F or 0x80 <= code <= 0x9F:
+        return f"\\x{code:02x}"
+    if code in (0x2028, 0x2029):
+        return f"\\u{code:04x}"
+    return ch
+
+
+def clean(value, limit=DEFAULT_LIMIT):
+    if isinstance(value, bytes):
+        value = value[: limit * 4].decode("utf-8", errors="backslashreplace")
+    text = str(value)[: limit * 4]
+    text = "".join(_escape(ch) for ch in _ANSI.sub("", text))
+    if len(text) > limit:
+        text = text[: max(0, limit - len(_MARK))] + _MARK
+    return text
