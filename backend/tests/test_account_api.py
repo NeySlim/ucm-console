@@ -1,6 +1,21 @@
 from tests.support.auth import PASSWORD
 
 
+def test_password_that_is_not_utf8_is_refused_not_a_500(auth, caplog):
+    _, secret = auth.operator("dana", role="fleet_viewer")
+    here = auth.browser()
+    auth.sign_in(here, "dana", secret)
+    for body, code in (
+        ('{"current_password": "%s", "new_password": "a brand \\ud800 passphrase"}' % PASSWORD, "weak_password"),
+        ('{"current_password": "not \\udfff the password", "new_password": "a brand new passphrase"}', "refused"),
+    ):
+        resp = here.put("/api/v1/account/password", data=body, content_type="application/json",
+                        headers={"X-Fresh-Code": auth.fresh(secret)})
+        assert resp.status_code == 400 and resp.get_json()["error"]["code"] == code
+    # a password that cannot be text is not a hash that cannot be verified
+    assert "cannot be verified" not in caplog.text
+
+
 def test_password_change_closes_other_sessions(auth):
     _, secret = auth.operator("dana", role="fleet_viewer")
     here, there = auth.browser(), auth.browser("10.0.0.6")

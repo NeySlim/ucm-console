@@ -32,12 +32,7 @@ def _wait(code, seconds):
     return resp, 429
 
 
-def _utf8(value):
-    try:
-        value.encode("utf-8")
-    except UnicodeEncodeError:
-        return False
-    return True
+_utf8 = store.utf8_text
 
 
 def _refused():
@@ -322,7 +317,10 @@ def change_password():
         return error(exc.code, exc.message, exc.status)
     with store.transaction() as conn:
         row = store.by_id(conn, g.operator.id)
-        if not passwords.verify_password(row["password_hash"], body.get("current_password")):
+        current = body.get("current_password")
+        # text that is not UTF-8 cannot be the current password: refused before the hash check
+        if not isinstance(current, str) or not _utf8(current) or not passwords.verify_password(row["password_hash"],
+                                                                                              current):
             outcome = "refused"
             audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"},
                               conn=conn)

@@ -52,7 +52,18 @@ def temporary_password():
 def check_new_password(password):
     if not isinstance(password, str) or not (MIN_PASSWORD <= len(password) <= MAX_PASSWORD):
         raise OperatorError("weak_password", f"A password has {MIN_PASSWORD} to {MAX_PASSWORD} characters.")
+    if not utf8_text(password):
+        raise OperatorError("weak_password", "A password is UTF-8 text.")
     return password
+
+
+def utf8_text(value):
+    """A lone surrogate (JSON allows \\ud800) cannot be encoded, hashed or stored."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def normalise(fields, partial=False):

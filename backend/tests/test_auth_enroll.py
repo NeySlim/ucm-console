@@ -64,6 +64,9 @@ def test_temporary_password_must_change_first(auth):
     assert resp.get_json()["error"]["code"] == "same_password"
     resp = b.post("/api/v1/auth/enroll/password", json={"new_password": "short"})
     assert resp.get_json()["error"]["code"] == "weak_password"
+    resp = b.post("/api/v1/auth/enroll/password", data='{"new_password": "a much \\ud800 passphrase"}',
+                  content_type="application/json")
+    assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "weak_password"
     resp = b.post("/api/v1/auth/enroll/password", json={"new_password": "a much better passphrase"})
     assert resp.status_code == 200
     assert resp.get_json()["data"]["state"] == "enrollment"
