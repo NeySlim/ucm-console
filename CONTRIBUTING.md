@@ -9,3 +9,9 @@ as described in the
 
 Before sending a change, run the backend tests (`pytest` in `backend/`) and, in `frontend/`,
 `npm run lint`, `npm test` and `npm run build`.
+
+## Commit messages
+
+A commit message is a single subject line of 72 characters at most, `type(scope): summary`, with no body.
+A change tied to an issue ends its subject with the reference: `(#N)` for an issue of this repository,
+`(NeySlim/ultimate-ca-manager#N)` for an issue of UCM.
