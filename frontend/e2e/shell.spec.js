@@ -1,0 +1,98 @@
+import { expect, test } from '@playwright/test'
+import { staticApi } from './support/static.js'
+import { PHONE, noHorizontalOverflow, watchErrors } from './support/shots.js'
+
+const RAIL = ['/overview', '/instances', '/expiry', '/backups', '/versions', '/alerts', '/reports', '/audit', '/admin']
+
+test('keyboard reaches every rail entry', async ({ page }) => {
+  await staticApi(page)
+  await page.goto('/overview')
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
+  const reached = []
+  for (let i = 0; i < 30 && reached.length < RAIL.length; i += 1) {
+    await page.keyboard.press('Tab')
+    const href = await page.evaluate(() => (document.activeElement?.closest('nav') ? document.activeElement.getAttribute('href') : null))
+    if (href) reached.push(href)
+  }
+  expect(reached).toEqual(RAIL)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/admin$/)
+  await expect(page.getByRole('link', { name: 'Administration' })).toHaveAttribute('aria-current', 'page')
+  await expect(page).toHaveTitle('Administration · UCM Console')
+})
+
+test('phone width shows the menu and no horizontal scroll', async ({ browser }) => {
+  const context = await browser.newContext(PHONE)
+  await staticApi(context)
+  const page = await context.newPage()
+  await page.goto('/overview')
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  const menu = page.getByRole('button', { name: 'Menu' })
+  const nav = page.getByRole('navigation', { name: 'Main navigation' })
+  await expect(menu).toBeVisible()
+  await expect(nav).toBeHidden()
+  await noHorizontalOverflow(page, 'closed')
+  await menu.click()
+  await expect(menu).toHaveAttribute('aria-expanded', 'true')
+  await expect(nav.getByRole('link', { name: 'Backups' })).toBeVisible()
+  await noHorizontalOverflow(page, 'open')
+  await nav.getByRole('link', { name: 'Backups' }).click()
+  await expect(page).toHaveURL(/\/backups$/)
+  await expect(nav).toBeHidden()
+  await expect(page.getByRole('button', { name: /^Account:/ })).toBeVisible()
+  await noHorizontalOverflow(page, 'backups')
+  await context.close()
+})
+
+test('no console error on any route', async ({ page }) => {
+  await staticApi(page)
+  const errors = watchErrors(page)
+  const pages = [
+    ['/', 'Overview'],
+    ['/instances', 'Instances'],
+    ['/instances/add', 'Instances'],
+    ['/expiry', 'Expiry'],
+    ['/backups', 'Backups'],
+    ['/versions', 'Versions and drift'],
+    ['/alerts', 'Alerts'],
+    ['/reports', 'Reports'],
+    ['/audit', 'Audit log'],
+    ['/admin', 'Administration'],
+    ['/account', 'My account'],
+    ['/sign-in', 'Sign in'],
+    ['/trust', 'Page not found'],
+  ]
+  for (const [url, title] of pages) {
+    await page.goto(url)
+    await expect(page.getByRole('heading', { level: 1, name: title }), url).toBeVisible()
+  }
+  expect(errors).toEqual([])
+})
+
+test('a page of another role is not found and its entry is absent', async ({ page }) => {
+  await staticApi(page, { role: 'fleet_operator', wholeFleet: false, labels: ['client:a', 'env:lab'] })
+  await page.goto('/admin')
+  await expect(page.getByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible()
+  await expect(page.locator('a[href="/admin"], a[href="/audit"]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Scope/ })).toContainText('client:a')
+})
+
+test('theme, mode, language and scope survive a reload', async ({ page }) => {
+  await staticApi(page)
+  await page.goto('/overview')
+  await page.getByRole('button', { name: /^Account:/ }).click()
+  await page.getByRole('button', { name: 'Aurore' }).click()
+  await page.getByRole('button', { name: 'Light' }).click()
+  await page.getByRole('button', { name: 'Français' }).click()
+  await page.getByRole('button', { name: /Périmètre/ }).click()
+  await page.getByRole('button', { name: /client:a/ }).click()
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Vue d’ensemble' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'aurore')
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'light')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(page.getByRole('button', { name: /Périmètre/ })).toContainText('client:a')
+  await expect(page.getByText('1 instances sur 2 répondent')).toBeVisible()
+})
