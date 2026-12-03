@@ -21,8 +21,8 @@ settings.define(LOCKOUT_MINUTES, "int", 15, (1, 1440))
 def name_key(username):
     """The account name as counted: the same for a known and an unknown account."""
     name = (username if isinstance(username, str) else "").strip().lower()
-    # a lone surrogate is kept as its escape, so the key can be stored and compared
-    return name.encode("utf-8", "backslashreplace").decode("utf-8")[:64]
+    # a lone surrogate and NUL (which PostgreSQL text refuses) are kept as escapes, so the key can be stored
+    return name.encode("utf-8", "backslashreplace").decode("utf-8").replace("\x00", "\\x00")[:64]
 
 
 def address_key(address):

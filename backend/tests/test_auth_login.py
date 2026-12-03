@@ -71,3 +71,15 @@ def test_name_or_password_that_is_not_utf8_is_refused_counted_and_audited(auth):
         assert after == (before[0] + 1, before[1] + 1)
     failed = [e for e in journal.entries(auth.app) if e["details"] and e["details"].get("reason") == "not_utf8"]
     assert len(failed) == 2 and failed[0]["details"]["username"] == "da\\ud800na"
+
+
+def test_name_with_nul_is_refused_counted_and_audited(auth):
+    # PostgreSQL text cannot hold NUL: the name is refused like text that is not UTF-8, never a 500
+    b = auth.browser()
+    before = _counts(auth.app)
+    resp = b.post("/api/v1/auth/login", json={"username": "da\x00na", "password": "wrong password!"})
+    assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "bad_request"
+    after = _counts(auth.app)
+    assert after == (before[0] + 1, before[1] + 1)
+    failed = [e for e in journal.entries(auth.app) if e["details"] and e["details"].get("reason") == "not_utf8"]
+    assert len(failed) == 1

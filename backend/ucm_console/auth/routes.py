@@ -84,7 +84,8 @@ def login():
         return error("bad_request", "Give a username and a password.", 400)
     address = g.get("client_address")
     name = lockout.name_key(username)
-    readable = _utf8(username) and _utf8(password)
+    # a name with NUL cannot be an account name and cannot reach PostgreSQL text: refused like non-UTF-8
+    readable = _utf8(username) and "\x00" not in username and _utf8(password)
     details = {"username": clean(name, 64)}
     outcome, wait, row, state, pending = None, 0, None, None, None
     # every entry joins the transaction of what it records: no entry, no change

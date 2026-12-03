@@ -18,7 +18,7 @@ Routes are under `/api/v1/` and speak JSON. A success answers `{"data": …}`, a
 | `POST /auth/logout` | | `state: anonymous` |
 | `GET /auth/session` | | `state`: `anonymous`, `expired`, `second_factor`, `enrollment` or `active`; `csrf_token`; `idle_minutes`; `operator` when active |
 
-Refusals of `login`: 400 `bad_request` (a username or password missing, or not UTF-8 text; the latter counts as a failed attempt), 401 `refused` (the same for an unknown name and a wrong password), 403 `disabled` (right password, disabled account), 429 `locked` or `rate_limited` with `retry_after` in seconds and the `Retry-After` header. `second-factor`: 401 `refused`, 401 `no_pending_sign_in`, 429 as above.
+Refusals of `login`: 400 `bad_request` (a username or password missing, or not UTF-8 text, or a username holding NUL; the latter two count as a failed attempt), 401 `refused` (the same for an unknown name and a wrong password), 403 `disabled` (right password, disabled account), 429 `locked` or `rate_limited` with `retry_after` in seconds and the `Retry-After` header. `second-factor`: 401 `refused`, 401 `no_pending_sign_in`, 429 as above.
 
 ## Enrollment
 
