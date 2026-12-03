@@ -106,3 +106,15 @@ def test_wrong_current_password_spends_the_code_and_counts_to_the_lock(auth):
     resp = b.put("/api/v1/account/password", json={**wrong, "current_password": PASSWORD},
                  headers={"X-Fresh-Code": auth.fresh(secret)})
     assert resp.status_code == 429 and resp.get_json()["error"]["code"] == "locked"
+
+
+def test_password_change_never_trusts_a_skipped_validate_hook(auth):
+    # a fresh-code checker that skips the hook must still meet a refusal, never a 500 or a stored weak password
+    from ucm_console import policy
+    policy.set_fresh_code_checker(auth.app, lambda operator, decl: True)
+    _, secret = auth.operator("hook-skip", role="fleet_viewer")
+    b = auth.browser()
+    auth.sign_in(b, "hook-skip", secret)
+    assert b.put("/api/v1/account/password", json={}).status_code == 400
+    weak = b.put("/api/v1/account/password", json={"current_password": secret, "new_password": "short"})
+    assert weak.status_code == 400 and weak.get_json()["error"]["code"] == "weak_password"

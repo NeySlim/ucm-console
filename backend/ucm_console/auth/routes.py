@@ -328,11 +328,19 @@ def _password_change_refusal(conn, row):
 @policy(action="account.password.change", role="fleet_viewer", fresh_code=True, validate=_password_change_refusal)
 def change_password():
     body = _body()
+    current, new = body.get("current_password"), body.get("new_password")
+    # The validate hook refuses these first; checked again so the view never trusts a skipped hook
+    if not isinstance(current, str) or not _utf8(current):
+        return error("refused", "The current password is not correct.", 400)
+    try:
+        store.check_new_password(new)
+    except store.OperatorError as exc:
+        return error(exc.code, exc.message, exc.status)
     sess = g.auth_session
     with store.transaction() as conn:
         row = store.by_id(conn, g.operator.id)
         # the code is already spent: a wrong current password counts as a failed sign-in
-        if not passwords.verify_password(row["password_hash"], body["current_password"]):
+        if not passwords.verify_password(row["password_hash"], current):
             address = g.get("client_address")
             lockout.serialise(conn, row["username"], address)
             lockout.record_failure(conn, row["username"], address)
@@ -340,7 +348,7 @@ def change_password():
             audit_sink.record("password_changed", "refused", details={"by": "self", "reason": "current_password"},
                               conn=conn)
         else:
-            store.update(conn, row["id"], password_hash=passwords.hash_password(body["new_password"]))
+            store.update(conn, row["id"], password_hash=passwords.hash_password(new))
             closed = sessions.close_operator_sessions(conn, row["id"], keep_hash=sess["id_hash"])
             sessions.rotate(conn, sess["id_hash"])
             outcome = "ok"
