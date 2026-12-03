@@ -103,19 +103,37 @@ def _text(value, limit=CELL_LIMIT, doc=None):
     return "".join(kept) + "..."
 
 
-def _widths(columns, rows, total):
-    weights = []
-    for i in range(len(columns)):
-        longest = max([len(_text(columns[i]))] + [len(_text(r[i])) for r in rows[:200]])
-        weights.append(min(max(longest, 6), 40))
-    scale = total / sum(weights)
-    return [w * scale for w in weights]
+def _widths(pdf, columns, rows, total, limit):
+    """Column widths from the drawn text: each column as wide as its widest cell when the table fits; otherwise
+    the columns whose cells hold several words give way first, down to their longest word."""
+    pad = 2 * pdf.c_margin + 0.5
+    floor, ceiling = 10.0, total * 0.3
+
+    def drawn(texts, style):
+        pdf.set_font("report", style, 8)
+        return max((pdf.get_string_width(t) for t in texts), default=0.0)
+
+    need, least = [], []
+    for i, name in enumerate(columns):
+        cells = [_text(r[i], limit) for r in rows[:200]]
+        heading = drawn(_text(name).split(), "B")
+        whole = min(max(heading, drawn(cells, ""), floor), ceiling)
+        word = min(max(heading, drawn([w for c in cells for w in c.split()], ""), floor), whole)
+        need.append(whole + pad)
+        least.append(word + pad)
+    pdf.set_font("report", "", 8)
+    over, give = sum(need) - total, sum(need) - sum(least)
+    if over > 0 and give > 0:
+        cut = min(1.0, over / give)
+        need = [n - (n - w) * cut for n, w in zip(need, least)]
+    scale = total / sum(need)
+    return [w * scale for w in need]
 
 
 def _table(pdf, columns, rows, headings=True, limit=CELL_LIMIT):
     width = pdf.w - pdf.l_margin - pdf.r_margin
     pdf.set_font("report", "", 8)
-    with pdf.table(col_widths=_widths(columns, rows, width), text_align="LEFT", line_height=4.5,
+    with pdf.table(col_widths=_widths(pdf, columns, rows, width, limit), text_align="LEFT", line_height=4.5,
                    first_row_as_headings=headings, borders_layout="HORIZONTAL_LINES") as table:
         if headings:
             head = table.row()
