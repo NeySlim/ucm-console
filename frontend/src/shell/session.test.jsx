@@ -1,0 +1,54 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import { SessionProvider, useSession } from './session.jsx'
+import { fakeFetch } from '../test-utils.jsx'
+
+let assign
+beforeEach(() => {
+  assign = vi.fn()
+  vi.stubGlobal('location', { pathname: '/expiry', search: '', assign })
+})
+afterEach(() => vi.unstubAllGlobals())
+
+function Probe() {
+  const session = useSession()
+  return <p>{`${session.status}:${session.operator?.role ?? '-'}`}</p>
+}
+
+function open(data) {
+  vi.stubGlobal('fetch', fakeFetch({ '/auth/session': [200, { data }] }))
+  return render(
+    <SessionProvider>
+      <Probe />
+    </SessionProvider>,
+  )
+}
+
+describe('session', () => {
+  it('sends a session that is not active back to sign-in', async () => {
+    for (const state of ['anonymous', 'second_factor', 'enrollment']) {
+      const { unmount } = open({ state, csrf_token: null, idle_minutes: 30, username: 'dana' })
+      await waitFor(() => expect(assign).toHaveBeenCalledWith('/sign-in?next=%2Fexpiry'))
+      expect(screen.getByText('signedOut:-')).toBeInTheDocument()
+      assign.mockClear()
+      unmount()
+    }
+  })
+
+  it('tells sign-in that the session expired', async () => {
+    open({ state: 'expired', csrf_token: null, idle_minutes: 30 })
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/sign-in?next=%2Fexpiry&reason=expired'))
+    expect(screen.getByText('signedOut:-')).toBeInTheDocument()
+  })
+
+  it('adopts an active session', async () => {
+    open({
+      state: 'active',
+      csrf_token: 'c',
+      idle_minutes: 30,
+      username: 'dana',
+      operator: { id: 1, username: 'dana', display_name: 'Dana Martin', role: 'fleet_viewer' },
+    })
+    expect(await screen.findByText('ready:fleet_viewer')).toBeInTheDocument()
+    expect(assign).not.toHaveBeenCalled()
+  })
+})

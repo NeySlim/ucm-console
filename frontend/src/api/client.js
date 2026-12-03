@@ -1,7 +1,8 @@
 import { currentScope } from '../scope/store.js'
 
 // Every call of the interface goes through here: /api/v1 prefix, scope parameter, CSRF token on writes,
-// {"data": …} unwrapped, {"error": {code, message}} thrown as ApiError, 401 sent back to sign-in.
+// {"data": …} unwrapped, {"error": {code, message}} thrown as ApiError, 401 sent back to sign-in
+// (except on the sign-in routes).
 export const API_ROOT = '/api/v1'
 export const CSRF_HEADER = 'X-CSRF-Token'
 export const SIGN_IN_PATH = '/sign-in'
@@ -23,12 +24,15 @@ export function setCsrfToken(token) {
   csrfToken = typeof token === 'string' && token ? token : null
 }
 
-export function redirectToSignIn() {
+/** reason 'expired': the server cleared the expired cookie, so only the address can tell sign-in. */
+export function redirectToSignIn(reason) {
   const { pathname, search } = window.location
   if (pathname === SIGN_IN_PATH || pathname.startsWith(`${SIGN_IN_PATH}/`)) return
   const next = `${pathname}${search}`
-  const query = next.startsWith('/') && !next.startsWith('//') && next !== '/' ? `?next=${encodeURIComponent(next)}` : ''
-  window.location.assign(`${SIGN_IN_PATH}${query}`)
+  const params = []
+  if (next.startsWith('/') && !next.startsWith('//') && next !== '/') params.push(`next=${encodeURIComponent(next)}`)
+  if (reason === 'expired') params.push('reason=expired')
+  window.location.assign(`${SIGN_IN_PATH}${params.length ? `?${params.join('&')}` : ''}`)
 }
 
 function buildUrl(path, query, scoped) {
@@ -52,12 +56,15 @@ async function readBody(res) {
   }
 }
 
+// A 401 of a sign-in route (refused, no_pending_sign_in, not_enrolling) is an answer for the sign-in page.
+const SIGN_IN_ROUTE = /^\/?auth\/(login|second-factor|enroll)(\/|$)/
+
 /**
  * options: query (object), body (JSON), scope (default true: add the chosen scope),
- * signInOn401 (default true), signal.
+ * signInOn401 (default true, false on the sign-in routes), signal.
  */
 export async function request(method, path, options = {}) {
-  const { query, body, scope = true, signInOn401 = true, signal } = options
+  const { query, body, scope = true, signInOn401 = !SIGN_IN_ROUTE.test(path), signal } = options
   const verb = method.toUpperCase()
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -72,9 +79,9 @@ export async function request(method, path, options = {}) {
   const fresh = res.headers.get(CSRF_HEADER)
   if (fresh) setCsrfToken(fresh)
   const payload = await readBody(res)
-  if (res.status === 401 && signInOn401) redirectToSignIn()
+  const err = !res.ok && payload && typeof payload.error === 'object' && payload.error ? payload.error : {}
+  if (res.status === 401 && signInOn401) redirectToSignIn(err.code === 'session_expired' ? 'expired' : undefined)
   if (!res.ok) {
-    const err = payload && typeof payload.error === 'object' && payload.error ? payload.error : {}
     throw new ApiError(res.status, err.code, err.message)
   }
   return payload && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload.data : null

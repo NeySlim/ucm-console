@@ -45,6 +45,25 @@ describe('api client', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
+  it('leaves the 401 of the sign-in routes to their caller', async () => {
+    const refusals = {
+      '/auth/login': 'refused',
+      '/auth/second-factor': 'no_pending_sign_in',
+      '/auth/enroll/password': 'not_enrolling',
+    }
+    vi.stubGlobal('fetch', fakeFetch(Object.fromEntries(Object.entries(refusals).map(([p, code]) => [p, [401, { error: { code, message: 'No.' } }]]))))
+    for (const [path, code] of Object.entries(refusals)) {
+      await expect(api.post(path, {}, { scope: false })).rejects.toMatchObject({ status: 401, code })
+    }
+    expect(assign).not.toHaveBeenCalled()
+  })
+
+  it('tells sign-in that the session expired', async () => {
+    vi.stubGlobal('fetch', fakeFetch({ '/alerts': [401, { error: { code: 'session_expired', message: 'Sign in again.' } }] }))
+    await expect(api.get('/alerts')).rejects.toMatchObject({ status: 401, code: 'session_expired' })
+    expect(assign).toHaveBeenCalledWith('/sign-in?next=%2Finstances%2F7%3Ftab%3Dnodes&reason=expired')
+  })
+
   it('unwraps data and error', async () => {
     vi.stubGlobal(
       'fetch',

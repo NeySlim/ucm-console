@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import AppRoutes from './routes.jsx'
 import { fakeFetch } from './test-utils.jsx'
@@ -10,7 +10,7 @@ function visit(path, role) {
   vi.stubGlobal(
     'fetch',
     fakeFetch({
-      '/auth/session': [200, { data: { operator: { username: role, name: 'Dana Martin', role }, scope: { whole_fleet: true, labels: [] }, csrf_token: 'x' } }],
+      '/auth/session': [200, { data: { state: 'active', operator: { username: role, display_name: 'Dana Martin', role }, scope: { whole_fleet: true, labels: [] }, csrf_token: 'x' } }],
       '/collector': [200, { data: COLLECTOR }],
     }),
   )
@@ -24,6 +24,28 @@ function visit(path, role) {
 }
 
 afterEach(() => vi.unstubAllGlobals())
+
+describe('shell against the session contract', () => {
+  it('shows the display name and opens without scope or collector', async () => {
+    const fetch = fakeFetch({
+      '/auth/session': [200, { data: { state: 'active', csrf_token: 'x', idle_minutes: 30, username: 'dana', operator: { id: 4, username: 'dana', display_name: 'Dana Martin', role: 'fleet_viewer' } } }],
+    })
+    vi.stubGlobal('fetch', fetch)
+    render(
+      <MemoryRouter initialEntries={['/overview']}>
+        <Suspense fallback={null}>
+          <AppRoutes />
+        </Suspense>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Account: Dana Martin, Fleet viewer' })).toHaveTextContent('DM')
+    expect(screen.queryByRole('button', { name: /Scope/ })).toBeNull()
+    await waitFor(() => expect(fetch.calls.some((c) => c.url.includes('/collector'))).toBe(true))
+    expect(screen.queryByText(/instances answer/)).toBeNull()
+    expect(fetch.calls.every((c) => !c.url.includes('scope='))).toBe(true)
+  })
+})
 
 describe('routes', () => {
   it('opens the overview inside the shell and names the tab', async () => {

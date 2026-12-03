@@ -18,12 +18,17 @@ export const FLEET = [
 export const SCOPE_LABELS = ['env:production', 'env:staging', 'env:lab', 'client:a', 'client:b', 'fips']
 const inScope = (label) => FLEET.filter(([, labels]) => label == null || labels.includes(label))
 
-export function session({ role = 'console_admin', name = 'Dana Martin', wholeFleet = true, labels = SCOPE_LABELS } = {}) {
-  return {
-    operator: { username: name.toLowerCase().replace(/\s+/g, '.'), name, role },
+export function session({ state = 'active', role = 'console_admin', name = 'Dana Martin', wholeFleet = true, labels = SCOPE_LABELS, scope = true } = {}) {
+  if (state !== 'active') return { state, csrf_token: null, idle_minutes: 30 }
+  const answer = {
+    state,
+    operator: { id: 1, username: name.toLowerCase().replace(/\s+/g, '.'), display_name: name, role },
     scope: { whole_fleet: wholeFleet, instances: FLEET.length, labels: labels.map((l) => ({ name: l, instances: inScope(l).length })) },
     csrf_token: 'static-mode-token',
+    idle_minutes: 30,
   }
+  if (!scope) delete answer.scope
+  return answer
 }
 
 export function collector(scope, { state = 'running', lastRoundSecondsAgo = 12 } = {}) {
@@ -36,14 +41,15 @@ export function collector(scope, { state = 'running', lastRoundSecondsAgo = 12 }
   }
 }
 
-/** Answers /api/v1 on `page` (or a browser context) for an operator of `role`. */
+/** Answers /api/v1 on `page` (or a browser context) for an operator of `role`; `scope: false` and
+ * `collector: false` leave out the session's scope and the collector route. */
 export async function staticApi(target, options = {}) {
   await target.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname.replace(/^\/api\/v1/, '')
     const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
     if (path === '/auth/session') return json(200, { data: session(options) })
-    if (path === '/collector') return json(200, { data: collector(url.searchParams.get('scope'), options.collector) })
+    if (path === '/collector' && options.collector !== false) return json(200, { data: collector(url.searchParams.get('scope'), options.collector) })
     if (path === '/auth/logout') return json(200, { data: null })
     return json(404, { error: { code: 'not_found', message: 'Not found.' } })
   })

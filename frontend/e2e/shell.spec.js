@@ -96,3 +96,25 @@ test('theme, mode, language and scope survive a reload', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Périmètre/ })).toContainText('client:a')
   await expect(page.getByText('1 instances sur 2 répondent')).toBeVisible()
 })
+
+test('a session that is not active goes to sign-in', async ({ page }) => {
+  for (const [state, query] of [['anonymous', ''], ['second_factor', ''], ['expired', '&reason=expired']]) {
+    await staticApi(page, { state })
+    await page.goto('/expiry')
+    await expect(page).toHaveURL(`/sign-in?next=%2Fexpiry${query}`)
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0)
+    await page.unrouteAll()
+  }
+})
+
+test('the shell opens without scope or collector', async ({ page }) => {
+  await staticApi(page, { scope: false, collector: false })
+  const errors = watchErrors(page)
+  await page.goto('/overview')
+  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Account: Dana Martin, Console administrator' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Scope/ })).toHaveCount(0)
+  await expect(page.locator('.rail-foot')).toBeVisible()
+  expect(errors.filter((e) => !e.includes('404'))).toEqual([])
+})
