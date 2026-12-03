@@ -65,6 +65,8 @@ class KeyInfo:
     key_name: str | None
     expires_at: str | None
     certificate: PeerCertificate
+    # permissions held on some CAs only (ca_scopes, UCM 3.5 and later): never in `scopes`
+    ca_scoped: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -86,6 +88,7 @@ class KeyReading:
     allowed_networks: tuple | None
     list_forbidden: bool
     certificate: PeerCertificate
+    ca_scoped: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -236,6 +239,7 @@ class InstanceClient:
         recent = "api_key" in data
         self._conform(schema.VERIFY_RECENT if recent else schema.VERIFY_LEGACY, data, reply.certificate)
         block = data["api_key"] if recent else {}
+        limited = data.get("ca_scopes") if recent else None
         return KeyInfo(
             generation=RECENT if recent else LEGACY,
             scopes=tuple(data["permissions"]),
@@ -243,6 +247,7 @@ class InstanceClient:
             key_name=block.get("name"),
             expires_at=block.get("expires_at"),
             certificate=reply.certificate,
+            ca_scoped=tuple(p for p in limited if isinstance(p, str)) if isinstance(limited, dict) else (),
         )
 
     def read_own_key(self, target, key_id):
@@ -294,6 +299,7 @@ class InstanceClient:
             allowed_networks=tuple(row["allowed_networks"]) if row else None,
             list_forbidden=forbidden,
             certificate=info.certificate,
+            ca_scoped=info.ca_scoped,
         )
 
     # -- the connection

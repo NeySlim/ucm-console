@@ -120,11 +120,13 @@ def state_answer(case="system_instance", version=None):
     return data
 
 
-def verify_answer(generation="recent", permissions=("read:instance",), key_id=7, expires_at="2027-11-26T10:00:00Z"):
+def verify_answer(generation="recent", permissions=("read:instance",), key_id=7, expires_at="2027-11-26T10:00:00Z",
+                  ca_scopes=None):
     data = copy.deepcopy(schema.load("auth_verify_api_key")["response"])
     data["permissions"] = list(permissions)
     if generation == "recent":
         data["api_key"].update(id=key_id, expires_at=expires_at)
+        data["ca_scopes"] = copy.deepcopy(ca_scopes or {})
         return data
     # 3.1 to 3.4: no api_key, no ca_scopes, a session-shaped answer
     for name in ("api_key", "ca_scopes"):
@@ -145,6 +147,8 @@ class FakeInstance:
         self.api_key = api_key or new_api_key()
         self.key_id = key_id
         self.permissions = tuple(permissions)
+        self.ca_scopes = {}         # 3.5: {permission: [CA id, ...]}, held on those CAs only
+        self.row_permissions = None  # what the key's row stores, when not `permissions`
         self.listed_prefix = None   # the prefix the legacy list shows for the key, when not its own
         self.row_missing = False    # verify takes the key, its own row answers 404 "API key not found"
         self.expires_at = "2027-11-26T10:00:00Z"   # the key's expiry, None for none
@@ -343,7 +347,8 @@ class FakeInstance:
             data.update(b.get("set", {}))
             return _ok(data)
         if method == "GET" and path == "/api/v2/auth/verify":
-            return _ok(verify_answer(self.generation, self.permissions, self.key_id, self.expires_at))
+            return _ok(verify_answer(self.generation, self.permissions, self.key_id, self.expires_at,
+                                     self.ca_scopes))
         if path == "/api/v2/account/apikeys" and method == "GET":
             if self.generation == "recent":
                 return _problem(403, "Missing permission: read:apikeys")
@@ -362,7 +367,8 @@ class FakeInstance:
 
     def _row(self, key_id, prefix):
         row = copy.deepcopy(schema.load("account_apikey")["response"])
-        row.update(id=key_id, key_prefix=prefix, permissions=list(self.permissions), expires_at=self.expires_at,
+        stored = self.permissions if self.row_permissions is None else self.row_permissions
+        row.update(id=key_id, key_prefix=prefix, permissions=list(stored), expires_at=self.expires_at,
                    allowed_networks=list(self.allowed_networks))
         return row
 

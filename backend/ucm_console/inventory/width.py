@@ -36,9 +36,11 @@ def _parse(when):
 def judge(reading, ha, now):
     """`reading`: the KeyReading of the client; `ha`: the instance runs as a cluster; `now`: epoch seconds."""
     scopes = tuple(s for s in reading.scopes if isinstance(s, str))
-    refused = tuple(dict.fromkeys(s for s in scopes if s not in ADMITTED))
+    # a permission held on some CAs only widens the key as much as one held on all
+    held = tuple(dict.fromkeys(s for s in scopes + tuple(reading.ca_scoped) if isinstance(s, str)))
+    refused = tuple(s for s in held if s not in ADMITTED)
     missing = () if REQUIRED in scopes else (REQUIRED,)
-    warnings = [{"code": "read_settings"} for s in sorted(WARNED) if s in scopes]
+    warnings = [{"code": "read_settings"} for s in sorted(WARNED) if s in held]
     if not reading.allowed_networks:
         warnings.append({"code": "key_no_network"})
     expires = _parse(reading.expires_at)

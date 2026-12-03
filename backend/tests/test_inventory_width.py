@@ -108,3 +108,17 @@ def test_legacy_instance_is_accepted_with_a_warning(admin, fake_instance):
     assert data["generation"] == "legacy" and "legacy_instance" in _codes(data)
     # the legacy key is found in the account's list by its prefix
     assert ("GET", "/api/v2/account/apikeys") in [(m, p) for m, p, _ in fake_instance.requests()]
+
+
+def test_a_scope_held_on_some_cas_only_is_judged_too(admin, fake_instance):
+    # UCM 3.5 names a permission limited to some CAs in ca_scopes only, never in permissions
+    fake_instance.ca_scopes = {"write:certificates": [3]}
+    resp = admin.add(fake_instance)
+    assert resp.status_code == 400
+    error = resp.get_json()["error"]
+    assert error["code"] == "keyTooWide" and error["scopes"] == ["write:certificates"]
+    assert _count(admin.env.app) == 0
+    # one the console admits is admitted on some CAs as on all
+    fake_instance.ca_scopes = {"write:backups": [3]}
+    assert admin.add(fake_instance).status_code == 201
+
