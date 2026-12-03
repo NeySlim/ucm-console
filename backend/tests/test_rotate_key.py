@@ -109,3 +109,37 @@ def test_key_from_the_environment_goes_to_a_new_file(sealed, config, monkeypatch
     assert not (config.data_dir / "master.key").exists()
     out = capsys.readouterr()
     assert new.decode() not in out.out + out.err
+
+
+def test_refused_while_the_console_serves(sealed, config, monkeypatch, capsys):
+    import gunicorn.app.base
+
+    key_file = _file_key_env(monkeypatch, config)
+    seen = {}
+
+    def serving(self):
+        # what an operator gets when rotate-key runs beside a console that serves
+        seen["rotate"] = cli.main(["rotate-key"])
+
+    monkeypatch.setattr(gunicorn.app.base.BaseApplication, "run", serving)
+    assert cli.main(["serve"]) == 0
+    assert seen["rotate"] == 2
+    assert "stop the console first" in capsys.readouterr().err
+    assert key_file.read_bytes() == config.key
+    assert not (config.data_dir / "master.key.new").exists()
+    assert _opened_by(sealed, config.key) == PLAIN
+
+    # once it has stopped, the rotation goes through
+    assert cli.main(["rotate-key"]) == 0
+
+
+def test_serve_waits_for_no_rotation(sealed, config, monkeypatch, capsys):
+    import gunicorn.app.base
+
+    _file_key_env(monkeypatch, config)
+    started = []
+    monkeypatch.setattr(gunicorn.app.base.BaseApplication, "run", lambda self: started.append(True))
+    with cli.data_dir_lock(config.data_dir, exclusive=True):
+        assert cli.main(["serve"]) == 2
+    assert "rotation" in capsys.readouterr().err
+    assert started == []

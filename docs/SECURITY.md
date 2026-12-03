@@ -11,7 +11,7 @@ The key is never written to the database. It comes from one place:
 
 When the variable is set, `master.key` is not read, even if the variable holds a wrong key. Keep the key out of the backups of the database: the database alone gives no secret, the database and the key give them all.
 
-At start, the console checks every registered sealed column:
+At start, the console checks every sealed value of every registered column:
 
 - no sealed value anywhere: it starts, with or without a key;
 - sealed values and no key: it refuses to start;
@@ -21,7 +21,7 @@ The same check runs for `migrate`, `rotate-key` and `serve`. Neither the key nor
 
 ### Rotating the key
 
-`python -m ucm_console rotate-key` draws a new key and reseals every value of every registered column in one database transaction. If anything fails, the transaction is rolled back and the old key still opens everything.
+Stop the console first, every console that shares the database. `python -m ucm_console rotate-key` refuses to run while `serve` holds the data directory, and `serve` refuses to start during a rotation; a console on another host is not seen. The command draws a new key and reseals every value of every registered column in one database transaction. If anything fails, the transaction is rolled back and the old key still opens everything.
 
 - Key in `master.key`: the new key is first written to `master.key.new` (mode 0600), the database is resealed, then `master.key` is replaced and the old key is gone.
 - Key in `CONSOLE_KEY_ENCRYPTION_KEY`: give `--new-key-file <path>`; the new key is written there (mode 0600) before the database changes. Set the variable to it before the next start.

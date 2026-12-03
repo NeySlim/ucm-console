@@ -1,5 +1,7 @@
 """Commands of `python -m ucm_console`; a lot adds its own with @command in its package."""
 import argparse
+import contextlib
+import fcntl
 import importlib
 import logging
 import os
@@ -35,6 +37,31 @@ def command(name, help, configure=None):
     return register
 
 
+LOCK_FILE_NAME = "console.lock"
+
+
+class DataDirBusy(RuntimeError):
+    pass
+
+
+@contextlib.contextmanager
+def data_dir_lock(data_dir, exclusive):
+    """`serve` holds the data directory shared for its whole life, `rotate-key` holds it alone."""
+    data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd = os.open(data_dir / LOCK_FILE_NAME, os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        try:
+            fcntl.flock(fd, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise DataDirBusy(
+                "the console is running on this data directory: stop the console first" if exclusive
+                else "a key rotation is under way on this data directory"
+            ) from None
+        yield
+    finally:
+        os.close(fd)
+
+
 def _app(cfg):
     from . import create_app
 
@@ -63,11 +90,16 @@ def _rotate_configure(parser):
 
 @command("rotate-key", "reseal every stored secret under a new encryption key", _rotate_configure)
 def _rotate_key(args):
+    cfg = load_config()
+    with data_dir_lock(cfg.data_dir, exclusive=True):
+        return _rotate_locked(args, cfg)
+
+
+def _rotate_locked(args, cfg):
     from pathlib import Path
 
     from . import audit_sink, crypto, db
 
-    cfg = load_config()
     app = _app(cfg)
     engine = db.engine_of(app)
     try:
@@ -115,9 +147,15 @@ def _rotate_key(args):
 
 @command("serve", "serve the console over HTTPS")
 def _serve(args):
+    cfg = load_config()
+    # held until the server stops: rotate-key refuses while it is held
+    with data_dir_lock(cfg.data_dir, exclusive=False):
+        return _serve_locked(cfg)
+
+
+def _serve_locked(cfg):
     from . import create_app, db, migrate, tls_bootstrap
 
-    cfg = load_config()
     app = _app(cfg)
     try:
         migrate.upgrade(db.engine_of(app))
@@ -161,7 +199,7 @@ def main(argv=None):
 
     try:
         return COMMANDS[args.command].run(args) or 0
-    except (ConfigError, StartupRefused, TlsError) as exc:
+    except (ConfigError, DataDirBusy, StartupRefused, TlsError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except SQLAlchemyError as exc:

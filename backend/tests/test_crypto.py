@@ -95,3 +95,10 @@ def test_wrong_key_refuses_without_fallback(app, config, probe, monkeypatch):
     assert loaded.key == wrong and loaded.key_source == "env"
     with pytest.raises(crypto.StartupRefused):
         create_app(loaded)
+
+
+def test_start_checks_every_sealed_value(app, config, probe):
+    # the first value opens, a later one does not: the start is refused all the same
+    _probe_rows(app, crypto.seal("first", config.key), crypto.seal("second", crypto.generate_key()))
+    with pytest.raises(crypto.StartupRefused):
+        create_app(config)

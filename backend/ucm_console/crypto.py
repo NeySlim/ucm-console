@@ -91,25 +91,24 @@ def _present_columns(conn):
 
 
 def check_start(engine, key):
-    """Refuse to start when sealed values exist and the key is missing or does not open them."""
+    """Refuse to start when sealed values exist and the key is missing or does not open every one."""
     with engine.connect() as conn:
         for table, column in _present_columns(conn):
-            value = conn.execute(
-                text(f'SELECT "{column}" FROM "{table}" WHERE "{column}" IS NOT NULL LIMIT 1')
-            ).scalar()
-            if value is None:
-                continue
-            if not key:
-                raise StartupRefused(
-                    f"{table}.{column} holds sealed values and no encryption key is configured: "
-                    "set CONSOLE_KEY_ENCRYPTION_KEY or restore master.key in the data directory"
-                )
-            try:
-                unseal(value, key)
-            except SealError:
-                raise StartupRefused(
-                    f"the configured encryption key does not open the sealed values of {table}.{column}"
-                ) from None
+            values = conn.execute(
+                text(f'SELECT DISTINCT "{column}" FROM "{table}" WHERE "{column}" IS NOT NULL')
+            ).scalars()
+            for value in values:
+                if not key:
+                    raise StartupRefused(
+                        f"{table}.{column} holds sealed values and no encryption key is configured: "
+                        "set CONSOLE_KEY_ENCRYPTION_KEY or restore master.key in the data directory"
+                    )
+                try:
+                    unseal(value, key)
+                except SealError:
+                    raise StartupRefused(
+                        f"the configured encryption key does not open the sealed values of {table}.{column}"
+                    ) from None
 
 
 def _reseal(old_f, new_f, token):
