@@ -226,7 +226,7 @@ test('an operator has no add entry', async ({ browser }, testInfo) => {
   const { context, page } = await freshContext(browser)
   await collectorNotStarted(context)
   await signIn(page, operator, { backup: true })
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await page.goto('/instances')
   await expect(page.getByRole('heading', { level: 1, name: 'Instances' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Add an instance' })).toHaveCount(0)

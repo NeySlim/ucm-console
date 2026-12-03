@@ -1,0 +1,132 @@
+import { expect, test } from '@playwright/test'
+import { fleet, fleetData, signedInContext } from './support/fleet.js'
+
+// The overview of the real console in front of the simulated fleet (mode `fleet` of scripts/ci/e2e.sh). Other
+// fleet specs may stop an instance for a while: figures are compared with the server's answer of the moment.
+
+const NAMES = () => fleetData().instances.map((e) => e.name)
+
+async function api(page, path) {
+  const res = await page.request.get(`/api/v1${path}`)
+  expect(res.ok(), `${path}: ${res.status()}`).toBeTruthy()
+  return (await res.json()).data
+}
+
+const tile = (page, name) => page.locator('.tile', { has: page.locator('.k', { hasText: name }) }).locator('.v')
+const matrixNames = (page) => page.locator('.matrix a.nm').allTextContents()
+const causes = (page) => page.locator('.queue li[data-cause]')
+
+async function opened(page) {
+  await page.goto('/overview')
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
+  await expect(page.locator('.matrix a.nm').first()).toBeVisible()
+}
+
+test('tiles, queue and matrix match the simulated fleet', async ({ browser, baseURL }) => {
+  const { context, page } = await signedInContext(browser, baseURL, 'fleet_viewer')
+  try {
+    await expect(async () => {
+      await opened(page)
+      const [overview, collector] = await Promise.all([api(page, '/posture/overview'), api(page, '/collector')])
+      const { by_dimension: dims, instances } = overview.tiles
+      expect(instances).toBe(12)
+      await expect(tile(page, 'Instances answering')).toHaveText(`${collector.instances.answering} / ${collector.instances.total}`, { timeout: 2000 })
+      await expect(tile(page, 'Authorities')).toHaveText(`${dims.expiry.ok} / 12`, { timeout: 2000 })
+      await expect(tile(page, 'Backups within objective')).toHaveText(`${dims.backup.ok} / 12`, { timeout: 2000 })
+      await expect(tile(page, 'On the current release')).toHaveText(`${dims.version.ok} / 12`, { timeout: 2000 })
+      expect((await matrixNames(page)).sort()).toEqual(overview.matrix.map((r) => r.name).sort())
+      await expect(causes(page)).toHaveCount(overview.queue.length, { timeout: 2000 })
+      const keys = await causes(page).evaluateAll((items) => items.map((i) => i.dataset.cause))
+      expect(keys).toEqual(overview.queue.map((l) => `${l.instance_id}:${l.dimension}:${l.nature}`))
+    }).toPass({ timeout: 60000 })
+    // what the mockup's fleet shows, read through the real collector
+    expect((await matrixNames(page)).sort()).toEqual(NAMES().sort())
+    const clientA = page.locator('tr', { has: page.getByRole('link', { name: 'Client A', exact: true }) })
+    await expect(clientA.getByRole('img', { name: 'Console link: TLS certificate to confirm' })).toHaveAttribute('data-verdict', 'bad')
+    await expect(clientA.getByRole('img', { name: 'Backup: Not read' })).toHaveAttribute('data-verdict', 'na')
+    const cla = causes(page).filter({ hasText: 'TLS certificate changed' })
+    await expect(cla.getByRole('link', { name: 'Client A', exact: true })).toBeVisible()
+    await expect(causes(page).filter({ hasText: 'The last scheduled backup failed' })).toContainText('Client A, recovery site')
+    await expect(causes(page).filter({ hasText: 'Console key expires in' })).toContainText('Client B')
+    await expect(page.getByRole('columnheader', { name: 'Revocation' })).toHaveCount(0)
+    await expect(page.locator('.hz-dot[href]').first()).toBeVisible()
+  } finally {
+    await context.close()
+  }
+})
+
+test('changing the scope changes every figure', async ({ browser, baseURL }) => {
+  const { context, page } = await signedInContext(browser, baseURL, 'admin')
+  try {
+    // the session route serves no scope yet: the shell is given the scope choice its contract describes
+    await page.route('**/api/v1/auth/session', async (route) => {
+      const response = await route.fetch()
+      const body = await response.json()
+      if (body?.data?.state === 'active') body.data.scope = { whole_fleet: true, instances: 12, labels: [{ name: 'client:a', instances: 2 }, { name: 'env:lab', instances: 2 }] }
+      await route.fulfill({ response, json: body })
+    })
+    await opened(page)
+    await expect(page.locator('.matrix a.nm')).toHaveCount(12)
+    await expect(tile(page, 'Authorities')).toContainText('/ 12')
+    const before = await page.locator('.tiles .v').allTextContents()
+
+    const asked = page.waitForRequest((r) => r.url().includes('/api/v1/posture/overview') && new URL(r.url()).searchParams.get('scope') === 'client:a')
+    await page.getByRole('button', { name: /Scope/ }).click()
+    await page.getByRole('button', { name: /client:a/ }).click()
+    await asked
+    const scoped = await api(page, '/posture/overview?scope=client:a')
+    await expect(page.locator('.matrix a.nm')).toHaveCount(2)
+    expect((await matrixNames(page)).sort()).toEqual(['Client A', 'Client A, recovery site'])
+    for (const name of ['Authorities', 'Backups within objective', 'On the current release']) {
+      await expect(tile(page, name)).toContainText('/ 2')
+    }
+    await expect(tile(page, 'Instances answering')).toContainText('/ 2')
+    const after = await page.locator('.tiles .v').allTextContents()
+    after.forEach((value, i) => expect(value, `tile ${i}`).not.toBe(before[i]))
+    await expect(causes(page)).toHaveCount(scoped.queue.length)
+    const ids = new Set(Object.entries(fleet().ids).filter(([key]) => ['cla', 'cladr'].includes(key)).map(([, id]) => String(id)))
+    const owners = await causes(page).evaluateAll((items) => items.map((i) => i.dataset.cause.split(':')[0]))
+    expect(owners.every((id) => ids.has(id))).toBe(true)
+    const marks = await page.locator('.hz-dot[href]').evaluateAll((items) => items.map((i) => i.getAttribute('href').split('/').pop()))
+    expect(marks.length).toBeGreaterThan(0)
+    expect(marks.every((id) => ids.has(id))).toBe(true)
+  } finally {
+    await context.close()
+  }
+})
+
+test('an operator scoped to a label sees no other instance name', async ({ browser, baseURL }) => {
+  const { context, page } = await signedInContext(browser, baseURL, 'fleet_operator')
+  try {
+    await opened(page)
+    await expect(page.locator('.matrix a.nm')).toHaveCount(2)
+    await expect(tile(page, 'Authorities')).toContainText('/ 2')
+    await expect(page.locator('.hz-dot[href]').first()).toBeAttached()
+    // nowhere on the page: text, titles and accessible names included
+    const html = await page.content()
+    for (const name of NAMES().filter((n) => !['Client A', 'Client A, recovery site'].includes(n))) {
+      expect(html, name).not.toContain(name)
+    }
+  } finally {
+    await context.close()
+  }
+})
+
+test('a cause leads to its view', async ({ browser, baseURL }) => {
+  const { context, page } = await signedInContext(browser, baseURL, 'fleet_viewer')
+  try {
+    await opened(page)
+    const backup = causes(page).filter({ hasText: 'The last scheduled backup failed' })
+    await backup.getByRole('link', { name: 'Backups' }).click()
+    await expect(page).toHaveURL(/\/backups$/)
+    await opened(page)
+    const edge = causes(page).filter({ hasText: /^Unreachable for/ }).filter({ hasText: 'Edge container' })
+    await edge.getByRole('link', { name: 'Diagnose' }).click()
+    await expect(page).toHaveURL(new RegExp(`/instances/${fleet().ids.edge}$`))
+    await opened(page)
+    await page.locator('tr', { has: page.getByRole('link', { name: 'Production PKI' }) }).locator('[data-dimension="version"]').click()
+    await expect(page).toHaveURL(/\/versions$/)
+  } finally {
+    await context.close()
+  }
+})

@@ -42,7 +42,7 @@ test('first sign-in forces enrolment then lands on the overview', async ({ brows
   await page.getByLabel('I have saved my backup codes').check()
   await go.click()
   await expect(page).toHaveURL('/overview')
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   // nothing of the first access is kept in the browser
   const stored = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))
   expect(stored).not.toContain(secret)
@@ -81,7 +81,7 @@ test('a spent TOTP code is refused', async ({ browser }, testInfo) => {
   await page.getByRole('button', { name: 'Sign in' }).click()
   const code = await nextCode(account)
   await page.getByLabel('Verification code').fill(code)
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await signOut(page)
 
   await page.getByLabel('Username').fill(account.username)
@@ -99,7 +99,7 @@ test('a backup code signs in once', async ({ browser }, testInfo) => {
   await collectorNotStarted(context)
   const code = account.backupCodes[0]
   await signIn(page, account, { backup: true })
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await expect(page.getByText('9 backup codes left after this one.')).toBeVisible()
   await signOut(page)
 
@@ -119,7 +119,7 @@ test('sign out returns to sign-in and the back button shows nothing', async ({ b
   const { context, page } = await freshContext(browser)
   await collectorNotStarted(context)
   await signIn(page, account)
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await page.getByRole('button', { name: /^Account:/ }).click()
   await page.getByRole('link', { name: 'My account' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'My account' })).toBeVisible()

@@ -10,9 +10,9 @@ test('password change closes the other session', async ({ browser }, testInfo) =
   await collectorNotStarted(here.context)
   await collectorNotStarted(there.context)
   await signIn(here.page, account)
-  await expect(here.page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(here.page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await signIn(there.page, account, { backup: true })
-  await expect(there.page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(there.page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
 
   await here.page.goto('/account')
   await expect(here.page.getByText(there.address)).toBeVisible()
@@ -42,7 +42,7 @@ test('new backup codes need a fresh code', async ({ browser }, testInfo) => {
   const { context, page } = await freshContext(browser)
   await collectorNotStarted(context)
   await signIn(page, account, { backup: true })
-  await expect(page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   await page.goto('/account')
   await expect(page.getByText('9 backup codes left')).toBeVisible()
 

@@ -43,7 +43,7 @@ export async function adminPage(browser, account) {
   const here = await freshContext(browser)
   await collectorNotStarted(here.context)
   await signIn(here.page, account, { backup: true })
-  await expect(here.page.getByRole('heading', { level: 1, name: 'Overview' })).toBeVisible()
+  await expect(here.page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
   return here
 }
 
