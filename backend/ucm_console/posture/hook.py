@@ -28,6 +28,7 @@ def current_versions(conn, now):
 def record_causes(instance, state, outcome):
     now = outcome.polled_at
     with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
+        outcome.guard(conn)
         found = reading.read(conn, [instance["id"]], now, current_versions(conn, now))
         if found:
             queue.sync(conn, found[0].id, found[0].posture, now)

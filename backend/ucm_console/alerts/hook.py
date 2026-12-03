@@ -10,5 +10,5 @@ from . import lifecycle
 def step_alerts(instance, state, outcome):
     now = outcome.polled_at
     with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
+        outcome.guard(conn)
         lifecycle.step(conn, instance["id"], now)
-        lifecycle.purge(conn, now)

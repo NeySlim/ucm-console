@@ -1,6 +1,10 @@
 """The callbacks of a real collector poll: one instant for all, in the order posture then alerts."""
+from sqlalchemy import text
+
+from tests.support.aggregates import rows
 from tests.support.alerts import live
 from tests.support.collector import poll
+from ucm_console import db
 from ucm_console.alerts.hook import step_alerts
 from ucm_console.collector import hooks
 
@@ -20,3 +24,52 @@ def test_one_poll_instant_for_every_callback(admin, fake_instance, enrolled, col
     finally:
         hooks.remove(tic)
     assert [a["nature"] for a in live(admin.env.app, enrolled)]
+
+
+def _count(app, table):
+    with db.engine_of(app).connect() as conn:
+        return conn.execute(text(f"SELECT COUNT(*) FROM {table}")).scalar()
+
+
+def test_callbacks_write_nothing_once_the_lease_is_taken(admin, fake_instance, enrolled, collector, app):
+    # another process takes the lease after the poll's write, before its callbacks
+    def takeover(instance, state, outcome):
+        with db.engine_of(app).begin() as conn:
+            conn.execute(text("UPDATE collector_lease SET holder = 'another-process'"))
+
+    hooks._CALLBACKS.insert(0, takeover)
+    try:
+        poll(collector, enrolled)
+    finally:
+        hooks.remove(takeover)
+    assert (_count(app, "causes"), _count(app, "alert_reads"), _count(app, "daily_aggregates")) == (0, 0, 0)
+
+
+def test_alerts_write_nothing_once_the_lease_is_taken(admin, fake_instance, enrolled, collector, app, auth):
+    for _ in range(2):
+        poll(collector, enrolled)
+        auth.clock.advance(60)
+
+    def takeover(instance, state, outcome):
+        with db.engine_of(app).begin() as conn:
+            conn.execute(text("UPDATE collector_lease SET holder = 'another-process'"))
+
+    # the third concordant read reaches the alerts after the lease went: no alert opens
+    hooks._CALLBACKS.insert(hooks._CALLBACKS.index(step_alerts), takeover)
+    try:
+        poll(collector, enrolled)
+    finally:
+        hooks.remove(takeover)
+    assert live(app, enrolled) == []
+    with db.engine_of(app).connect() as conn:
+        assert {r[0] for r in conn.execute(text("SELECT present_reads FROM alert_reads"))} == {2}
+
+
+def test_daily_row_counts_the_poll_it_was_handed(admin, fake_instance, enrolled, collector, app, auth):
+    outcome = poll(collector, enrolled)
+    # a later poll time in the state does not make the replayed poll a new one
+    with db.engine_of(app).begin() as conn:
+        conn.execute(text("UPDATE instance_state SET last_poll_at = last_poll_at + 3600"))
+    with app.app_context():
+        hooks.run({"id": enrolled, "name": "pki"}, outcome.state, outcome)
+    assert [(r["polls"], r["last_poll_at"]) for r in rows(app)] == [(1, outcome.polled_at)]

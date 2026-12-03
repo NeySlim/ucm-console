@@ -111,7 +111,7 @@ def record(app, ident):
     """What the after_poll callback does for one instance, at the test clock."""
     from ucm_console.posture import hook
 
-    from .alerts import outcome
+    from .alerts import held, outcome
 
-    with app.app_context():
-        hook.record_causes({"id": ident, "name": f"instance {ident}"}, "up", outcome(ident))
+    with app.app_context(), held(app) as lease:
+        hook.record_causes({"id": ident, "name": f"instance {ident}"}, "up", outcome(ident, lease))

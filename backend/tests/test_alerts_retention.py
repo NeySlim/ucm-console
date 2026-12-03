@@ -3,6 +3,7 @@ import pytest
 from sqlalchemy import text
 
 from tests.support.alerts import alerts, execute, poll
+from tests.support.collector import make_collector
 from tests.support.posture import NOW, data, fleet_states, put_state
 from ucm_console import db
 from ucm_console.collector.scheduler import PERIOD
@@ -25,13 +26,22 @@ def _closed(app, ident, age, nature):
             {"i": ident, "n": nature, "t": NOW - age * DAY})
 
 
-def test_closed_alerts_are_purged_after_thirteen_months(world):
+def _purge(app, auth):
+    collector = make_collector(app, auth.clock)
+    try:
+        assert collector.step()
+    finally:
+        collector.close()
+
+
+def test_closed_alerts_are_purged_after_thirteen_months(world, auth):
     _closed(world, 1, 430, "old")
     _closed(world, 1, 380, "kept")
     execute(world, "INSERT INTO alerts (instance_id, dimension, nature, severity, severity_changed_at, state, "
                    "opened_at, concordant_reads) VALUES (1, 'backup', 'live', 'action', :t, 'open', :t, 3)",
             {"t": NOW - 500 * DAY})
-    poll(world, 2)
+    # the collector's hourly purge, under its lease
+    _purge(world, auth)
     assert sorted(a["nature"] for a in alerts(world, 1)) == ["kept", "live"]
 
 

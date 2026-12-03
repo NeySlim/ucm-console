@@ -26,7 +26,7 @@ The instance, the dimension and nature, the severity, its state, the instants (o
 
 ## Retention
 
-Closed alerts are kept 13 months, then purged by the next poll. Alerts are deleted with their instance.
+Closed alerts are kept 13 months, then purged by the collector's hourly purge. Alerts are deleted with their instance.
 
 ## Not yet available
 
