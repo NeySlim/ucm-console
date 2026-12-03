@@ -159,4 +159,34 @@ def test_remove_refuses_when_the_key_changed_meanwhile(admin, fake_instance, aut
     app = admin.env.app
     assert _count(app, "SELECT COUNT(*) FROM instances") == 1
     assert _count(app, "SELECT revision FROM instances WHERE id = :i", {"i": data["id"]}) == 1
-    assert journal.entries(app)[-1]["action"] == "key_replaced"
+    assert [e["action"] for e in journal.entries(app)][-2:] == ["key_replaced", "instance_removed"]
+
+
+def test_a_refused_removal_records_the_revocation(admin, fake_instance, auth, monkeypatch):
+    from tests.support.inventory import sign_in_admin
+    from ucm_console.inventory import routes
+
+    fake_instance.key_id = 31
+    data = admin.added(fake_instance)
+    other = sign_in_admin(auth, "erin")
+    revoke = routes._revoke
+
+    def trusted_after_revocation(r):
+        outcome = revoke(r)
+        answers = []
+        post = threading.Thread(target=lambda: answers.append(other.browser.post(
+            f"/api/v1/instances/{data['id']}/trust", json={"fingerprint": fake_instance.certificate.sha256},
+            headers=other.code())))
+        post.start()
+        post.join(30)
+        assert answers and answers[0].status_code == 200, answers and answers[0].get_json()
+        return outcome
+
+    monkeypatch.setattr(routes, "_revoke", trusted_after_revocation)
+    resp = admin.remove(data["id"], "pki")
+    assert resp.status_code == 409 and resp.get_json()["error"]["code"] == "changed"
+    assert fake_instance.revoked == [31]
+    entry = journal.entries(admin.env.app)[-1]
+    assert (entry["action"], entry["result"]) == ("instance_removed", "refused")
+    assert entry["details"] == {"url": data["url"], "key_prefix": fake_instance.key_prefix, "reason": "changed",
+                                "revocation": "revoked"}

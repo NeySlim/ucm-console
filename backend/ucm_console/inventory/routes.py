@@ -428,7 +428,12 @@ def remove_instance(instance_id):
         gone = conn.execute(text("DELETE FROM instances WHERE id = :i AND revision = :rev"),
                             {"i": instance_id, "rev": r["revision"]}).rowcount
         if not gone:
-            return _changed() if store.row(conn, instance_id) is not None else error("not_found", "Not found.", 404)
+            # the key was already asked to go: the refusal keeps how that went
+            still = store.row(conn, instance_id) is not None
+            audit_sink.record("instance_removed", "refused", instance=r, details={
+                "url": r["url"], "key_prefix": r["key_prefix"], "reason": "changed" if still else "not_found",
+                "revocation": revocation, **({"diagnostic": diagnostic} if diagnostic else {})}, conn=conn)
+            return _changed() if still else error("not_found", "Not found.", 404)
         # a scope that listed it loses it; one left empty is no scope, so that operator sees nothing
         conn.execute(text("DELETE FROM operator_scopes WHERE kind = 'instances' AND value = :v"),
                      {"v": str(instance_id)})
