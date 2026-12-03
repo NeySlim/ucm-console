@@ -12,6 +12,19 @@ The command applies the pending migrations, creates a `console_admin` and prints
 
 The same command restores access when no administrator can sign in: it creates a new `console_admin`, never changes an existing account, and refuses a name that is taken.
 
+## First sign-in
+
+Every new account, and every account whose second factor was reset, goes through these steps before any page of the console opens; until the last one is confirmed, every address of the console comes back to them.
+
+1. Sign in with the username and the temporary password.
+2. **Choose your password** (12 to 1024 characters), when the password was set by an administrator.
+3. **Set up your second factor**: scan the QR code with an authenticator app (any TOTP app), or type the key shown under it, then enter the 6-digit code the app shows.
+4. **Backup codes**: ten codes, each of which opens the account once if the authenticator is lost. They are shown on this page only; download them or write them down, tick "I have saved my backup codes", then continue to the console.
+
+The key and the backup codes are never kept by the browser: a reload of step 3 draws a new key, and the codes cannot be shown again (new ones can be generated from My account).
+
+At each later sign-in, the console asks for the password, then for a code of the authenticator app or a backup code. An unknown username and a wrong password get the same message. A code is accepted once: the same code, or a backup code already used, is refused. After a backup code, the console tells how many are left.
+
 ## Roles
 
 | Role | Can |
@@ -45,6 +58,12 @@ They are changed with `PUT /api/v1/settings` (see [API.md](API.md)), which needs
 
 The network access list (`access.allowed_networks`) is described in [SECURITY.md](SECURITY.md); if it locks every administrator out, `python -m ucm_console reset-access-list` on the console host puts `CONSOLE_ALLOWED_NETWORKS` back in force.
 
-## Your own account
+## Your account
 
-Every operator can change their password (the current one and a fresh code are asked; their other sessions are closed), generate new backup codes (a fresh code is asked; the old codes stop working), see their open sessions and close any of them.
+**My account**, in the avatar menu, is open to every role. Each change there asks for a fresh code (a code of the authenticator app or a backup code) in a confirmation dialog; a wrong code leaves the dialog open and changes nothing.
+
+- **Password**: the current password and the new one. Once changed, every other session of the account is closed.
+- **Second factor**: the date it was set up and the number of backup codes left. "Generate new backup codes" shows ten new codes once; the old ones stop working.
+- **Sessions**: the open sessions with their address, browser and last activity. "Close the other sessions" keeps only the one in use. The API also closes a single session (`DELETE /api/v1/account/sessions/<id>`).
+
+**Sign out**, in the same menu, closes the session on the server; the browser's Back button then leads to the sign-in page, not to the page left.

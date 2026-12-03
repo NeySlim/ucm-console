@@ -70,7 +70,13 @@ It prints each file that differs or is missing and exits with 1; to take newer f
 scripts/ci/e2e.sh [test files or names]
 ```
 
-The script builds the interface, installs Playwright's Chromium unless `CONSOLE_E2E_CHROMIUM` names one, and runs `playwright test`. In the `static` mode (the default, `CONSOLE_E2E_MODE`), the built interface is served alone by `vite preview` with the console's Content-Security-Policy, and Playwright answers every `/api/v1` call (`e2e/support/static.js`).
+The script builds the interface, installs Playwright's Chromium unless `CONSOLE_E2E_CHROMIUM` names one, and runs `playwright test`. `CONSOLE_E2E_MODE` chooses what runs:
+
+- `static`: the built interface is served alone by `vite preview` with the console's Content-Security-Policy, and Playwright answers every `/api/v1` call (`e2e/support/static.js`). It needs Node only.
+- `real`: the console itself, for `e2e/auth.spec.js`, `e2e/account.spec.js` and `e2e/shots-auth.spec.js`. The script makes a new data directory and key, runs `python -m ucm_console migrate`, creates a first `console_admin` with `create-admin` (its random temporary password goes to the tests through `CONSOLE_E2E_ADMIN_PASSWORD`), serves the console over HTTPS on `127.0.0.1` (`CONSOLE_E2E_CONSOLE_PORT`, 8443 by default) and removes it all at the end. It needs the backend's Python dependencies (`CONSOLE_E2E_PYTHON` names the interpreter) and `curl`.
+- `all` (the default): both.
+
+In the real mode, each test starts from nothing another test left: it creates its own accounts with `create-admin` (`e2e/support/real.js`) and sends its requests from an address of its own in `X-Forwarded-For`, which the console reads because the script declares `127.0.0.1` as a trusted proxy. Lockouts, rate limits and spent codes therefore never cross tests. TOTP codes are computed by the tests from the key the console shows.
 
 Captures use the common grid of `e2e/support/shots.js`: 1440 px in Atelier dark (en), Atelier light (fr), Aurore dark (fr) and Aurore light (en), 390 px in Atelier light (en) and Aurore dark (fr). Each capture fails on a console error or a horizontal scroll. Files are named `<screen>-<theme>-<mode>-<language>[-390].png` and written to `frontend/test-results/shots/`. A zone takes its screens in `e2e/shots-<zone>.spec.js`.
 
