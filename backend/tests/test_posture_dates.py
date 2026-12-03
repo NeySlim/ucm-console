@@ -66,3 +66,12 @@ def test_a_date_out_of_range_spares_the_fleet_and_the_hook(admin):
     expiries = admin.browser.get("/api/v1/posture/expiry?horizon=365").get_json()["data"]["expiries"]
     assert {(e["instance_id"], e["kind"]) for e in expiries if e["instance_id"] in (1, 2)} == {
         (1, "console_key"), (1, "tls_certificate"), (2, "tls_certificate")}
+
+
+@pytest.mark.parametrize("counts, expected", [
+    ({"cas.expiring_90_days": 2}, ("action", "ca_expiring_critical")),
+    ({"cas.expiring_90_days": 0, "cas.expiring_365_days": 1}, ("watch", "ca_expiring_warning")),
+])
+def test_unreadable_next_expiry_never_hides_a_count(counts, expected):
+    posture = judge(view(answer=data(**{"cas.next_expiry": "garbage", **counts})))
+    assert verdict(posture, "expiry") == expected

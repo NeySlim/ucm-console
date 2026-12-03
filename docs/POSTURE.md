@@ -59,7 +59,7 @@ Per update channel (`update_channel` of the instances), the current version is t
 
 ## The queue "To handle"
 
-One line per cause (instance, nature): every `action` and `watch` of the dimensions above, `version` only on `action`. Actions come first, then watches, then the oldest. After each poll the collector writes, the causes of that instance are recorded: a cause keeps its opening date as long as it lasts, and closes when the dimension is read again without it. A dimension that was not read closes nothing.
+One line per cause (instance, nature): every `action` and `watch` of the dimensions above, `version` only on `action`. Actions come first, then watches, then the oldest. After each poll the collector writes, the causes of that instance are recorded: a cause keeps its opening date as long as it lasts, and closes when the dimension is read again without it. A dimension with any finding unread closes nothing; the reference version the collector uses for causes is computed once per period.
 
 ## Expiries
 

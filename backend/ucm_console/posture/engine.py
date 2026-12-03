@@ -160,7 +160,8 @@ def _expiry(data, now):
     if active == 0:
         return [_finding(WATCH, "no_valid_ca", cas_total=total, expired=expired)]
     nearest = epoch(cas.get("next_expiry"))
-    if nearest is None and cas.get("next_expiry") is not None:
+    # an unreadable date never hides a count the instance gave: only an ok rests on it
+    if nearest is None and cas.get("next_expiry") is not None and critical == 0 and warning == 0:
         return [_finding(UNREAD, "cas_not_read")]
     params = {"next_expiry": iso(nearest) if nearest is not None else None,
               "days": _days(nearest - now) if nearest is not None else None, "expired": expired}
