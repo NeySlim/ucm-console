@@ -12,8 +12,15 @@ describe('Matrix', () => {
     const heads = screen.getAllByRole('columnheader').map((h) => h.textContent)
     expect(heads).toEqual(['Instance', 'Availability', 'Expiry', 'Backup', 'Version', 'Compliance', 'Console link'])
     expect(screen.queryByText('Revocation')).toBeNull()
-    // grouped by the env label, largest group first
-    expect([...document.querySelectorAll('tr.grp')].map((g) => g.textContent)).toEqual(['production · 8', 'lab · 2', 'edge · 1', 'staging · 1'])
+    // grouped as the instance list groups them: translated env value, in the list's order
+    expect([...document.querySelectorAll('tr.grp')].map((g) => g.textContent)).toEqual(['Production · 8', 'Staging · 1', 'Lab · 2', 'Edge · 1'])
+  })
+
+  it('groups read in French as in the list', async () => {
+    const { default: i18n } = await import('../../i18n/index.js')
+    await i18n.changeLanguage('fr')
+    show()
+    expect([...document.querySelectorAll('tr.grp')].map((g) => g.textContent)).toEqual(['Production · 8', 'Préproduction · 1', 'Laboratoire · 2', 'Périphérie · 1'])
   })
 
   it('not read is drawn as not read', () => {

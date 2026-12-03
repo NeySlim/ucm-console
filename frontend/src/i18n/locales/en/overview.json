@@ -53,7 +53,6 @@
     "title": "Posture by instance",
     "instance": "Instance",
     "hint": "Each cell opens the matching fleet view",
-    "cell": "{{dimension}}: {{phrase}}",
-    "other": "Other"
+    "cell": "{{dimension}}: {{phrase}}"
   }
 }
