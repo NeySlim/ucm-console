@@ -23,12 +23,15 @@ export function setCsrfToken(token) {
   csrfToken = typeof token === 'string' && token ? token : null
 }
 
-export function redirectToSignIn() {
+/** reason 'expired': the server cleared the expired cookie, so only the address can tell sign-in. */
+export function redirectToSignIn(reason) {
   const { pathname, search } = window.location
   if (pathname === SIGN_IN_PATH || pathname.startsWith(`${SIGN_IN_PATH}/`)) return
   const next = `${pathname}${search}`
-  const query = next.startsWith('/') && !next.startsWith('//') && next !== '/' ? `?next=${encodeURIComponent(next)}` : ''
-  window.location.assign(`${SIGN_IN_PATH}${query}`)
+  const params = []
+  if (next.startsWith('/') && !next.startsWith('//') && next !== '/') params.push(`next=${encodeURIComponent(next)}`)
+  if (reason === 'expired') params.push('reason=expired')
+  window.location.assign(`${SIGN_IN_PATH}${params.length ? `?${params.join('&')}` : ''}`)
 }
 
 function buildUrl(path, query, scoped) {
@@ -72,9 +75,9 @@ export async function request(method, path, options = {}) {
   const fresh = res.headers.get(CSRF_HEADER)
   if (fresh) setCsrfToken(fresh)
   const payload = await readBody(res)
-  if (res.status === 401 && signInOn401) redirectToSignIn()
+  const err = !res.ok && payload && typeof payload.error === 'object' && payload.error ? payload.error : {}
+  if (res.status === 401 && signInOn401) redirectToSignIn(err.code === 'session_expired' ? 'expired' : undefined)
   if (!res.ok) {
-    const err = payload && typeof payload.error === 'object' && payload.error ? payload.error : {}
     throw new ApiError(res.status, err.code, err.message)
   }
   return payload && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload.data : null

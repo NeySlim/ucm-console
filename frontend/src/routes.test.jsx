@@ -10,7 +10,7 @@ function visit(path, role) {
   vi.stubGlobal(
     'fetch',
     fakeFetch({
-      '/auth/session': [200, { data: { operator: { username: role, name: 'Dana Martin', role }, scope: { whole_fleet: true, labels: [] }, csrf_token: 'x' } }],
+      '/auth/session': [200, { data: { state: 'active', operator: { username: role, name: 'Dana Martin', role }, scope: { whole_fleet: true, labels: [] }, csrf_token: 'x' } }],
       '/collector': [200, { data: COLLECTOR }],
     }),
   )

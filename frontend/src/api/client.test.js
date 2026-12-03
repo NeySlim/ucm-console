@@ -45,6 +45,12 @@ describe('api client', () => {
     expect(assign).not.toHaveBeenCalled()
   })
 
+  it('tells sign-in that the session expired', async () => {
+    vi.stubGlobal('fetch', fakeFetch({ '/alerts': [401, { error: { code: 'session_expired', message: 'Sign in again.' } }] }))
+    await expect(api.get('/alerts')).rejects.toMatchObject({ status: 401, code: 'session_expired' })
+    expect(assign).toHaveBeenCalledWith('/sign-in?next=%2Finstances%2F7%3Ftab%3Dnodes&reason=expired')
+  })
+
   it('unwraps data and error', async () => {
     vi.stubGlobal(
       'fetch',

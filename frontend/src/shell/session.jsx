@@ -1,16 +1,16 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { api, setCsrfToken } from '../api/client.js'
+import { api, redirectToSignIn, setCsrfToken } from '../api/client.js'
 import { configureScope } from '../scope/store.js'
 
 /*
- * The signed-in operator, read once from GET /api/v1/auth/session:
- *   { operator: { username, name, role }, scope: { whole_fleet, labels: [{ name, instances }], instances },
- *     csrf_token }
- * A 401 there sends the browser to sign-in (api/client.js).
+ * The signed-in operator, read once from GET /api/v1/auth/session (docs/API.md), which answers 200 with
+ * `state`: anonymous, expired, second_factor, enrollment or active. Only `active` opens the shell; any
+ * other state goes to sign-in, which carries on the pending step.
  */
 export const SessionContext = createContext({ status: 'loading', operator: null, scope: null })
 
 export function normalizeSession(data) {
+  if (data?.state !== 'active') return { status: 'signedOut', state: String(data?.state ?? ''), operator: null, scope: null }
   const operator = data?.operator || {}
   const scope = data?.scope || {}
   return {
@@ -46,7 +46,8 @@ export function SessionProvider({ children }) {
       .get('/auth/session', { scope: false })
       .then((data) => {
         const s = normalizeSession(data)
-        adoptSession(s)
+        if (s.status === 'signedOut') redirectToSignIn(s.state === 'expired' ? 'expired' : undefined)
+        else adoptSession(s)
         if (live) setSession(s)
       })
       .catch((error) => {

@@ -18,11 +18,14 @@ export const FLEET = [
 export const SCOPE_LABELS = ['env:production', 'env:staging', 'env:lab', 'client:a', 'client:b', 'fips']
 const inScope = (label) => FLEET.filter(([, labels]) => label == null || labels.includes(label))
 
-export function session({ role = 'console_admin', name = 'Dana Martin', wholeFleet = true, labels = SCOPE_LABELS } = {}) {
+export function session({ state = 'active', role = 'console_admin', name = 'Dana Martin', wholeFleet = true, labels = SCOPE_LABELS } = {}) {
+  if (state !== 'active') return { state, csrf_token: null, idle_minutes: 30 }
   return {
+    state,
     operator: { username: name.toLowerCase().replace(/\s+/g, '.'), name, role },
     scope: { whole_fleet: wholeFleet, instances: FLEET.length, labels: labels.map((l) => ({ name: l, instances: inScope(l).length })) },
     csrf_token: 'static-mode-token',
+    idle_minutes: 30,
   }
 }
 
