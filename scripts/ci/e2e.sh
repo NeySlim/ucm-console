@@ -1,14 +1,18 @@
 #!/usr/bin/env bash
 # End-to-end tests of the interface (Playwright, Chromium). Arguments go to `playwright test`.
-# CONSOLE_E2E_MODE=static (default): the built interface served alone by `vite preview`, every /api/v1 call
-# answered by the test (frontend/e2e/support/static.js).
+# CONSOLE_E2E_MODE:
+#   static  the built interface served alone by `vite preview`, every /api/v1 call answered by the test
+#           (frontend/e2e/support/static.js);
+#   real    the console itself on a new base: migrate, a first console_admin by the CLI (random temporary
+#           password), served over HTTPS on 127.0.0.1; only the specs of the real console run;
+#   all     (default) both.
 # CONSOLE_E2E_CHROMIUM: a Chromium to use instead of the one Playwright downloads.
 set -euo pipefail
-mode=${CONSOLE_E2E_MODE:-static}
+mode=${CONSOLE_E2E_MODE:-all}
 cd "$(dirname "$0")/../../frontend"
 case $mode in
-  static) ;;
-  *) echo "e2e.sh: unknown mode '$mode' (static)" >&2; exit 2 ;;
+  static|real|all) ;;
+  *) echo "e2e.sh: unknown mode '$mode' (static, real, all)" >&2; exit 2 ;;
 esac
 [ -d node_modules ] || npm ci --no-audit --no-fund
 npm run build
@@ -18,4 +22,57 @@ if [ -z "${CONSOLE_E2E_CHROMIUM:-}" ] && ! npx playwright install chromium; then
   done
   [ -n "${CONSOLE_E2E_CHROMIUM:-}" ] || { echo "e2e.sh: no Chromium to run the tests" >&2; exit 2; }
 fi
-exec npx playwright test "$@"
+
+console_pid=
+work=
+stop_console() {
+  if [ -n "$console_pid" ]; then kill "$console_pid" 2>/dev/null || true; wait "$console_pid" 2>/dev/null || true; fi
+  if [ -n "$work" ]; then rm -rf "$work"; fi
+}
+
+# The real console: its own data directory, key and base, removed at the exit
+start_console() {
+  local py backend port out
+  py=${CONSOLE_E2E_PYTHON:-$(command -v python3 || command -v python)}
+  backend=$(cd ../backend && pwd)
+  port=${CONSOLE_E2E_CONSOLE_PORT:-8443}
+  work=$(mktemp -d)
+  trap stop_console EXIT
+  export CONSOLE_E2E_PYTHON=$py CONSOLE_E2E_BACKEND=$backend
+  export CONSOLE_DATA_DIR=$work/data CONSOLE_BIND=127.0.0.1:$port CONSOLE_WORKERS=1
+  export CONSOLE_FRONTEND_DIST=$PWD/dist
+  # each test signs in from an address of its own (X-Forwarded-For): no lockout or rate limit crosses tests
+  export CONSOLE_TRUSTED_PROXIES=127.0.0.1/32
+  CONSOLE_KEY_ENCRYPTION_KEY=$(cd "$backend" && "$py" -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())')
+  export CONSOLE_KEY_ENCRYPTION_KEY
+  (cd "$backend" && "$py" -m ucm_console migrate) >/dev/null
+  out=$(cd "$backend" && "$py" -m ucm_console create-admin --username admin --display-name "Dana Martin" 2>/dev/null)
+  CONSOLE_E2E_ADMIN_PASSWORD=$(printf '%s\n' "$out" | sed -n 's/.*(shown once): //p')
+  [ -n "$CONSOLE_E2E_ADMIN_PASSWORD" ] || { echo "e2e.sh: create-admin gave no temporary password" >&2; exit 2; }
+  export CONSOLE_E2E_ADMIN_USERNAME=admin CONSOLE_E2E_ADMIN_PASSWORD
+  (cd "$backend" && exec "$py" -m ucm_console serve) >"$work/console.log" 2>&1 &
+  console_pid=$!
+  export CONSOLE_E2E_URL=https://127.0.0.1:$port
+  for _ in $(seq 1 120); do
+    if curl -ksf "$CONSOLE_E2E_URL/health" >/dev/null 2>&1; then return 0; fi
+    kill -0 "$console_pid" 2>/dev/null || break
+    sleep 0.5
+  done
+  echo "e2e.sh: the console did not start" >&2
+  tail -n 30 "$work/console.log" >&2
+  exit 2
+}
+
+projects=()
+case $mode in
+  static) unset CONSOLE_E2E_URL ;;
+  real) start_console; projects=(--project real) ;;
+  all) start_console ;;
+esac
+status=0
+npx playwright test "${projects[@]}" "$@" || status=$?
+if [ "$status" != 0 ] && [ -n "$work" ] && [ -f "$work/console.log" ]; then
+  echo "--- console log (tail) ---" >&2
+  tail -n 40 "$work/console.log" >&2
+fi
+exit "$status"
