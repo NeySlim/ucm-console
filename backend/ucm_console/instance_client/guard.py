@@ -112,12 +112,15 @@ def interface_networks():
     """Every address this host serves as its own: the LOCAL entries of the IPv4 routing trie (with
     their prefix, a wider local route covering its range) and the IPv6 addresses of the interfaces
     (Linux); on another system, those of the host name. Single addresses come back as /32 or /128."""
-    found, last = set(), None
+    found, last, default_table = set(), None, False
     for line in _read(_FIB_TRIE).splitlines():
         text = line.strip()
-        if text.startswith("|-- "):
+        if line[:1] not in ("", " "):
+            # Only the default tables: a policy table ("Id 100:", TPROXY) may hold local 0.0.0.0/0
+            default_table, last = line.rstrip() in ("Main:", "Local:"), None
+        elif text.startswith("|-- "):
             last = text[4:].strip()
-        elif text.endswith("host LOCAL") and last and text.startswith("/"):
+        elif default_table and text.endswith("host LOCAL") and last and text.startswith("/"):
             found.add(f"{last}{text.split()[0]}")
     for line in _read(_IF_INET6).splitlines():
         fields = line.split()

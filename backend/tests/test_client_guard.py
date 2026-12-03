@@ -177,6 +177,20 @@ def test_a_wider_local_route_covers_its_whole_range(monkeypatch, tmp_path):
     assert not guard.is_own_address(guard.parse("10.1.2.4"))
 
 
+def test_a_policy_table_local_route_is_not_the_console_s(monkeypatch, tmp_path):
+    from ucm_console.instance_client import guard
+
+    # TPROXY or Cilium: `ip route add local 0.0.0.0/0 dev lo table 100` lives in a policy table
+    tproxy = FIB_TRIE + "Id 100:\n  +-- 0.0.0.0/0 2 0 2\n     |-- 0.0.0.0\n        /0 host LOCAL\n"
+    (tmp_path / "fib_trie").write_text(tproxy)
+    (tmp_path / "if_inet6").write_text(IF_INET6)
+    monkeypatch.setattr(guard, "_FIB_TRIE", str(tmp_path / "fib_trie"))
+    monkeypatch.setattr(guard, "_IF_INET6", str(tmp_path / "if_inet6"))
+    monkeypatch.setattr(guard, "_bindable", lambda address: True)
+    assert guard.is_own_address(guard.parse("10.1.2.3"))
+    assert not guard.is_own_address(guard.parse("198.51.100.7"))
+
+
 def test_one_refused_address_refuses_the_name():
     rec = Recorder([["10.1.2.3", "127.0.0.1"]])
     with pytest.raises(InstanceError) as err:
