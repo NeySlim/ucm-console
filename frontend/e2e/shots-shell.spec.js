@@ -1,17 +1,18 @@
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { staticApi } from './support/static.js'
-import { contextFor, shootGrid, shotDir, watchErrors } from './support/shots.js'
+import { contextFor, GRID, shootGrid, shotDir, shotName, watchErrors } from './support/shots.js'
 
-// The shell on the empty Overview page, in the six combinations of the grid (static mode: API intercepted)
+// The shell on the Overview page, in the six combinations of the grid (static mode: API intercepted). Files take
+// the prefix `shell-`: shots-overview.spec.js writes the overview-*.png of the zone itself.
 test('shell on the overview', async ({ browser }, testInfo) => {
   const files = await shootGrid(browser, testInfo, {
-    screen: 'overview',
+    screen: 'shell-overview',
     url: '/overview',
     prepare: (context) => staticApi(context),
     ready: (page) => expect(page.getByRole('heading', { level: 1 })).toBeVisible(),
   })
-  expect(files).toHaveLength(6)
+  expect(files.map((f) => path.basename(f))).toEqual(GRID.map((c) => shotName('shell-overview', c)))
 })
 
 // The open scope selector and account menu, beside the mockup's rail and top bar
@@ -23,10 +24,10 @@ test('shell with its menus open', async ({ browser }, testInfo) => {
     const errors = watchErrors(page)
     await page.goto('/overview')
     await page.getByRole('button', { name: /Scope/ }).click()
-    await page.screenshot({ path: path.join(shotDir(testInfo), `overview-${c.theme}-${c.mode}-${c.lang}-scope-open.png`) })
+    await page.screenshot({ path: path.join(shotDir(testInfo), `shell-overview-${c.theme}-${c.mode}-${c.lang}-scope-open.png`) })
     await page.keyboard.press('Escape')
     await page.getByRole('button', { name: /^Account:/ }).click()
-    await page.screenshot({ path: path.join(shotDir(testInfo), `overview-${c.theme}-${c.mode}-${c.lang}-account-open.png`) })
+    await page.screenshot({ path: path.join(shotDir(testInfo), `shell-overview-${c.theme}-${c.mode}-${c.lang}-account-open.png`) })
     expect(errors).toEqual([])
     await context.close()
   }
