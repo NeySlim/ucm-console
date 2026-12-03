@@ -1,0 +1,9 @@
+/* Overview: what the mockup writes inline (gap above the matrix, legend dots and swatches) */
+.ov-matrix { margin-top: 16px; }
+.hz-legend { margin-top: 8px; }
+.hz-legend .hz-dot { position: static; margin: 0; }
+.hz-legend .hz-dot.bad { margin: 0 3px; }
+.hz-dot:focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+.ver-legend { margin-top: 9px; }
+.ver-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.ver-legend b { color: var(--text); font-weight: 500; }

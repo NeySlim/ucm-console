@@ -1,0 +1,59 @@
+{
+  "title": "Posture du parc",
+  "lead": "Ce qui demande une décision sur l’ensemble des instances surveillées, avant le détail de l’une d’elles.",
+  "report": "Rapport de posture",
+  "loading": "Chargement du parc…",
+  "loadError": "Le parc n’a pas pu être lu",
+  "loadErrorCause": "La console a répondu {{status}} à {{request}}.",
+  "retry": "Réessayer",
+  "emptyTitle": "Aucune instance pour l’instant",
+  "emptyText": "Créez une clé d’API sur une instance UCM avec le préréglage Gestion de l’instance, puis ajoutez-la ici.",
+  "emptyViewerTitle": "Aucune instance dans votre périmètre",
+  "emptyViewerText": "Demandez à un administrateur de la console d’élargir votre périmètre.",
+  "tiles": {
+    "answering": "Instances qui répondent",
+    "allAnswer": "Toutes répondent",
+    "toLookAt": "{{count}} à examiner",
+    "authorities": "Autorités de certification",
+    "ca90_one": "{{count}} instance avec une AC à moins de 90 jours",
+    "ca90_other": "{{count}} instances avec une AC à moins de 90 jours",
+    "noneWithin90": "Aucune échéance sous 90 jours",
+    "backups": "Sauvegardes dans l’objectif",
+    "objectivePerLabel": "Objectif fixé par étiquette",
+    "release": "Sur la version courante",
+    "currentRelease": "Version courante : {{version}}",
+    "of": "/ {{count}}"
+  },
+  "queue": {
+    "title": "À traiter",
+    "for": "depuis {{age}}",
+    "empty": "Rien à traiter dans ce périmètre",
+    "foot": "Triées par urgence, puis par ancienneté. Une ligne par cause, pas par instance."
+  },
+  "horizon": {
+    "title": "Horizon des échéances, 12 mois",
+    "all": "Toutes les échéances",
+    "today": "auj.",
+    "plusDays": "+{{count}} j",
+    "within30": "sous 30 jours",
+    "within90": "sous 90 jours",
+    "later": "plus tard",
+    "hover": "Survolez une marque pour voir l’objet et son instance.",
+    "mark": "{{object}} · {{instance}} · {{when}}"
+  },
+  "versions": {
+    "title": "Versions",
+    "drift": "Versions et dérive",
+    "byVersion": "Instances par version",
+    "count_one": "{{count}} instance",
+    "count_other": "{{count}} instances",
+    "current": "courante"
+  },
+  "matrix": {
+    "title": "Posture par instance",
+    "instance": "Instance",
+    "hint": "Chaque case ouvre la vue de parc correspondante",
+    "cell": "{{dimension}} : {{phrase}}",
+    "other": "Autres"
+  }
+}

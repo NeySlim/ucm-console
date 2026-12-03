@@ -1,0 +1,44 @@
+import { screen, within } from '@testing-library/react'
+import { renderWithSession } from '../../test-utils.jsx'
+import Tiles from './Tiles.jsx'
+import { OVERVIEW } from './testing.js'
+
+const tileOf = (name) => screen.getByText(name).closest('.tile')
+
+describe('Tiles', () => {
+  it('renders the four MVP tiles', () => {
+    renderWithSession(<Tiles tiles={OVERVIEW.tiles} answering={{ answering: 8, total: 12 }} current={OVERVIEW.versions.current} />)
+    const tiles = document.querySelectorAll('.tile')
+    expect([...tiles].map((t) => t.querySelector('.k').textContent)).toEqual([
+      'Instances answering', 'Authorities', 'Backups within objective', 'On the current release',
+    ])
+    // every figure is the server's: answering from the collector, the others from the tallies of the overview
+    expect(within(tileOf('Instances answering')).getByText('4 to look at')).toBeInTheDocument()
+    expect(tileOf('Instances answering').querySelector('.v')).toHaveTextContent('8 / 12')
+    expect(tileOf('Authorities').querySelector('.v')).toHaveTextContent('8 / 12')
+    expect(within(tileOf('Authorities')).getByText('None expires within 90 days')).toBeInTheDocument()
+    expect(tileOf('Backups within objective').querySelector('.v')).toHaveTextContent('6 / 12')
+    expect(within(tileOf('Backups within objective')).getByText('Objective set per label')).toBeInTheDocument()
+    expect(tileOf('On the current release').querySelector('.v')).toHaveTextContent('3 / 12')
+    expect(within(tileOf('On the current release')).getByText('Current release: 3.5')).toBeInTheDocument()
+    expect([...tiles].map((t) => t.getAttribute('href'))).toEqual(['/instances', '/expiry', '/backups', '/versions'])
+    // 4 of 12 unread authorities: never "In order"
+    expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'na')
+  })
+
+  it('counts the instances with a CA within 90 days from the server', () => {
+    const tiles = { ...OVERVIEW.tiles, by_dimension: { ...OVERVIEW.tiles.by_dimension, expiry: { ok: 9, watch: 0, action: 3, unread: 0 } } }
+    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 12, total: 12 }} current={{}} />)
+    expect(screen.getByText('3 instances with a CA expiring within 90 days')).toBeInTheDocument()
+    expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'bad')
+    expect(screen.getByText('All answer')).toBeInTheDocument()
+  })
+
+  it('does not render live certificates or campaign', () => {
+    renderWithSession(<Tiles tiles={OVERVIEW.tiles} answering={{ answering: 8, total: 12 }} current={OVERVIEW.versions.current} />)
+    expect(document.querySelectorAll('.tile')).toHaveLength(4)
+    expect(screen.queryByText(/Live certificates/)).toBeNull()
+    expect(screen.queryByText(/Campaign/)).toBeNull()
+    expect(document.querySelector('.ph')).toBeNull()
+  })
+})

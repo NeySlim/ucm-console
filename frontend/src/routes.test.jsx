@@ -38,7 +38,7 @@ describe('shell against the session contract', () => {
         </Suspense>
       </MemoryRouter>,
     )
-    expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Fleet posture' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Account: Dana Martin, Fleet viewer' })).toHaveTextContent('DM')
     expect(screen.queryByRole('button', { name: /Scope/ })).toBeNull()
     await waitFor(() => expect(fetch.calls.some((c) => c.url.includes('/collector'))).toBe(true))
@@ -50,10 +50,10 @@ describe('shell against the session contract', () => {
 describe('routes', () => {
   it('opens the overview inside the shell and names the tab', async () => {
     visit('/', 'fleet_viewer')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Overview' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Fleet posture' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#view')
-    expect(document.title).toBe('Overview · UCM Console')
+    expect(document.title).toBe('Fleet posture · UCM Console')
     expect(await screen.findByText('8 of 12 instances answer · read 0 s ago')).toBeInTheDocument()
   })
 
