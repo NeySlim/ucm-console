@@ -1,14 +1,34 @@
 """After each poll the collector wrote, the causes of that instance are evaluated and recorded."""
-from .. import db
+import threading
+
+from flask import current_app
+
+from .. import db, settings
 from ..auth import clock
 from ..collector import hooks
+from ..collector.scheduler import PERIOD
 from . import queue, reading
+
+_KEY = "posture.current_versions"
+_lock = threading.Lock()
+
+
+def _current(conn, now):
+    """The fleet's current versions, read once per collector round (one period) rather than once per poll."""
+    with _lock:
+        cached = current_app.extensions.get(_KEY)
+    if cached is not None and cached[0] <= now < cached[0] + settings.get(PERIOD):
+        return cached[1]
+    versions = reading.current(conn)
+    with _lock:
+        current_app.extensions[_KEY] = (now, versions)
+    return versions
 
 
 @hooks.after_poll
 def record_causes(instance, state, outcome):
     now = clock.now()
     with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
-        found = reading.read(conn, [instance["id"]], now)
+        found = reading.read(conn, [instance["id"]], now, _current(conn, now))
         if found:
             queue.sync(conn, found[0].id, found[0].posture, now)
