@@ -309,3 +309,37 @@ def test_serve_releases_the_lease_when_its_worker_exits(app, config, console_key
             proc.kill()
     # the worker stopped its collector: the lease is free now, not at its end
     assert not held() and Lease(engine).acquire()
+
+
+def _lease_held(engine):
+    with engine.connect() as conn:
+        row = lease_mod.status(conn)
+    return row is not None and row["expires_at"] > row["now"]
+
+
+def _thread_holding_the_lease(app, monkeypatch, registered):
+    from ucm_console.collector import scheduler
+
+    monkeypatch.setattr(scheduler, "_STARTED", [])
+    monkeypatch.setattr(scheduler.atexit, "register", registered.append)
+    thread, _ = scheduler.start_thread(app)
+    assert _until(lambda: _lease_held(db.engine_of(app)), 30)
+    return thread
+
+
+def test_worker_exit_alone_stops_the_collector(app, monkeypatch):
+    from ucm_console import cli
+
+    thread = _thread_holding_the_lease(app, monkeypatch, [])
+    cli._stop_collector(None, None)
+    assert not thread.is_alive()
+    assert not _lease_held(db.engine_of(app)) and Lease(db.engine_of(app)).acquire()
+
+
+def test_atexit_alone_stops_the_collector(app, monkeypatch):
+    registered = []
+    thread = _thread_holding_the_lease(app, monkeypatch, registered)
+    assert len(registered) == 1
+    registered[0]()
+    assert not thread.is_alive()
+    assert not _lease_held(db.engine_of(app)) and Lease(db.engine_of(app)).acquire()
