@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { GRID, shootGrid, shotName } from './support/shots.js'
-import { account, fleetData } from './support/fleet.js'
-import { freshAddress, signedInState } from './support/real.js'
+import { fleetData, totpState } from './support/fleet.js'
+import { freshAddress } from './support/real.js'
 
 // The common grid on the Instances screen, against the simulated fleet: the six files with the mockup's names,
 // and two runs that give the same files (the date zone is painted over).
@@ -13,7 +13,7 @@ const UP = fleetData().instances.filter((e) => e.expected_state === 'up').length
 const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
 
 async function grid(browser, testInfo, baseURL) {
-  const state = await signedInState(baseURL, account('fleet_viewer'))
+  const state = await totpState(baseURL, 'fleet_viewer')
   return shootGrid(browser, testInfo, {
     screen: 'instances',
     url: '/instances',

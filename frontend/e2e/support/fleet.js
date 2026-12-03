@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { request as playwrightRequest } from '@playwright/test'
-import { apiContext, call, freshAddress, passwordStep, signedInState, stepNow, totpAt } from './real.js'
+import { apiContext, call, freshAddress, passwordStep, stepNow, totpAt } from './real.js'
 import { control } from './enroll.js'
 
 // The simulated fleet scripts/ci/e2e.sh enrols in `fleet` mode (e2e/fleet): the accounts it made, the
@@ -82,7 +82,7 @@ export async function stateSession(baseURL, state) {
 
 /** A browser context of `role`, signed in by the API, on its own client address, with the page opened. */
 export async function signedInContext(browser, baseURL, role) {
-  const state = await signedInState(baseURL, account(role))
+  const state = await totpState(baseURL, role)
   const context = await browser.newContext({ storageState: state, extraHTTPHeaders: { 'X-Forwarded-For': freshAddress() } })
   return { context, page: await context.newPage() }
 }

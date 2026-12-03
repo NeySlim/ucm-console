@@ -1,8 +1,8 @@
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
 import { contextFor, GRID, noHorizontalOverflow, shootGrid, shotDir, shotName, watchErrors } from './support/shots.js'
-import { account, fleet, fleetData } from './support/fleet.js'
-import { freshAddress, signedInState } from './support/real.js'
+import { fleet, fleetData, totpState } from './support/fleet.js'
+import { freshAddress } from './support/real.js'
 
 // The screens of the instances zone on the real console in front of the simulated fleet: the list grouped by
 // environment and the page of an instance in order in the six combinations of the grid; the other groupings and
@@ -59,7 +59,7 @@ const instanceReady = (expected) => async (page) => {
 
 // one administrator session for the whole file: the buttons of every role show, one backup code is spent
 test.beforeEach(async ({ baseURL }) => {
-  state ??= await signedInState(baseURL, account('admin'))
+  state ??= await totpState(baseURL, 'admin')
 })
 
 test('instances list, three groupings', async ({ browser }, testInfo) => {

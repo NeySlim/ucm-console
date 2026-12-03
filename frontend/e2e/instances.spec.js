@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { account, fleet, fleetData } from './support/fleet.js'
-import { freshAddress, signedInState } from './support/real.js'
+import { fleet, fleetData, totpState } from './support/fleet.js'
+import { freshAddress } from './support/real.js'
 
 // The Instances zone on the real console in front of the simulated fleet: the list of the twelve instances, its
 // groupings and export, one instance page, in English. Elements are found by their data attributes.
@@ -9,7 +9,7 @@ import { freshAddress, signedInState } from './support/real.js'
 
 const sessions = {}
 async function pageAs(browser, baseURL, role) {
-  sessions[role] ??= await signedInState(baseURL, account(role))
+  sessions[role] ??= await totpState(baseURL, role)
   const context = await browser.newContext({ storageState: sessions[role], extraHTTPHeaders: { 'X-Forwarded-For': freshAddress() }, acceptDownloads: true })
   return { context, page: await context.newPage() }
 }
