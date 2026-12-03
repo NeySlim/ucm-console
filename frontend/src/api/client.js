@@ -82,11 +82,12 @@ const SIGN_IN_ROUTE = /^\/?auth\/(login|second-factor|enroll)(\/|$)/
 /**
  * options: query (object), body (JSON), scope (default true: add the chosen scope),
  * signInOn401 (default true, false on the sign-in routes), freshCode (the code of a step-up), signal.
+ * Gives the response when it is a success; a refusal is thrown as ApiError.
  */
-export async function request(method, path, options = {}) {
+async function exchange(method, path, options, accept) {
   const { query, body, scope = true, signInOn401 = !SIGN_IN_ROUTE.test(path), freshCode, signal } = options
   const verb = method.toUpperCase()
-  const headers = { Accept: 'application/json' }
+  const headers = { Accept: accept }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (!SAFE.has(verb) && csrfToken) headers[CSRF_HEADER] = csrfToken
   if (typeof freshCode === 'string' && freshCode.trim()) headers[FRESH_CODE_HEADER] = freshCode.trim()
@@ -99,19 +100,35 @@ export async function request(method, path, options = {}) {
   })
   const fresh = res.headers.get(CSRF_HEADER)
   if (fresh) setCsrfToken(fresh)
+  if (res.ok) return res
   const payload = await readBody(res)
-  const err = !res.ok && payload && typeof payload.error === 'object' && payload.error ? payload.error : {}
+  const err = payload && typeof payload.error === 'object' && payload.error ? payload.error : {}
   if (res.status === 401 && signInOn401) redirectToSignIn(err.code === 'session_expired' ? 'expired' : undefined)
-  if (!res.ok) {
-    const failure = new ApiError(res.status, err.code, err.message)
-    // a 429 tells how long to wait, in seconds
-    if (Number.isFinite(err.retry_after)) failure.retryAfter = err.retry_after
-    // what a refusal names besides its code (params, scopes, instance, certificate), for its diagnostic
-    const { code: _code, message: _message, retry_after: _retry, ...extra } = err
-    failure.extra = extra
-    throw failure
-  }
+  const failure = new ApiError(res.status, err.code, err.message)
+  // a 429 tells how long to wait, in seconds
+  if (Number.isFinite(err.retry_after)) failure.retryAfter = err.retry_after
+  // what a refusal names besides its code (params, scopes, instance, certificate), for its diagnostic
+  const { code: _code, message: _message, retry_after: _retry, ...extra } = err
+  failure.extra = extra
+  throw failure
+}
+
+/** A call answered by JSON: options as exchange(); gives `data` of the answer. */
+export async function request(method, path, options = {}) {
+  const payload = await readBody(await exchange(method, path, options, 'application/json'))
   return payload && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload.data : null
+}
+
+// the name of an attachment, kept to plain characters (the server names its files `<nature>-<month>.<format>`)
+function attachmentName(disposition) {
+  const found = /(?:^|;)\s*filename="([^"]*)"/i.exec(disposition || '')
+  return found && /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/.test(found[1]) ? found[1] : null
+}
+
+/** A call answered by a file (a report): options as exchange(); gives `{ blob, name }`, the name from the server. */
+export async function requestFile(method, path, options = {}) {
+  const res = await exchange(method, path, options, '*/*')
+  return { blob: await res.blob(), name: attachmentName(res.headers.get('Content-Disposition')) }
 }
 
 export const api = {
