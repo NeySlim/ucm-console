@@ -29,7 +29,9 @@ _BOUNDS = {"actor": 100, "role": 40, "address": 64, "user_agent": 256, "instance
 # field names refused anywhere in the details, compared lower-case without separators
 DENIED_EXACT = frozenset({"key", "code", "codes", "pin", "authorization", "cookie", "otp"})
 DENIED_PARTS = ("password", "passwd", "passphrase", "secret", "apikey", "privatekey", "totp", "credential")
-DENIED_SUFFIXES = ("token", "cookie", "otp", "recoverycode", "recoverycodes", "backupcode", "backupcodes")
+DENIED_SUFFIXES = ("token", "cookie", "otp", "code", "codes", "key", "pwd", "recoverycodes", "backupcodes")
+# names that end like a secret but never hold one
+ALLOWED_EXACT = frozenset({"reason", "reasoncode", "errorcode", "statuscode", "exitcode", "publickey"})
 
 _URL_USERINFO = re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://)([^/@\s:]*):[^/@\s]*@")
 _URL_PARAM = re.compile(r"([?&;])([^=&#;\s]+)=([^&#;\s]*)")
@@ -56,6 +58,8 @@ class Verdict:
 
 def denied(name):
     norm = re.sub(r"[^a-z0-9]", "", str(name).lower())
+    if norm in ALLOWED_EXACT:
+        return False
     return norm in DENIED_EXACT or any(p in norm for p in DENIED_PARTS) or norm.endswith(DENIED_SUFFIXES)
 
 
