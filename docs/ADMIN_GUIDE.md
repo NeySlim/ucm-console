@@ -80,6 +80,27 @@ When the instance presents a new certificate on the same address, confirm it wit
 
 Type the name of the instance and a fresh code. The console asks the instance to revoke the console's key, then deletes its copy of the key and everything it kept about the instance (labels, and the state history of later versions); nothing on the instance is deleted. If the instance does not answer, the removal goes on and the answer says so with the prefix of the key: revoke that key on the instance yourself. The audit log keeps the removal and how the revocation went.
 
+## Instance states
+
+The collector polls each instance once a period and keeps what it last read; the inspector and every view read that, never the instance itself. "Poll now" (`fleet_operator` and up, in their scope) asks for a poll at the next step, at most once every 10 seconds per instance, and is written to the audit log.
+
+| State | Meaning | What to do |
+|---|---|---|
+| `pending` | added, not read yet | wait for the first poll, or poll now |
+| `up` | the instance answers and reports its health `ok` | nothing |
+| `degraded` | it reports its health `degraded` (a failed check), or a node of the cluster is late | read the checks or the nodes on the instance |
+| `maintenance` | it reports a maintenance (an HA restore, a migration) | wait for its end |
+| `safe_mode` | it answers 503: UCM runs in safe mode | read the reason in `detail` and fix it on the instance |
+| `down` | three polls in a row failed to connect or to get an answer | check that the instance runs and that the console reaches it |
+| `auth_failed` | the key is refused (401), refused from the console's address (403), or the administration access list of the instance refuses that address (403) | check the key on the instance, its networks, or the access list |
+| `tls_mismatch` | the instance presents another public key than the one confirmed, or a certificate its trust mode no longer accepts; polling stops, nothing authenticated is sent | compare the new fingerprint out of band, then confirm it ("Trust the new key"); polling resumes |
+| `identity_changed` | it reports another `instance_id` than the one enrolled; polling stops | accept the new identity only after a reinstallation made on purpose, otherwise remove the instance |
+| `unsupported` | no state route (UCM older than 3.1) or a state of an unknown shape | update the instance |
+
+In `down`, `auth_failed`, `tls_mismatch` and `identity_changed`, the values shown are those of the last answer, with their age; they are never shown as fresh. An instance that reports no `instance_id` (its database does not answer) stays polled, with its identity shown as unconfirmed. Every change of state is kept, with its cause, for `collector.retention_days`.
+
+Once an hour the collector also reads its key again: the scopes, networks and expiry shown are refreshed, a scope wider than the console allows is flagged (the key is kept: replace it with a narrower one), and on UCM 3.1 to 3.4 a key of the same account that the console does not hold is flagged.
+
 ## Labels
 
 A label is `key:value` (`env:production`, `client:acme`, `site:paris`) or one word (`fips`, `partner`): lower case letters, digits, `.`, `_` and `-`, at most 64 characters. Scopes are built on labels. A label that a scope or an objective uses cannot be deleted; renaming a label renames it on the instances, in the scopes and in the objectives at once.
@@ -92,6 +113,8 @@ A label is `key:value` (`env:production`, `client:acme`, `site:paris`) or one wo
 | `sign_in.lockout_threshold` | 5 | 3 to 50 | failures that lock an account name |
 | `sign_in.address_lockout_threshold` | 20 | 5 to 1000 | failures that lock a client address |
 | `sign_in.lockout_minutes` | 15 | 1 to 1440 | window in which failures are counted, and length of the lock |
+| `collector.period_seconds` | 60 | 10 to 3600 | how often each instance is polled (each interval drawn within 10 % of it) |
+| `collector.retention_days` | 30 | 1 to 3650 | how long the history of state changes is kept |
 
 They are changed with `PUT /api/v1/settings` (see [API.md](API.md)), which needs a fresh code.
 
