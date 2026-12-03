@@ -108,16 +108,17 @@ def _read(path):
         return ""
 
 
-def interface_addresses():
-    """Every address assigned to an interface of this host: the LOCAL entries of the IPv4 routing
-    trie and the IPv6 addresses of the interfaces (Linux); on another system, those of the host name."""
+def interface_networks():
+    """Every address this host serves as its own: the LOCAL entries of the IPv4 routing trie (with
+    their prefix, a wider local route covering its range) and the IPv6 addresses of the interfaces
+    (Linux); on another system, those of the host name. Single addresses come back as /32 or /128."""
     found, last = set(), None
     for line in _read(_FIB_TRIE).splitlines():
         text = line.strip()
         if text.startswith("|-- "):
             last = text[4:].strip()
-        elif text.endswith("host LOCAL") and last:
-            found.add(last)
+        elif text.endswith("host LOCAL") and last and text.startswith("/"):
+            found.add(f"{last}{text.split()[0]}")
     for line in _read(_IF_INET6).splitlines():
         fields = line.split()
         if fields and len(fields[0]) == 32:
@@ -127,20 +128,20 @@ def interface_addresses():
             found = {info[4][0] for info in socket.getaddrinfo(socket.gethostname(), None)}
         except OSError:
             pass
-    addresses = set()
+    networks = set()
     for value in found:
         try:
-            addresses.add(parse(value))
+            networks.add(ipaddress.ip_network(value.split("%", 1)[0], strict=False))
         except ValueError:
             continue
-    return addresses
+    return networks
 
 
 def is_own_address(address):
     """Whether `address` is assigned to this host: only a local address can be bound, unless this host
     binds any address, when the list of its interfaces decides."""
     if _bindable(ipaddress.ip_address(_BIND_SENTINEL[address.version])):
-        return address in interface_addresses()
+        return any(address in network for network in interface_networks())
     return _bindable(address)
 
 

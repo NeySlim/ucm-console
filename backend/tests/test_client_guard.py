@@ -159,6 +159,24 @@ def test_any_address_binds_then_the_interfaces_decide(monkeypatch, tmp_path):
     assert not guard.is_own_address(guard.parse("fd12:3456::8"))
 
 
+def test_a_wider_local_route_covers_its_whole_range(monkeypatch, tmp_path):
+    from ucm_console.instance_client import guard
+
+    # `ip route add local 192.0.2.0/24 dev lo` (AnyIP): the host serves every address of the range
+    anyip = FIB_TRIE.replace("Main:\n", "Local:\n  +-- 192.0.2.0/24 2 0 2\n     |-- 192.0.2.0\n        /24 host LOCAL\n"
+                                         "Main:\n")
+    (tmp_path / "fib_trie").write_text(anyip)
+    (tmp_path / "if_inet6").write_text(IF_INET6)
+    monkeypatch.setattr(guard, "_FIB_TRIE", str(tmp_path / "fib_trie"))
+    monkeypatch.setattr(guard, "_IF_INET6", str(tmp_path / "if_inet6"))
+    monkeypatch.setattr(guard, "_bindable", lambda address: True)
+    assert guard.is_own_address(guard.parse("192.0.2.0"))
+    assert guard.is_own_address(guard.parse("192.0.2.77"))
+    assert guard.is_own_address(guard.parse("10.1.2.3"))
+    assert not guard.is_own_address(guard.parse("192.0.3.1"))
+    assert not guard.is_own_address(guard.parse("10.1.2.4"))
+
+
 def test_one_refused_address_refuses_the_name():
     rec = Recorder([["10.1.2.3", "127.0.0.1"]])
     with pytest.raises(InstanceError) as err:
