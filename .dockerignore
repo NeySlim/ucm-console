@@ -1,21 +1,21 @@
-# State and secrets never enter the build context
-.git
+# State and secrets never enter the build context, at any depth (`**/`: a bare name only matches at the root)
+**/.git
 .github
-.gitignore
-.env
-.env.*
+**/.gitignore
+**/.env
+**/.env.*
 **/*.db
-*.db-*
-master.key
-master.key.*
-https_cert.pem
-https_key.pem
+**/*.db-*
+**/master.key
+**/master.key.*
+**/https_cert.pem
+**/https_key.pem
 **/*.pem
 **/node_modules
 **/dist
 **/__pycache__
 **/*.pyc
-.venv
+**/.venv
 backend/tests
 frontend/e2e
 frontend/test-results

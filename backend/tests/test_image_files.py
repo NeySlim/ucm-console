@@ -1,5 +1,6 @@
 """The files of the container image, checked without Docker (the image itself is played by scripts/ci/image-smoke.sh)."""
 import pathlib
+import posixpath
 import re
 
 import yaml
@@ -9,10 +10,6 @@ DIGEST = re.compile(r"@sha256:[0-9a-f]{64}(\s|$)")
 SECRETISH = re.compile(r"PASSWORD|SECRET|TOKEN|ENCRYPTION_KEY|DATABASE_URL", re.I)
 EMBEDDED_PASSWORD = re.compile(r"://[^:@/\s]+:(?!\$\{)[^@\s]+@")
 COMPOSE_FILES = ("docker-compose.yml", "docker-compose.postgres.yml")
-
-
-def ignored(text):
-    return {line.strip() for line in text.splitlines() if line.strip() and not line.startswith("#")}
 
 
 def unpinned_from(dockerfile):
@@ -55,11 +52,96 @@ def clear_secrets(compose):
     return bad
 
 
-def test_dockerignore_excludes_state_and_secrets():
-    entries = ignored((REPO / ".dockerignore").read_text())
-    for needed in (".git", "**/node_modules", "**/*.db", ".env", "master.key", "https_key.pem", "**/*.pem",
-                   "backend/tests"):
-        assert needed in entries, f".dockerignore lacks {needed}"
+def dockerignore_patterns(text):
+    """The lines as Docker reads them: '#' only at the start, trimmed, '!' exceptions, cleaned, relative."""
+    patterns = []
+    for line in text.splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        pattern = line.strip()
+        exclusion = pattern.startswith("!")
+        if exclusion:
+            pattern = pattern[1:].strip()
+        pattern = posixpath.normpath(pattern).lstrip("/") if pattern else pattern
+        patterns.append((exclusion, pattern_regex(pattern)))
+    return patterns
+
+
+def pattern_regex(pattern):
+    """Docker's translation: '**/' any directories (even none), '**' at the end anything, '*' and '?' stop at
+    '/', '\\' escapes; character classes are refused here rather than translated half right."""
+    out, i = "^", 0
+    while i < len(pattern):
+        ch = pattern[i]
+        if ch == "*" and pattern[i + 1:i + 2] == "*":
+            i += 2
+            if pattern[i:i + 1] == "/":
+                i += 1
+            out += ".*" if i == len(pattern) else "(.*/)?"
+            continue
+        if ch == "*":
+            out += "[^/]*"
+        elif ch == "?":
+            out += "[^/]"
+        elif ch == "\\" and i + 1 < len(pattern):
+            i += 1
+            out += re.escape(pattern[i])
+        elif ch in "[]":
+            raise ValueError(f"character classes are not translated by this test: {pattern}")
+        else:
+            out += re.escape(ch)
+        i += 1
+    return re.compile(out + "$")
+
+
+def excluded(patterns, path):
+    """Docker's rule: the last pattern that matches the path or one of its parent directories decides."""
+    parents = path.split("/")[:-1]
+    candidates = [path] + ["/".join(parents[:n]) for n in range(1, len(parents) + 1)]
+    result = False
+    for exclusion, regex in patterns:
+        if exclusion != result:
+            continue
+        if any(regex.match(c) for c in candidates):
+            result = not exclusion
+    return result
+
+
+def build_context(root, patterns):
+    """The files that `docker build` sends from `root`."""
+    sent = set()
+    for path in root.rglob("*"):
+        rel = path.relative_to(root).as_posix()
+        if path.is_file() and not excluded(patterns, rel):
+            sent.add(rel)
+    return sent
+
+
+def test_dockerignore_matcher_follows_docker():
+    p = dockerignore_patterns("# c\n.env\n**/*.db\nbackend/tests\n!backend/tests/keep\n/abs\n")
+    assert excluded(p, ".env") and not excluded(p, "frontend/.env")
+    assert excluded(p, "a/b/x.db") and excluded(p, "x.db") and not excluded(p, "x.dbx")
+    assert excluded(p, "backend/tests/t.py") and not excluded(p, "backend/tests/keep")
+    assert excluded(p, "abs/f") and not excluded(p, "x/abs")
+    assert excluded(dockerignore_patterns("a*\n"), "a/b") and excluded(dockerignore_patterns("**\n"), "x/y")
+
+
+def test_dockerignore_excludes_state_and_secrets_in_every_directory(tmp_path):
+    patterns = dockerignore_patterns((REPO / ".dockerignore").read_text())
+    kept = {"backend/ucm_console/app.py", "frontend/src/main.jsx", "frontend/package.json", "Dockerfile",
+            "docker/entrypoint.sh"}
+    secret = set()
+    for top in ("", "backend/", "frontend/", "docker/"):
+        secret |= {top + name for name in (".env", ".env.local", "master.key", "master.key.new", "console.db",
+                                           "console.db-wal", "https_key.pem", "https_cert.pem",
+                                           ".venv/bin/python", "node_modules/x/index.js", ".git/config")}
+    secret |= {"backend/tests/test_x.py", "frontend/e2e/x.spec.js", "backend/ucm_console/__pycache__/a.pyc"}
+    for rel in kept | secret:
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text("x")
+    sent = build_context(tmp_path, patterns)
+    assert sent & secret == set()
+    assert kept <= sent
 
 
 def test_base_images_are_pinned_by_digest():
