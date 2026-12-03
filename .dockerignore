@@ -1,0 +1,22 @@
+# State and secrets never enter the build context
+.git
+.github
+.gitignore
+.env
+.env.*
+**/*.db
+*.db-*
+master.key
+master.key.*
+https_cert.pem
+https_key.pem
+**/*.pem
+**/node_modules
+**/dist
+**/__pycache__
+**/*.pyc
+.venv
+backend/tests
+frontend/e2e
+frontend/test-results
+frontend/playwright-report

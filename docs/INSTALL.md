@@ -31,3 +31,33 @@ python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().d
 ```
 
 The console starts without a key as long as it stores no secret; once it does, it refuses to start without the key that sealed them (see [SECURITY.md](SECURITY.md)).
+
+## Docker
+
+The image runs the console alone (interface and API) as the user `10001`, with no capability, from a read-only root file system; only the volume mounted on `/data` is written. It listens on port `9443` (HTTPS). Build it from a checkout; nothing is published to a registry yet.
+
+```sh
+docker build -t ucm-console:latest .
+docker compose up -d
+docker compose exec console python -m ucm_console create-admin --username admin
+```
+
+`docker-compose.yml` runs the console on SQLite with a volume named `data`. At the first start the container applies the migrations, creates `master.key` (mode 0600) and a self-signed certificate in `/data`; it creates no account. `create-admin` prints a temporary password once; the first sign-in changes it and sets up a second factor.
+
+| Variable | Meaning |
+|---|---|
+| `CONSOLE_IMAGE` | image to run (default `ucm-console:latest`) |
+| `CONSOLE_PORT` | port published on the host (default `9443`) |
+| `CONSOLE_KEY_ENCRYPTION_KEY` | key given by the environment instead of `master.key` |
+| `CONSOLE_TRUSTED_PROXIES`, `CONSOLE_ALLOWED_NETWORKS` | as in the table above |
+| `CONSOLE_TLS_CERT`, `CONSOLE_TLS_KEY` | paths, inside the container, of a certificate of your own |
+
+**Certificate.** Mount a directory holding your certificate and key on `/certs` (the example has a commented line) and set `CONSOLE_TLS_CERT=/certs/tls.crt` and `CONSOLE_TLS_KEY=/certs/tls.key`; that certificate is served and no self-signed one is created. The container user must be able to read both files.
+
+**Reverse proxy.** Put the proxy's address in `CONSOLE_TRUSTED_PROXIES`; the proxy talks HTTPS to port 9443.
+
+**PostgreSQL.** `docker compose -f docker-compose.postgres.yml up -d` starts the console and PostgreSQL 16. `CONSOLE_DB_PASSWORD` (letters and digits, for example `openssl rand -hex 24`) has no default: without it the start is refused.
+
+**Backup.** Save the `data` volume (it holds `master.key`, the certificate and, on SQLite, the database) and, on PostgreSQL, the `pgdata` volume or a dump. Keep `master.key` somewhere other than the database backup: the key alone opens nothing, the database alone cannot be read without it.
+
+**Update.** Build the new image, then `docker compose up -d`: the container applies the new migrations when it starts. `docker stop` ends the console on SIGTERM.

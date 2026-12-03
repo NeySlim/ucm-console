@@ -1,0 +1,46 @@
+# The console on PostgreSQL. CONSOLE_DB_PASSWORD has no default: set it (letters and digits, for example
+# `openssl rand -hex 24`) in the environment or in an .env file next to this file, or nothing starts.
+# Start: docker compose -f docker-compose.postgres.yml up -d
+services:
+  postgres:
+    image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a # 16.16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: console
+      POSTGRES_DB: console
+      POSTGRES_PASSWORD: ${CONSOLE_DB_PASSWORD:?set CONSOLE_DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U console -d console"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  console:
+    image: ${CONSOLE_IMAGE:-ucm-console:latest}
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${CONSOLE_PORT:-9443}:9443"
+    environment:
+      CONSOLE_DATABASE_URL: postgresql://console:${CONSOLE_DB_PASSWORD:?set CONSOLE_DB_PASSWORD}@postgres:5432/console
+      CONSOLE_KEY_ENCRYPTION_KEY: ${CONSOLE_KEY_ENCRYPTION_KEY:-}
+      CONSOLE_TRUSTED_PROXIES: ${CONSOLE_TRUSTED_PROXIES:-}
+      CONSOLE_ALLOWED_NETWORKS: ${CONSOLE_ALLOWED_NETWORKS:-}
+      CONSOLE_TLS_CERT: ${CONSOLE_TLS_CERT:-}
+      CONSOLE_TLS_KEY: ${CONSOLE_TLS_KEY:-}
+    volumes:
+      - data:/data
+      # a certificate of your own: mount its directory and set CONSOLE_TLS_CERT and CONSOLE_TLS_KEY
+      # - ./certs:/certs:ro
+
+volumes:
+  data: {}
+  pgdata: {}
