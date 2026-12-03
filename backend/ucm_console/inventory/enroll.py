@@ -150,6 +150,9 @@ def read(url, trust, api_key):
         state = client.read_state(target).data
     except InstanceError as exc:
         raise instance_error(exc) from None
+    # an id that is_instance_id refuses is stored as unconfirmed (None), never as given
+    reported = state.get("instance_id")
+    state = {**state, "instance_id": reported if is_instance_id(reported) else None}
     ha = bool((state.get("mode") or {}).get("ha"))
     return Reading(key, state, width.judge(key, ha, clock.now()))
 

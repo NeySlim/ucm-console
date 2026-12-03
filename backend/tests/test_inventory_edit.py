@@ -166,3 +166,18 @@ def test_a_missing_fingerprint_leaves_the_code_unspent(admin, fake_instance, sec
     resp = admin.browser.patch(path, json={"url": B_URL, "fingerprint": second_instance.certificate.sha256},
                                headers=code)
     assert resp.status_code == 200, resp.get_json()
+
+
+def test_an_unusable_instance_id_is_never_stored(admin, fake_instance, second_instance):
+    # '' and an id an operator cannot read or type: the identity stays unconfirmed, for the collector to learn
+    fake_instance.respond(set={"instance_id": ""})
+    first = admin.added(fake_instance)
+    second_instance.respond(set={"instance_id": ""})
+    other = admin.added(second_instance, url=B_URL, name="other")
+    assert first["instance_id"] is None and other["instance_id"] is None
+    for reported in ("a​b", "a" * 65):
+        fake_instance.respond(set={"instance_id": reported})
+        resp = admin.browser.put(f"/api/v1/instances/{first['id']}/key", json={"api_key": fake_instance.api_key},
+                                 headers=admin.code())
+        assert resp.status_code == 200, resp.get_json()
+        assert _row(admin.env.app, first["id"])["instance_id"] is None
