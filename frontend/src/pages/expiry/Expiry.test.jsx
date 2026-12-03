@@ -34,8 +34,8 @@ describe('Expiry', () => {
     renderWithSession(<Expiry />, { path: '/expiry' })
     expect(await bodyRows()).toEqual([
       ['Console key', 'Console keys', 'Client B', 'in 9 d', 'by hand, on the instance'],
-      ['A CA expires in 21 days', 'Authorities', 'Branch office', 'in 21 d', 'on the instance'],
-      ['Instance TLS certificate', 'Instance TLS', 'Staging', 'in 34 d', 'on the instance'],
+      ['A CA expires in 21 days', 'Authorities', 'Branch office', 'in 21 d', 'by hand'],
+      ['Instance TLS certificate', 'Instance TLS', 'Staging', 'in 34 d', 'by hand'],
     ])
     expect(api.calls[0].query).toEqual({ horizon: '90' })
     // the horizon: one row per kind, a mark per line that opens its instance and names it
