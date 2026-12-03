@@ -52,6 +52,8 @@ def test_scoped_route_is_refused_until_a_resolver_exists(app):
         "/api/v1/probe/instances/<int:instance_id>", "probe_instance",
         policy.policy(action="probe.read", role="fleet_viewer", scope="instance")(lambda instance_id: _ok()),
     )
+    # the scopes package fills the resolver: taken away, scoped routes are refused
+    policy.set_scope_resolver(app, None)
     client = as_operator(app.test_client(), "console_admin")
     resp = client.get("/api/v1/probe/instances/7")
     assert resp.status_code == 403
