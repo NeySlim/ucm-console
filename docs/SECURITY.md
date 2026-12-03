@@ -42,6 +42,42 @@ The setting `access.allowed_networks` limits which client addresses reach the co
 
 Behind a reverse proxy, declare it in `CONSOLE_TRUSTED_PROXIES`: the console then reads `X-Forwarded-For` from the right and stops at the first address that is not a declared proxy. The header is ignored when the connection does not come from a declared proxy, and a malformed entry makes the address unknown, which the access list refuses.
 
+## How the console reaches an instance
+
+All traffic to an instance goes through one client (`instance_client`), over HTTPS only. The API key is sent in the `Authorization: Bearer` header, never in the URL, and never appears in an error message, a log line or a trace.
+
+### Trust modes
+
+Each instance is trusted in one of three ways:
+
+- **System CAs**: the certificate must chain to a CA of the operating system's trust store and match the name of the address.
+- **Provided CA**: the certificate must chain to the CA certificate (PEM) given for the instance, and only to it, and match the name of the address.
+- **Pinned key**: the certificate may be anything, as long as its public key has the SHA-256 (of the SubjectPublicKeyInfo) confirmed when the instance was added. A renewed certificate that keeps the key is accepted; another key is refused.
+
+The check is made right after the TLS handshake and before the request is written: a peer that fails it receives no byte of request, so never the key. Reading the certificate of a new instance (`probe`) sends no request at all; it reports the SHA-256 of the certificate and of its public key, the subject, the issuer, the validity and whether the system CAs accept it. Every call also returns the end of validity of the certificate the instance presented.
+
+### What is never followed
+
+- A redirect is an error (`redirect`), reported with its location and never followed.
+- The proxy variables of the environment (`HTTPS_PROXY`, `ALL_PROXY` and the others), `.netrc`, `REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE` are not read.
+- No URL received from an instance is followed or stored.
+- Answers are bounded: connection, read and total time limits (a slow trickle still ends at the total limit), 1 MiB per answer, JSON only, nesting and list sizes bounded. Each answer is checked against the shape UCM records for it: a field more passes, a missing field or a field of another type is an error (`schema`).
+
+### Addresses refused
+
+The name of an instance is resolved once per call, the addresses it gives are checked, and the connection goes to one of those addresses: the name is never resolved a second time. If any address is refused, the instance is refused (`forbiddenAddress`):
+
+- loopback, link-local, unspecified and multicast addresses;
+- cloud metadata endpoints (AWS, Azure, GCP, DigitalOcean, Alibaba, Oracle, Scaleway, in IPv4 and IPv6);
+- the same addresses written in an IPv6 form that carries an IPv4 address (mapped, compatible, 6to4, Teredo, NAT64, ISATAP);
+- the console's own addresses (the address of `CONSOLE_BIND`, and any address this host can bind).
+
+Private networks are allowed: instances live there. No setting, environment variable or command-line option opens loopback; the tests reach their local fake instances through a resolver and a connector that only the test code installs, and the address check still runs on what that resolver returns.
+
+### Two generations of UCM
+
+`GET /api/v2/auth/verify` tells the console which generation an instance belongs to, whatever version number it announces. With an `api_key` block (UCM of the 3.5 series and later), the console reads its key there and then its own key row. Without it (UCM 3.1 to 3.4), it reads the scopes from `verify` and finds its key in the list of the account's keys by its prefix; a 403 on that list is an answer, not a failure. The console never lists or creates keys on a recent instance, never reads the owner's account, and never calls a database or settings route.
+
 ## Access policy
 
 Every route declares its minimal role, its scope and whether it needs a fresh second-factor code; a route without a declaration is refused. Routes that need scopes or a fresh code are refused until those checks exist.

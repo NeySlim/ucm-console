@@ -56,3 +56,11 @@ Extension points that the feature packages fill without editing the base:
 - `audit_sink.set_sink(app, sink)`: where audit entries go (memory until the audit log is plugged in);
 - `settings.define(key, type, default, bounds)`: a console setting;
 - `crypto.register(table, column)`: a column whose values are sealed.
+
+### Instance client
+
+`instance_client` is the only code that talks to an instance. `client_for(app)` gives an `InstanceClient` with `probe(url)`, `read_state(target)`, `verify_key(target)`, `read_own_key(target, key_id)`, `list_keys_legacy(target)`, `revoke_own_key(target, key_id)` and `read_key(target)`. A failure is an `InstanceError` whose `code` is one of fifteen diagnostics (`down`, `timeout`, `connect`, `tlsUntrusted`, `tlsMismatch`, `401`, `403network`, `403allowlist`, `503`, `redirect`, `noRoute`, `schema`, `tooLarge`, `invalid`, `forbiddenAddress`); its `certificate` holds the certificate presented when the handshake went that far.
+
+The answers it reads are checked against copies of the answers UCM records (`instance_client/contracts/`, with the commit and SHA-256 of each file in `SOURCE`), taken together: a field is required when every recorded case holds it, and may take any type it takes in one of them. `schema.py` lists, with their source, the few fields UCM may also return as null.
+
+The client takes its resolver and connector as parameters; the application reads them from `app.extensions` and otherwise uses the system's. Only the test seam (`backend/tests/support/loopback.py`) sets them: it resolves names reserved for examples (`.test`, `.example`, `example.com`, `example.net`, `example.org`) to 192.0.2.0/24 and connects those addresses to fake instances on the local machine (`backend/tests/support/fake_instance.py`). `backend/tests/support/serve_with_seam.py` serves the console with that seam for the end-to-end tests.
