@@ -54,7 +54,8 @@ def _view(state, row=None):
         out["second_factor_enrolled"] = row["totp_confirmed_at"] is not None
     if state == "active":
         out["operator"] = {"id": row["id"], "username": row["username"],
-                           "display_name": row["display_name"], "role": row["role"]}
+                           "display_name": row["display_name"], "role": row["role"],
+                           "second_factor_since": row["totp_confirmed_at"]}
     return out
 
 
@@ -272,8 +273,9 @@ def enroll_totp():
             return error("already_enrolled", "A second factor is already set up.", 409)
         secret = totp.new_secret()
         store.update(conn, row["id"], totp_secret=crypto.seal(secret), totp_last_step=None)
-    # the only response that ever carries the secret
-    return ok({"secret": secret, "otpauth_uri": totp.provisioning_uri(secret, row["username"])})
+    # the only response that ever carries the secret, also drawn as a QR code
+    uri = totp.provisioning_uri(secret, row["username"])
+    return ok({"secret": secret, "otpauth_uri": uri, "qr_code": totp.qr_code(uri)})
 
 
 @bp.post("/auth/enroll/totp/confirm")

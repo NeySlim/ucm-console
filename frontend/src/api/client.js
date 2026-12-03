@@ -5,6 +5,7 @@ import { currentScope } from '../scope/store.js'
 // (except on the sign-in routes).
 export const API_ROOT = '/api/v1'
 export const CSRF_HEADER = 'X-CSRF-Token'
+export const FRESH_CODE_HEADER = 'X-Fresh-Code'
 export const SIGN_IN_PATH = '/sign-in'
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS'])
 
@@ -32,6 +33,11 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) redirected = { page: null, reason: null }
   })
+}
+
+/** Forgets the redirection sent (a new page starts without one; tests start each case afresh). */
+export function resetSignInRedirect() {
+  redirected = { page: null, reason: null }
 }
 
 /** reason 'expired': the server cleared the expired cookie, so only the address can tell sign-in. */
@@ -74,14 +80,15 @@ const SIGN_IN_ROUTE = /^\/?auth\/(login|second-factor|enroll)(\/|$)/
 
 /**
  * options: query (object), body (JSON), scope (default true: add the chosen scope),
- * signInOn401 (default true, false on the sign-in routes), signal.
+ * signInOn401 (default true, false on the sign-in routes), freshCode (the code of a step-up), signal.
  */
 export async function request(method, path, options = {}) {
-  const { query, body, scope = true, signInOn401 = !SIGN_IN_ROUTE.test(path), signal } = options
+  const { query, body, scope = true, signInOn401 = !SIGN_IN_ROUTE.test(path), freshCode, signal } = options
   const verb = method.toUpperCase()
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (!SAFE.has(verb) && csrfToken) headers[CSRF_HEADER] = csrfToken
+  if (typeof freshCode === 'string' && freshCode.trim()) headers[FRESH_CODE_HEADER] = freshCode.trim()
   const res = await fetch(buildUrl(path, query, scope), {
     method: verb,
     headers,
@@ -95,7 +102,10 @@ export async function request(method, path, options = {}) {
   const err = !res.ok && payload && typeof payload.error === 'object' && payload.error ? payload.error : {}
   if (res.status === 401 && signInOn401) redirectToSignIn(err.code === 'session_expired' ? 'expired' : undefined)
   if (!res.ok) {
-    throw new ApiError(res.status, err.code, err.message)
+    const failure = new ApiError(res.status, err.code, err.message)
+    // a 429 tells how long to wait, in seconds
+    if (Number.isFinite(err.retry_after)) failure.retryAfter = err.retry_after
+    throw failure
   }
   return payload && Object.prototype.hasOwnProperty.call(payload, 'data') ? payload.data : null
 }

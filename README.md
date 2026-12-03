@@ -17,6 +17,7 @@ See [docs/INSTALL.md](docs/INSTALL.md) for PostgreSQL, your own certificate, a r
 
 ## Features
 
+- Named operators who sign in with a password and a mandatory second factor (an authenticator app, with backup codes), set up at their first sign-in; every sensitive change asks for a fresh code.
 - Audit log of every change made through the console, chained so that an edited, missing or reordered entry is found, with CSV and JSON exports.
 
 ## License

@@ -61,7 +61,8 @@ test('no console error on any route', async ({ page }) => {
     ['/audit', 'Audit log'],
     ['/admin', 'Administration'],
     ['/account', 'My account'],
-    ['/sign-in', 'Sign in'],
+    // an active session does not stay on sign-in: it goes on to the console
+    ['/sign-in', 'Overview'],
     ['/trust', 'Page not found'],
   ]
   for (const [url, title] of pages) {
@@ -98,11 +99,12 @@ test('theme, mode, language and scope survive a reload', async ({ page }) => {
 })
 
 test('a session that is not active goes to sign-in', async ({ page }) => {
-  for (const [state, query] of [['anonymous', ''], ['second_factor', ''], ['expired', '&reason=expired']]) {
+  // sign-in resumes the step the session is at
+  for (const [state, query, title] of [['anonymous', '', 'Sign in'], ['second_factor', '', 'Second factor'], ['expired', '&reason=expired', 'Sign in']]) {
     await staticApi(page, { state })
     await page.goto('/expiry')
     await expect(page).toHaveURL(`/sign-in?next=%2Fexpiry${query}`)
-    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toHaveCount(0)
     await page.unrouteAll()
   }

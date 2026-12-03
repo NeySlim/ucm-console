@@ -1,4 +1,4 @@
-import { ApiError, api, setCsrfToken } from './client.js'
+import { ApiError, api, resetSignInRedirect, setCsrfToken } from './client.js'
 import { configureScope } from '../scope/store.js'
 import { fakeFetch } from '../test-utils.jsx'
 
@@ -6,6 +6,7 @@ let assign
 beforeEach(() => {
   configureScope({ username: 'probe', wholeFleet: true, labels: [] })
   setCsrfToken(null)
+  resetSignInRedirect()
   assign = vi.fn()
   vi.stubGlobal('location', { pathname: '/instances/7', search: '?tab=nodes', assign })
 })
@@ -93,6 +94,15 @@ describe('api client', () => {
     window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }))
     await expect(api.get('/collector')).rejects.toMatchObject({ status: 401 })
     expect(assign).toHaveBeenCalledTimes(2)
+  })
+
+  it('sends a fresh code when the action asks for one', async () => {
+    const fetch = fakeFetch({ '/account/backup-codes': [200, { data: { backup_codes: [] } }] })
+    vi.stubGlobal('fetch', fetch)
+    await api.post('/account/backup-codes', undefined, { freshCode: ' 123456 ' })
+    await api.post('/account/backup-codes')
+    expect(fetch.calls[0].init.headers['X-Fresh-Code']).toBe('123456')
+    expect(fetch.calls[1].init.headers['X-Fresh-Code']).toBeUndefined()
   })
 
   it('unwraps data and error', async () => {

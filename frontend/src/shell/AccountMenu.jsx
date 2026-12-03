@@ -18,11 +18,12 @@ export function initials(name) {
   return (words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] || '?').slice(0, 2)).toUpperCase()
 }
 
+/** Closes the session, then replaces this page in the history: Back does not return to it. */
 export async function signOut() {
   try {
     await api.post('/auth/logout', undefined, { scope: false, signInOn401: false })
   } finally {
-    window.location.assign('/sign-in')
+    window.location.replace('/sign-in?reason=signed-out')
   }
 }
 

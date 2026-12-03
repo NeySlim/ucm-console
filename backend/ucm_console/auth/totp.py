@@ -1,11 +1,15 @@
 """TOTP (RFC 6238) with one-time use, and backup codes stored as SHA-256 of 80 random bits."""
+import base64
 import hashlib
 import hmac
+import io
 import logging
 import secrets
 import unicodedata
 
 import pyotp
+import qrcode
+import qrcode.image.svg
 from sqlalchemy import text
 
 from . import clock
@@ -25,6 +29,13 @@ def new_secret():
 
 def provisioning_uri(secret, username):
     return pyotp.TOTP(secret).provisioning_uri(name=username, issuer_name=ISSUER)
+
+
+def qr_code(uri):
+    """The provisioning URI as an SVG data URI: dark modules on their own white ground, in every theme."""
+    out = io.BytesIO()
+    qrcode.make(uri, image_factory=qrcode.image.svg.SvgPathFillImage, box_size=10, border=2).save(out)
+    return "data:image/svg+xml;base64," + base64.b64encode(out.getvalue()).decode("ascii")
 
 
 def matched_step(secret, code, now=None):

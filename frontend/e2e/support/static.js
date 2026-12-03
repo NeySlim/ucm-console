@@ -51,6 +51,8 @@ export async function staticApi(target, options = {}) {
     if (path === '/auth/session') return json(200, { data: session(options) })
     if (path === '/collector' && options.collector !== false) return json(200, { data: collector(url.searchParams.get('scope'), options.collector) })
     if (path === '/auth/logout') return json(200, { data: null })
+    if (path === '/account/backup-codes') return json(200, { data: { remaining: 10 } })
+    if (path === '/account/sessions') return json(200, { data: [{ id: 's1', state: 'active', created_at: 1764763200, last_seen: Math.floor(Date.now() / 1000), address: '192.0.2.10', user_agent: 'Chromium', current: true }] })
     return json(404, { error: { code: 'not_found', message: 'Not found.' } })
   })
 }
