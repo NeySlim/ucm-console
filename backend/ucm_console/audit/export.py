@@ -1,4 +1,4 @@
-"""Exports of the whole journal: CSV for reading, JSON for verifying the chain away from the console."""
+"""Exports of the journal: CSV of the entries a filter keeps, JSON of the whole chain to verify away from the console."""
 import csv
 import datetime
 import io
@@ -28,7 +28,7 @@ def neutralise(cell):
     return cell
 
 
-def _rows(engine):
+def _rows(engine, conds=()):
     # the head is read first: every entry up to it is committed, later ones wait for the next export;
     # one short connection per page, so no read transaction stays open while the body is sent
     with engine.connect() as conn:
@@ -37,15 +37,15 @@ def _rows(engine):
     after = 0
     while after < head["rank"]:
         with engine.connect() as conn:
-            page = chain.read_page(conn, after, head["rank"])
+            page = chain.read_page(conn, after, head["rank"], conds)
         if not page:
             return
         yield from page
         after = page[-1]["rank"]
 
 
-def _csv(engine):
-    entries = _rows(engine)
+def _csv(engine, conds):
+    entries = _rows(engine, conds)
     next(entries)
     buf = io.StringIO()
     writer = csv.writer(buf)
@@ -78,8 +78,9 @@ def _name(ext):
     return f"audit-{datetime.datetime.now(datetime.UTC):%Y%m%d-%H%M%S}.{ext}"
 
 
-def response(engine, fmt):
-    body, mimetype = (_csv(engine), "text/csv") if fmt == "csv" else (_json(engine), "application/json")
+def response(engine, fmt, conds=()):
+    """`conds` filter the CSV only: the JSON export is the whole chain, the only form that verifies on its own."""
+    body, mimetype = (_csv(engine, conds), "text/csv") if fmt == "csv" else (_json(engine), "application/json")
     resp = Response(body, mimetype=mimetype)
     resp.headers["Content-Disposition"] = f'attachment; filename="{_name(fmt)}"'
     return resp

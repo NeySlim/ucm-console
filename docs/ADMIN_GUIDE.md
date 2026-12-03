@@ -164,7 +164,7 @@ The network access list is described in [SECURITY.md](SECURITY.md); if it locks 
 
 The Audit log, open to `console_admin` only, lists what was done through the console, newest first: when, by which operator, the action, its target (an instance, a label or an operator), the outcome (succeeded, failed or refused) and the client address. A search covers operator, action, address, browser, instance and details; filters choose one action or one outcome. Selecting an action opens the whole entry as text: its browser, details, chain hash and the hash of the entry before it.
 
-**Verify the chain** checks every entry from the first one: the page says how many entries were verified, or names the first entry at fault, which opens in one click. **Export the log** downloads the whole journal as CSV (cells that a spreadsheet would run as a formula are neutralised); **JSON** downloads it in a form that can be verified away from the console. Verifications and exports are entries of the log themselves. Nothing in the console edits or deletes an entry.
+**Verify the chain** checks every entry from the first one: the page says how many entries were verified, or names the first entry at fault, which opens in one click. **Export the log** downloads as CSV the entries that the search and filters of the page keep (cells that a spreadsheet would run as a formula are neutralised); **JSON** downloads the whole journal, whatever the filters, in a form that can be verified away from the console. Verifications and exports are entries of the log themselves. Nothing in the console edits or deletes an entry.
 
 ## Your account
 

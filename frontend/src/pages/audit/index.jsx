@@ -87,7 +87,12 @@ export default function Audit() {
   const choose = (field) => (e) => setFilters((f) => ({ ...f, [field]: e.target.value, page: 1 }))
 
   const verify = () => {
-    setVerdict({ status: 'running' })
+    setVerdict({ status: 'running', total: null })
+    // the whole log's size, whatever the filter: the verification reads every entry
+    api.get('/audit', { ...quiet, query: { per_page: 1 } }).then(
+      (data) => setVerdict((v) => (v?.status === 'running' && Number.isInteger(data?.total) ? { ...v, total: data.total } : v)),
+      () => {},
+    )
     api.post('/audit/verify', undefined, quiet).then(
       (v) => {
         setVerdict(v?.valid ? { status: 'ok', count: v.count } : { status: 'broken', rank: v?.first_bad_rank })
@@ -119,6 +124,8 @@ export default function Audit() {
     { key: 'address', label: t('audit:audit.colAddress'), render: (e) => <span className="mono">{e.address || ''}</span> },
   ]
 
+  // the CSV export keeps the filter of the page; the JSON export is the whole chain
+  const csvQuery = new URLSearchParams(Object.entries({ q: filters.q, action: filters.action, result: filters.result }).filter(([, v]) => v)).toString()
   const from = list.total ? (filters.page - 1) * PER_PAGE + 1 : 0
   const to = Math.min(filters.page * PER_PAGE, list.total)
 
@@ -133,7 +140,7 @@ export default function Audit() {
               <Icon name="check" />
               {t('audit:audit.verify')}
             </button>
-            <a className="btn" href={`${API_ROOT}/audit/export.csv`} download>
+            <a className="btn" href={`${API_ROOT}/audit/export.csv${csvQuery ? `?${csvQuery}` : ''}`} download>
               <Icon name="download" />
               {t('audit:audit.export')}
             </a>
@@ -146,7 +153,7 @@ export default function Audit() {
       {verdict?.status === 'running' ? (
         <p className="note" role="status">
           <Icon name="refresh" />
-          <span>{t('audit:audit.verifying', { done: 0, total: list.total })}</span>
+          <span>{verdict.total === null ? t('audit:audit.verifying') : t('audit:audit.verifyingCount', { count: verdict.total })}</span>
         </p>
       ) : null}
       {verdict?.status === 'ok' ? (

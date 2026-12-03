@@ -137,5 +137,37 @@ describe('Audit log', () => {
     await screen.findByText('Password accepted')
     expect(actionsShown()).toEqual(['Second factor set up', 'Password accepted'])
   })
+
+  it('the CSV export carries the current filter', async () => {
+    await open()
+    const csv = () => screen.getByRole('link', { name: 'Export the log' }).getAttribute('href')
+    expect(csv()).toBe('/api/v1/audit/export.csv')
+    fireEvent.change(screen.getByRole('combobox', { name: 'Action' }), { target: { value: 'sign_in_failed' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Outcome' }), { target: { value: 'failed' } })
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Operator, action, instance…' }), { target: { value: 'x&y' } })
+    await waitFor(() => expect(csv()).toBe('/api/v1/audit/export.csv?q=x%26y&action=sign_in_failed&result=failed'))
+    // the JSON export is the whole chain, the form that verifies on its own
+    expect(screen.getByRole('link', { name: 'JSON' })).toHaveAttribute('href', '/api/v1/audit/export.json')
+  })
+
+  it('the verification counts the whole log, not the filtered page', async () => {
+    const api = fakeApi((c) => {
+      if (c.path === '/operators') return ok([])
+      if (c.path === '/audit') {
+        const found = ENTRIES.filter((e) => !c.query.action || e.action === c.query.action)
+        return ok({ entries: found.slice(0, Number(c.query.per_page)), total: found.length, page: 1, per_page: Number(c.query.per_page) })
+      }
+      if (c.path === '/audit/verify') return new Promise(() => {})
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Audit />, { path: '/audit' })
+    await screen.findByText('Operator created')
+    fireEvent.change(screen.getByRole('combobox', { name: 'Action' }), { target: { value: 'sign_in' } })
+    await waitFor(() => expect(screen.getByText('1 entry')).toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Verify the chain' }))
+    expect(await screen.findByText('Verifying the 4 entries of the chain…')).toBeInTheDocument()
+    expect(screen.queryByText(/Verifying 0/)).toBeNull()
+  })
 })
 
