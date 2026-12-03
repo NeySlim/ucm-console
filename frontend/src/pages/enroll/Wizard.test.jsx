@@ -204,4 +204,27 @@ describe('Add wizard', () => {
     const warn = 'The key accepts any source address. Restrict it to the console’s address on the instance.'
     expect((await screen.findByText(warn)).textContent).toBe(warn)
   })
+
+  it('the address cannot change under a probe, and a stale answer is dropped', async () => {
+    const { fetch } = open()
+    let release
+    const gate = new Promise((resolve) => {
+      release = resolve
+    })
+    vi.stubGlobal('fetch', async (url, init) => {
+      if (String(url).endsWith('/instances/probe')) await gate
+      return fetch(url, init)
+    })
+    const address = screen.getByLabelText('Address')
+    fireEvent.change(address, { target: { value: 'https://pki2.branch.example.net' } })
+    fireEvent.click(button('Connect'))
+    await waitFor(() => expect(address).toHaveAttribute('readonly'))
+    // a change that still gets through: the answer for the old address is not shown as this one's
+    fireEvent.change(address, { target: { value: 'https://pki9.branch.example.net' } })
+    release()
+    await waitFor(() => expect(address).not.toHaveAttribute('readonly'))
+    expect(screen.getByText('Step 1 of 3')).toBeInTheDocument()
+    expect(screen.queryByText('Certificate fingerprint (SHA-256)')).toBeNull()
+  })
 })
+

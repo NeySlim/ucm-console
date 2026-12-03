@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../api/client.js'
 import Dialog from '../../components/Dialog.jsx'
@@ -55,6 +55,8 @@ function Wizard({ onClose, onAdded }) {
   const [issue, setIssue] = useState(null)
   const [busy, setBusy] = useState(false)
   const [added, setAdded] = useState(null)
+  // the address as typed now: a probe's answer counts only for the address it was asked for
+  const current = useRef('')
 
   // the key lives on step 3 only: any way out of it empties the field
   const goTo = (next) => {
@@ -63,6 +65,7 @@ function Wizard({ onClose, onAdded }) {
   }
 
   const changeUrl = (value) => {
+    current.current = value.trim()
     setUrl(value)
     // another address is another certificate: what was confirmed for the old one no longer holds
     setProbe(null)
@@ -80,14 +83,18 @@ function Wizard({ onClose, onAdded }) {
     if (found.url || found.labels) return
     setBusy(true)
     setIssue(null)
+    const asked = url.trim()
+    current.current = asked
     try {
-      const data = await api.post('/instances/probe', { url: url.trim() }, { scope: false })
+      const data = await api.post('/instances/probe', { url: asked }, { scope: false })
+      if (current.current !== asked) return
       setProbe(data)
       setConfirmed(false)
       if (trust === 'system' && !data?.certificate?.trusted_by_system) setTrust('pin')
       goTo(2)
     } catch (error) {
-      const found2 = issueOf(error, { address, url: url.trim(), since: new Date().toLocaleTimeString() })
+      if (current.current !== asked) return
+      const found2 = issueOf(error, { address, url: asked, since: new Date().toLocaleTimeString() })
       if (found2.field) setErrors({ [found2.field]: found2.message })
       else setIssue({ ...found2, step: 1 })
     } finally {
@@ -220,7 +227,7 @@ function Wizard({ onClose, onAdded }) {
               <input name="name" type="text" className="ui-control" autoComplete="off" value={name} placeholder={hostOf(url.trim())} onChange={(e) => setName(e.target.value)} />
             </Field>
             <Field label={t('enroll:add.url')} hint={t('enroll:add.urlHint')} error={errors.url ? t(errors.url) : null}>
-              <input name="url" type="url" aria-invalid={issue?.step === 1 && issue.code ? true : undefined} className="ui-control mono" autoComplete="off" spellCheck={false} autoCapitalize="off" value={url} placeholder="https://" onChange={(e) => changeUrl(e.target.value)} />
+              <input name="url" type="url" aria-invalid={issue?.step === 1 && issue.code ? true : undefined} className="ui-control mono" autoComplete="off" spellCheck={false} autoCapitalize="off" value={url} readOnly={busy} placeholder="https://" onChange={(e) => changeUrl(e.target.value)} />
             </Field>
             <Field label={t('enroll:add.labels')} hint={t('enroll:add.labelsHint')} error={errors.labels ? t(errors.labels) : null}>
               <input name="labels" type="text" className="ui-control" autoComplete="off" spellCheck={false} autoCapitalize="off" value={labels} onChange={(e) => { setLabels(e.target.value); setErrors((x) => ({ ...x, labels: null })) }} />
