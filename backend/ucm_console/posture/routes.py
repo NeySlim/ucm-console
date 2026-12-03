@@ -1,0 +1,193 @@
+"""Routes of the posture: overview, one instance, expiries, backups, versions and objectives.
+
+Every figure is computed on the caller's scope (`?scope=<label>` narrows it); the current version is computed on
+the whole fleet, and its source is named only to whom sees that instance."""
+from flask import g, request
+
+from .. import audit_sink, db
+from ..auth import clock
+from ..http import error, ok
+from ..inventory import labels as label_store
+from ..inventory import store
+from ..inventory.labels import LabelError
+from ..policy import policy
+from ..rbac import instances_in_view, visible_instances
+from . import bp, expiry, objectives, queue, reading
+from .rules import ACTION, DEFAULT_HORIZON, EXPIRY_HORIZONS, FLEET_DIMENSIONS, VERDICTS, WATCH
+
+
+def _in_view(conn):
+    return instances_in_view(g.operator, request.args.get("scope"), conn)
+
+
+def _current(conn, versions):
+    """The current versions with their source named only when the caller sees it; flagged values likewise."""
+    seen = set(visible_instances(g.operator, conn))
+    named = {v["instance_id"] for v in versions[0].values()} | {f["instance_id"] for f in versions[1]}
+    names = {r["id"]: r["name"] for r in store.rows(conn, sorted(seen & named))}
+    current = {}
+    for channel, v in versions[0].items():
+        shown = v["instance_id"] in seen
+        current[channel] = {"version": v["version"], "source": v["source"],
+                            "instance_id": v["instance_id"] if shown else None,
+                            "name": names.get(v["instance_id"]) if shown else None}
+    flagged = [{**f, "name": names.get(f["instance_id"])} for f in versions[1] if f["instance_id"] in seen]
+    return current, flagged
+
+
+def _dimensions(r, fleet=True):
+    shown = FLEET_DIMENSIONS if fleet else tuple(r.posture["dimensions"])
+    return {d: {k: r.posture["dimensions"][d][k] for k in ("verdict", "code", "params")} for d in shown}
+
+
+def _tally(verdicts):
+    out = dict.fromkeys(VERDICTS, 0)
+    for v in verdicts:
+        out[v] += 1
+    return out
+
+
+def _distribution(reads):
+    counts = {}
+    for r in reads:
+        data = r.state.get("data") if isinstance(r.state.get("data"), dict) else {}
+        version = data.get("version") if isinstance(data.get("version"), str) else None
+        counts[version] = counts.get(version, 0) + 1
+    return [{"version": v, "instances": n} for v, n in sorted(counts.items(), key=lambda i: (i[0] is None, i[0] or ""))]
+
+
+@bp.get("/posture/overview")
+@policy(action="fleet.read", role="fleet_viewer", scope="fleet")
+def overview():
+    now = clock.now()
+    with db.engine().connect() as conn:
+        versions = reading.current(conn)
+        reads = reading.read(conn, _in_view(conn), now, versions)
+        lines = queue.lines(conn, reads, now)
+        current, _ = _current(conn, versions)
+    expiries = expiry.lines(reads, now)
+    return ok({
+        "dimensions": list(FLEET_DIMENSIONS),
+        "tiles": {"instances": len(reads), "by_worst": _tally(r.posture["worst"] for r in reads),
+                  "by_dimension": {d: _tally(r.posture["dimensions"][d]["verdict"] for r in reads)
+                                   for d in FLEET_DIMENSIONS},
+                  "queue_actions": sum(1 for line in lines if line["verdict"] == ACTION),
+                  "queue_watches": sum(1 for line in lines if line["verdict"] == WATCH)},
+        "queue": lines,
+        "matrix": [{"instance_id": r.id, "name": r.name, "labels": list(r.labels), "worst": r.posture["worst"],
+                    "dimensions": _dimensions(r)} for r in reads],
+        "horizon": [{"days": days, "entries": sum(1 for e in expiries if e["days"] <= days)}
+                    for days in EXPIRY_HORIZONS],
+        "versions": {"current": current, "distribution": _distribution(reads)},
+    })
+
+
+@bp.get("/posture/instances/<int:instance_id>")
+@policy(action="fleet.read", role="fleet_viewer", scope="instance")
+def instance_posture(instance_id):
+    now = clock.now()
+    with db.engine().connect() as conn:
+        versions = reading.current(conn)
+        found = reading.read(conn, [instance_id], now, versions)
+        if not found:
+            return error("not_found", "Not found.", 404)
+        r = found[0]
+        lines = queue.lines(conn, found, now)
+        current, _ = _current(conn, versions)
+    return ok({"instance_id": r.id, "name": r.name, "labels": list(r.labels), "state": r.state["state"],
+               "fresh": r.state["fresh"], "worst": r.posture["worst"], "dimensions": _dimensions(r, fleet=False),
+               "causes": [{k: v for k, v in line.items() if k not in ("instance_id", "name")} for line in lines],
+               "objective": {"backup_max_age_hours": r.objective["hours"], "label": r.objective["label"]},
+               "current_versions": current})
+
+
+@bp.get("/posture/expiry")
+@policy(action="fleet.read", role="fleet_viewer", scope="fleet")
+def expiries():
+    raw = request.args.get("horizon")
+    try:
+        horizon = DEFAULT_HORIZON if raw is None else int(raw)
+    except ValueError:
+        horizon = None
+    if horizon not in EXPIRY_HORIZONS:
+        return error("invalid_horizon", "horizon is one of " + ", ".join(map(str, EXPIRY_HORIZONS)) + ".", 400)
+    now = clock.now()
+    with db.engine().connect() as conn:
+        reads = reading.read(conn, _in_view(conn), now)
+    return ok({"horizon": horizon, "expiries": expiry.lines(reads, now, horizon)})
+
+
+@bp.get("/posture/backups")
+@policy(action="fleet.read", role="fleet_viewer", scope="fleet")
+def backups():
+    now = clock.now()
+    with db.engine().connect() as conn:
+        reads = reading.read(conn, _in_view(conn), now)
+    rows = []
+    for r in reads:
+        judged = r.posture["dimensions"]["backup"]
+        data = r.state.get("data") if r.state.get("fresh") and isinstance(r.state.get("data"), dict) else {}
+        block = data.get("backup") if isinstance(data.get("backup"), dict) else {}
+        rows.append({"instance_id": r.id, "name": r.name, "verdict": judged["verdict"], "code": judged["code"],
+                     "params": judged["params"], "scheduled": block.get("scheduled"),
+                     "last_archive_at": block.get("last_archive_at"), "last_outcome": block.get("last_outcome"),
+                     "objective": {"backup_max_age_hours": r.objective["hours"], "label": r.objective["label"]}})
+    return ok({"backups": rows, "by_verdict": _tally(row["verdict"] for row in rows)})
+
+
+@bp.get("/posture/versions")
+@policy(action="fleet.read", role="fleet_viewer", scope="fleet")
+def versions_view():
+    now = clock.now()
+    with db.engine().connect() as conn:
+        versions = reading.current(conn)
+        reads = reading.read(conn, _in_view(conn), now, versions)
+        current, flagged = _current(conn, versions)
+    in_view = {r.id for r in reads}
+    rows = []
+    for r in reads:
+        judged = r.posture["dimensions"]["version"]
+        data = r.state.get("data") if isinstance(r.state.get("data"), dict) else {}
+        rows.append({"instance_id": r.id, "name": r.name, "version": data.get("version"),
+                     "channel": data.get("update_channel"), "verdict": judged["verdict"], "code": judged["code"],
+                     "params": judged["params"]})
+    return ok({"current": current, "flagged": [f for f in flagged if f["instance_id"] in in_view],
+               "versions": rows, "distribution": _distribution(reads)})
+
+
+# --- objectives --------------------------------------------------------------------------------------------
+
+@bp.get("/objectives")
+@policy(action="fleet.read", role="fleet_viewer", scope="fleet")
+def read_objectives():
+    with db.engine().connect() as conn:
+        table = objectives.read(conn)
+        admin = getattr(g.operator, "role", None) == "console_admin"
+        scope = request.args.get("scope")
+        if admin and not (scope and scope.strip()):
+            return ok(table)
+        # a label no instance in view carries is not shown outside the whole fleet, as GET /labels
+        ids = _in_view(conn)
+        carried = {label for labels in store.labels_of(conn, ids).values() for label in labels}
+    return ok({"default_hours": table["default_hours"],
+               "objectives": [o for o in table["objectives"] if o["label"] in carried]})
+
+
+@bp.put("/objectives")
+@policy(action="objectives.update", role="console_admin", fresh_code=True)
+def update_objectives():
+    body = request.get_json(silent=True)
+    try:
+        wanted = objectives.parse(body)
+    except (objectives.ObjectiveError, LabelError) as exc:
+        audit_sink.record("objectives_changed", "refused", details={"reason": exc.code})
+        return error(exc.code, exc.message, 400)
+    with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
+        # wholly before or after a label rename, which carries the objectives' labels along
+        label_store.hold_against_rename(conn)
+        before = objectives.read(conn)
+        objectives.write(conn, wanted, clock.now())
+        after = objectives.read(conn)
+        # no entry, no change: the entry joins the transaction
+        audit_sink.record("objectives_changed", "ok", details={"before": before, "after": after}, conn=conn)
+    return ok(after)

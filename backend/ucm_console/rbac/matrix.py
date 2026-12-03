@@ -19,6 +19,7 @@ _ACTIONS = (
     ("instances.poll", 1, "yes", "in_scope", "no"),
     ("instances.operate", 2, "yes", "in_scope", "no"),
     ("console.administer", 1, "yes", "no", "no"),
+    ("objectives.update", 1, "yes", "no", "no"),
     ("fleet.export", 1, "yes", "in_scope", "in_scope"),
     ("alerts.acknowledge", 1, "yes", "in_scope", "no"),
     ("audit.read", 1, "yes", "no", "no"),

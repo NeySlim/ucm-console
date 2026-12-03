@@ -127,6 +127,63 @@ A label is `key:value` or one word, lower case letters, digits, `.`, `_` and `-`
 
 The settings of sign-in, sessions and the collector are listed in [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
+## Posture
+
+Read from the state the collector keeps, on the caller's scope; every route takes `?scope=<label>`, which only narrows it. Rules, thresholds and what "Not read" means: [POSTURE.md](POSTURE.md).
+
+| Route | Role | Code | Answer |
+|---|---|---|---|
+| `GET /posture/overview` | any | | `dimensions` (the six shown: revocation is not), `tiles` (`instances`, `by_worst` and `by_dimension`: instances per verdict, `queue_actions`, `queue_watches`), `queue`, `matrix` (per instance: `instance_id`, `name`, `labels`, `worst`, `dimensions`), `horizon` (`days` 30, 90, 365 and the `entries` of the expiries within them, past ones included), `versions` (`current`, and `distribution`: `version` and `instances` running it) |
+| `GET /posture/instances/<id>` | any | | `instance_id`, `name`, `labels`, `state`, `fresh`, `worst`, the seven `dimensions`, `causes` (lines of the queue), `objective` (`backup_max_age_hours`, `label` it comes from or `null` for the default), `current_versions` |
+| `GET /posture/expiry` | any | | `horizon` and `expiries`, soonest first: `instance_id`, `name`, `kind` (`ca`, `console_key`, `tls_certificate`), `expires_at`, `days`, `renewal` (`on_the_instance`, `by_hand_on_the_instance`); a `ca` line adds `expiring_90_days`, `expiring_365_days` and `fresh`. `?horizon=` is 30, 90 (default) or 365; else 400 `invalid_horizon` |
+| `GET /posture/backups` | any | | `backups`: `instance_id`, `name`, `verdict`, `code`, `params`, `scheduled`, `last_archive_at`, `last_outcome`, `objective`; and `by_verdict` |
+| `GET /posture/versions` | any | | `current`, `flagged`, `versions` (`instance_id`, `name`, `version`, `channel`, `verdict`, `code`, `params`) and `distribution` |
+| `GET /objectives` | any | | `default_hours` and `objectives`: `label`, `backup_max_age_hours`; outside a `console_admin`'s whole fleet, only the labels an instance in view carries |
+| `PUT /objectives` | `console_admin` | yes | the same body, which replaces every objective: hours from 1 to 87600, labels as in Labels, each once; 400 `invalid_objectives` or `invalid_label` |
+
+A dimension is `{"verdict": "ok" | "watch" | "action" | "unread", "code": "…", "params": {…}}`. A line of the queue is `instance_id`, `name`, `dimension`, `nature` (the phrase code), `verdict`, `params`, `since` (when the cause was opened, `null` until a poll has recorded it). `current` is, per update channel, `version`, `source` (`announced`: the highest `update.latest_version`; `running`: the highest `version`), and `instance_id` and `name` of the source, both `null` when it lies outside the caller's scope. `flagged` lists the values that are not UCM versions (`instance_id`, `name`, `field`, `value`), for the instances of the caller's scope only.
+
+The setting `posture.legacy_warning` (boolean, off by default) flags UCM 3.1 to 3.4 in the console link.
+
+### Phrase codes
+
+| Dimension | Code | Verdict | Parameters |
+|---|---|---|---|
+| availability | `up`, `degraded`, `maintenance` | `ok`, `watch`, `watch` | `answering_nodes`, `nodes` for a cluster in order |
+| availability | `nodes_not_answering` | `watch` | `answering_nodes`, `nodes` (a stopped node in neither) |
+| availability | `safe_mode`, `down` | `action` | `since` |
+| availability | `availability_not_read` | `unread` | `state` (no answer to read) |
+| availability | `availability_stale` | `unread` | `state`, `age_seconds` (last answer too old) |
+| availability | `nodes_not_read` | `unread` | `state` (a cluster whose nodes were not read) |
+| link | `link_ok` | `ok` | |
+| link | `link_auth_failed`, `link_tls_mismatch`, `link_identity_changed` | `action` | |
+| link | `key_expires_soon` | `watch` | `days`, `expires_at` |
+| link | `tls_expires_soon` | `watch` | `days`, `expires_at` |
+| link | `key_no_expiry`, `key_no_network`, `legacy_instance` | `watch` | |
+| link | `link_not_read` | `unread` | `state` |
+| link | `key_not_read`, `tls_not_read` | `unread` | |
+| expiry | `ca_ok` | `ok` | `days`, `next_expiry`, `expired` |
+| expiry | `ca_expiring_warning`, `ca_expiring_critical` | `watch`, `action` | `cas_expiring`, `days`, `next_expiry`, `expired` |
+| expiry | `no_ca` | `ok` | `expired` |
+| expiry | `no_valid_ca` | `watch` | `cas_total`, `expired` |
+| expiry | `cas_not_read` | `unread` | |
+| backup | `backup_ok`, `backup_too_old` | `ok`, `watch` | `age_hours`, `objective_hours`, `last_archive_at` |
+| backup | `backup_no_archive_yet` | `watch` | `objective_hours` |
+| backup | `backup_not_scheduled` | `action` | |
+| backup | `backup_failed` | `action` | `last_outcome_at` |
+| backup | `backup_not_read` | `unread` | |
+| version | `version_current`, `version_ahead` | `ok` | `version`, `current`, `behind` (0) |
+| version | `version_behind` | `watch` (1), `action` (2 or more) | `version`, `current`, `behind` |
+| version | `version_older_pre_release` | `watch` | `version`, `current`, `behind` (0) |
+| version | `version_older_major` | `action` | `version`, `current` |
+| version | `version_unsupported` | `action` | |
+| version | `version_unreadable`, `version_no_reference` | `unread` | `version` for the second |
+| compliance | `fips_active`, `fips_not_requested` | `ok` (the second shown as neutral) | |
+| compliance | `fips_inactive` | `action` | |
+| compliance | `fips_not_read` | `unread` | |
+| expiry, backup, version, compliance | `not_read` | `unread` | `state` (no fresh answer) |
+| revocation | `revocation_not_read` | `unread` | |
+
 ## Audit log
 
 All audit routes need `console_admin`. None edits or deletes an entry.
@@ -193,6 +250,7 @@ The `action` of an entry is one of these codes, the same everywhere (filters, ex
 | `inventory_exported` | `ok` | inventory exported as CSV (`count`, `label`) |
 | `label_created`, `label_renamed`, `label_deleted` | `ok`, `refused` | label created, renamed (`before`, `after`, and `widened`: the operators, `operator_id` and `username`, whose scope named the new name and not the old one, and now reaches the instances of the label) or deleted; a deletion refused while a scope or an objective uses it |
 | `scope_changed` | `ok`, `refused` | scope of an operator changed (`before` and `after`) or refused (`reason`: `scope_empty`, `invalid_scope`) |
+| `objectives_changed` | `ok`, `refused` | backup objectives replaced (`before` and `after`), or refused (`reason`: `invalid_objectives`, `invalid_label`) |
 | `poll_requested` | `ok`, `refused` | "poll now" asked for an instance, or refused (`reason`: `too_many_requests`, `suspended`, `key_missing`) |
 | `out_of_scope` | `refused` | a request named an instance outside the operator's scope (`details.known: true`) or one that does not exist (`known: false`); `details.action` names the route |
 

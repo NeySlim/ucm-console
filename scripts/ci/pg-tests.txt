@@ -45,3 +45,9 @@ tests/test_collector_key.py
 tests/test_collector_api.py
 tests/test_collector_hooks.py
 tests/test_collector_retention.py
+tests/test_posture_objectives.py
+tests/test_posture_release.py
+tests/test_posture_queue.py
+tests/test_posture_hook.py
+tests/test_posture_expiry.py
+tests/test_posture_api.py
