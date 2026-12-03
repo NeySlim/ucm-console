@@ -7,7 +7,7 @@ with the status of a label nobody carries.
 """
 import json
 import re
-from urllib.parse import urlencode
+from urllib.parse import parse_qsl, urlencode
 
 from sqlalchemy import text
 
@@ -129,6 +129,11 @@ def _with_scope(path, request, label):
     query = request.get("query_string")
     if isinstance(query, dict):
         request["query_string"] = {**query, "scope": label}
+        return path, request
+    if isinstance(query, str):
+        # Werkzeug refuses a query in both the path and query_string: merge into the latter
+        pairs = [(k, v) for k, v in parse_qsl(query, keep_blank_values=True) if k != "scope"]
+        request["query_string"] = urlencode(pairs + [("scope", label)])
         return path, request
     return f"{path}{'&' if '?' in path else '?'}{urlencode({'scope': label})}", request
 

@@ -118,3 +118,12 @@ def test_keys_named_not_counts_are_not_read_as_instance_counts(probed):
     with pytest.raises(AssertionError, match="count 6"):
         assert_no_leak(client, "/api/v1/test-probe/rows_leaky", label="env:production",
                        not_counts=("certificates_total",))
+
+
+@pytest.mark.parametrize("query", ["page=1", "page=1&scope=env:lab", {"page": "1"}])
+def test_query_string_is_merged_with_the_scope(probed, query):
+    client = probed.test_client()
+    assert_no_leak(client, "/api/v1/test-probe/in_view", label="env:production", query_string=query)
+    # the replay still names the label: the route that takes it from the whole fleet is caught
+    with pytest.raises(AssertionError, match=r"with \?scope=env:lab"):
+        assert_no_leak(client, "/api/v1/test-probe/scope_parameter", label="env:production", query_string=query)
