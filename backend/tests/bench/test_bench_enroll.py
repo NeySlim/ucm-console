@@ -1,7 +1,24 @@
 """Enrolment through the console's routes against real instances: accepted keys, each refusal, the duplicate."""
+import datetime
 import socket
 
 import pytest
+
+from tests.bench import ucm
+
+
+def _row(bench, name, role):
+    """The key's row as the observer reads it: its own route on 3.5 and later, the account's list before."""
+    url, observer, key_id = bench.url(name), bench.key(name, "observer"), bench.key_id(name, role)
+    if bench.generation(name) == "recent":
+        status, payload = ucm.key_row(url, observer, key_id)
+        assert status == 200, (status, payload)
+        return payload["data"]
+    status, payload = ucm.call(url, "GET", "/api/v2/account/apikeys", observer)
+    assert status == 200, (status, payload)
+    rows = [r for r in payload["data"] if r["id"] == key_id]
+    assert len(rows) == 1, rows
+    return rows[0]
 
 
 @pytest.mark.parametrize("name,role", [("old", "instance"), ("stable", "instance"), ("stable", "preset"),
@@ -43,6 +60,11 @@ def test_key_without_read_instance_is_refused_naming_the_scope(bench, console, n
 
 @pytest.mark.parametrize("name", ["old", "stable", "next"])
 def test_expired_key_gives_the_401_diagnostic(bench, console, name):
+    # the observer sees the row active with its expiry passed: the 401 is the expiry, not another refusal
+    row = _row(bench, name, "expired")
+    assert row["is_active"] is True
+    expires = datetime.datetime.fromisoformat(row["expires_at"].replace("Z", "+00:00"))
+    assert (expires if expires.tzinfo else expires.replace(tzinfo=datetime.UTC)) < datetime.datetime.now(datetime.UTC)
     resp = console.add(name, bench.url(name), bench.key(name, "expired"))
     assert resp.status_code == 502
     assert resp.get_json()["error"]["code"] == "401"
