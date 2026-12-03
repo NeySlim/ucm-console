@@ -20,7 +20,7 @@ def _locked(seconds):
 def check(operator, declaration):
     """The fresh_code_checker of the policy: runs before the view, so a refused code changes nothing.
 
-    Order: lock, code, the route's own validation, then the code is spent; a request the route refuses
+    Order: lock, code, the route's own validation, then the code is spent; a request its validate hook refuses
     leaves the code unspent, and the route's checks are never reached without a good code.
     """
     code = request.headers.get(HEADER, "")
