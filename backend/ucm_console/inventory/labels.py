@@ -132,6 +132,10 @@ def rename(conn, old, new):
 
 def delete(conn, name):
     """Delete a label no scope or objective names; the instances that carry it lose it."""
+    # first statement: the cascade then never waits on instance_labels rows an edit holds while that edit
+    # waits on this label row (its foreign key check)
+    if conn.dialect.name == "postgresql":
+        conn.execute(text("LOCK TABLE operator_scopes IN SHARE ROW EXCLUSIVE MODE"))
     if not exists(conn, name):
         raise LabelError("not_found", "Not found.", 404)
     used = users(conn, name)

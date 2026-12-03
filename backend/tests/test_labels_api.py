@@ -257,3 +257,32 @@ def test_rename_and_relabelling_of_a_carrier_do_not_deadlock(admin, auth, monkey
     assert seen["edit"].status_code == 200, seen["edit"].get_json()
     # the edit waited for the rename: what it asked for is what charlie-lab carries
     assert sorted(_all(app, "SELECT label FROM instance_labels WHERE instance_id = 3")) == [("env:lab",), ("fips",)]
+
+
+@pytest.mark.skipif(not on_postgres(), reason="PostgreSQL only: SQLite serialises every writer")
+def test_deletion_and_relabelling_of_a_carrier_do_not_deadlock(admin, auth, monkeypatch):
+    app = admin.env.app
+    other = sign_in_admin(auth, "erin")
+    original_set = label_store.set_instance_labels
+    fresh = admin.code()
+    seen = {}
+
+    def delete_env_lab():
+        seen["deletion"] = admin.browser.delete("/api/v1/labels/env:lab", headers=fresh)
+
+    def set_with_a_pause(conn, instance_id, names):
+        # the old rows go, then the deletion gets its turn before the new rows name env:lab again
+        conn.execute(text("DELETE FROM instance_labels WHERE instance_id = :i"), {"i": instance_id})
+        seen["deleter"] = threading.Thread(target=delete_env_lab)
+        seen["deleter"].start()
+        seen["waited"] = _someone_waits_on_a_lock(app)
+        original_set(conn, instance_id, names)
+
+    monkeypatch.setattr(label_store, "set_instance_labels", set_with_a_pause)
+    edited = other.patch(3, {"labels": ["env:lab", "fips"]})
+    seen["deleter"].join(30)
+    assert seen["waited"] is True
+    assert edited.status_code == 200, edited.get_json()
+    assert seen["deletion"].status_code == 200, seen["deletion"].get_json()
+    # the deletion waited for the edit: charlie-lab keeps only what survives it
+    assert _all(app, "SELECT label FROM instance_labels WHERE instance_id = 3") == [("fips",)]
