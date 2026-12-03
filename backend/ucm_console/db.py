@@ -19,11 +19,12 @@ def normalise_url(url):
 
 
 def make_engine(url):
+    # hide_parameters: a bound value (a sealed secret, a password hash) never reaches an error or a log
     u = normalise_url(url)
     if u.get_backend_name() != "sqlite":
-        return create_engine(u, pool_pre_ping=True)
+        return create_engine(u, pool_pre_ping=True, hide_parameters=True)
 
-    engine = create_engine(u, connect_args={"timeout": 30})
+    engine = create_engine(u, connect_args={"timeout": 30}, hide_parameters=True)
 
     # pysqlite commits before DDL by itself: BEGIN is ours, so a migration is one transaction
     @event.listens_for(engine, "connect")

@@ -50,3 +50,18 @@ def test_no_secret_in_startup_logs(app, config, monkeypatch, caplog, capsys):
     if on_postgres():
         real = make_url(config.database_url).password
         assert real and real not in seen
+
+
+def test_statement_errors_carry_no_parameter(app):
+    from sqlalchemy import text
+    from sqlalchemy.exc import IntegrityError
+
+    insert = text("INSERT INTO settings (key, value, updated_at) VALUES (:k, :v, :t)")
+    row = {"k": "probe.secret", "v": PASSWORD, "t": "now"}
+    engine = db.engine_of(app)
+    with engine.begin() as conn:
+        conn.execute(insert, row)
+    with pytest.raises(IntegrityError) as failed, engine.begin() as conn:
+        conn.execute(insert, row)
+    trace = "".join(traceback.format_exception(failed.value))
+    assert PASSWORD not in trace
