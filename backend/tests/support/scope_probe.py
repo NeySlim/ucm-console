@@ -135,10 +135,16 @@ def _with_scope(path, request, label):
         return path, request
     if isinstance(query, str):
         # Werkzeug refuses a query in both the path and query_string: merge into the latter
-        pairs = [(k, v) for k, v in parse_qsl(query, keep_blank_values=True) if k != "scope"]
-        request["query_string"] = urlencode(pairs + [("scope", label)])
+        request["query_string"] = _replace_scope(query, label)
         return path, request
-    return f"{path}{'&' if '?' in path else '?'}{urlencode({'scope': label})}", request
+    # Flask reads the first ?scope=: one already in the path is replaced, never followed by a second
+    base, _, query = path.partition("?")
+    return f"{base}?{_replace_scope(query, label)}", request
+
+
+def _replace_scope(query, label):
+    pairs = [(k, v) for k, v in parse_qsl(query, keep_blank_values=True) if k != "scope"]
+    return urlencode(pairs + [("scope", label)])
 
 
 def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", not_counts=(), **request):

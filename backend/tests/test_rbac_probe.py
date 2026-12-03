@@ -130,3 +130,12 @@ def test_query_string_is_merged_with_the_scope(probed, query):
     # the replay still names the label: the route that takes it from the whole fleet is caught
     with pytest.raises(AssertionError, match=r"with \?scope=env:lab"):
         assert_no_leak(client, "/api/v1/test-probe/scope_parameter", label="env:production", query_string=query)
+
+
+def test_a_scope_in_the_path_is_replaced_by_the_replayed_one(probed):
+    # Flask reads the first ?scope=: a second one appended to the path would never be seen
+    client = probed.test_client()
+    path = "/api/v1/test-probe/{}?page=1&scope=env:production"
+    assert_no_leak(client, path.format("in_view"), label="env:production")
+    with pytest.raises(AssertionError, match=r"with \?scope=env:lab"):
+        assert_no_leak(client, path.format("scope_parameter"), label="env:production")
