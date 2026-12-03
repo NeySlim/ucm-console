@@ -80,7 +80,23 @@ Private networks are allowed: instances live there. No setting, environment vari
 
 ## Access policy
 
-Every route declares its minimal role, its scope and whether it needs a fresh second-factor code; a route without a declaration is refused. Routes that need scopes or a fresh code are refused until those checks exist.
+Every route declares its minimal role, its scope and whether it needs a fresh second-factor code; a route without a declaration is refused. Routes that need scopes are refused until that check exists.
+
+## Who can sign in
+
+Named operators, each with a password and a second factor. The second factor (TOTP, RFC 6238) is mandatory on every account, with no exception and no setting to turn it off.
+
+- **First access.** An account created by an administrator, or whose second factor was reset, reaches only the enrollment routes after its password is accepted: every other route answers 401. It first replaces its temporary password, then confirms a code from its authenticator app.
+- **Passwords** are hashed with PBKDF2-HMAC-SHA256, 600,000 iterations and a 128-bit salt, and have at least 12 characters.
+- **TOTP secrets** are sealed under the console key like any other secret, and `rotate-key` reseals them. A code is accepted once: after it, neither the same code nor an earlier one of its window opens a session or confirms an action.
+- **Backup codes**: ten codes of 80 random bits, shown once when the second factor is set up or when the operator asks for new ones (which needs a fresh code and replaces the old ones). The database keeps only their SHA-256; each one works once.
+- **Sessions** live in the database, which keeps only the SHA-256 of the session id. The cookie `__Host-ucm_console_session` is `Secure`, `HttpOnly`, `SameSite=Strict`, for the path `/` and without an expiry date. The session id changes when the password is accepted, again when the second factor is, and when the operator's role changes: a cookie of the old id opens nothing. Signing out closes the session on the server; so does inactivity longer than the setting `session.idle_minutes` (default 30). Changing one's password closes one's other sessions.
+- **CSRF.** Every `POST`, `PUT`, `PATCH` or `DELETE` under `/api/` made with a session carries the header `X-CSRF-Token`, derived from the session id; the console sends it in the same header with every new session id, and `GET /api/v1/auth/session` returns it. A write without it is refused before anything runs.
+- **Lockout.** Failed passwords, second-factor codes and step-up codes are counted per account name and per client address. After `sign_in.lockout_threshold` failures for one name (default 5), or `sign_in.address_lockout_threshold` from one address (default 20), within `sign_in.lockout_minutes` (default 15), sign-in is refused with `locked`, even with the right password, until the window has passed. An unknown name is counted and locked like a known one, and a wrong password gets the same answer as an unknown name. A `console_admin` can lift the lock of an account name.
+- **Rate limit.** Each address may make 30 sign-in or second-factor attempts per minute, failed or not; beyond that it gets `rate_limited` with `Retry-After`.
+- **Step-up.** An action that needs a fresh code reads it from the header `X-Fresh-Code`: a TOTP code or a backup code, spent by the check. A missing or wrong code refuses the action before it runs, so nothing changes.
+
+The client address used for the lockout and the rate limit is the one the access list sees (see above, with `CONSOLE_TRUSTED_PROXIES`). No password, code, TOTP secret or session id is written to a log or to the audit journal; the temporary password and the backup codes appear only in the one response that creates them.
 
 ## Logs
 

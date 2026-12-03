@@ -12,6 +12,7 @@ Other commands:
 |---|---|
 | `python -m ucm_console migrate` | applies the pending migrations and exits |
 | `python -m ucm_console rotate-key` | reseals every stored secret under a new key (see [SECURITY.md](SECURITY.md)) |
+| `python -m ucm_console create-admin` | creates a `console_admin` with a temporary password (see [ADMIN_GUIDE.md](ADMIN_GUIDE.md)) |
 
 A package adds its own commands with `@ucm_console.cli.command(name, help)`; they are registered when the package is imported.
 

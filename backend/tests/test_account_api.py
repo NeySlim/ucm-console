@@ -1,0 +1,61 @@
+from tests.support.auth import PASSWORD
+
+
+def test_password_change_closes_other_sessions(auth):
+    _, secret = auth.operator("dana", role="fleet_viewer")
+    here, there = auth.browser(), auth.browser("10.0.0.6")
+    auth.sign_in(here, "dana", secret)
+    auth.sign_in(there, "dana", secret)
+    before = here.cookie()
+    body = {"current_password": "not the password", "new_password": "a brand new passphrase"}
+    resp = here.put("/api/v1/account/password", json=body, headers={"X-Fresh-Code": auth.fresh(secret)})
+    assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "refused"
+    assert there.get("/api/v1/account/sessions").status_code == 200
+
+    body["current_password"] = PASSWORD
+    resp = here.put("/api/v1/account/password", json=body, headers={"X-Fresh-Code": auth.fresh(secret)})
+    assert resp.status_code == 200
+    assert resp.get_json()["data"]["other_sessions_closed"] == 1
+    assert there.get("/api/v1/account/sessions").status_code == 401
+    assert here.cookie() != before
+    assert len(here.get("/api/v1/account/sessions").get_json()["data"]) == 1
+    auth.sign_in(auth.browser(), "dana", secret, password="a brand new passphrase")
+
+
+def test_new_backup_codes_need_a_fresh_code(auth):
+    _, secret = auth.operator("dana", role="fleet_viewer")
+    b = auth.browser()
+    auth.sign_in(b, "dana", secret)
+    resp = b.post("/api/v1/account/backup-codes")
+    assert resp.status_code == 403 and resp.get_json()["error"]["code"] == "fresh_code_required"
+    assert b.get("/api/v1/account/backup-codes").get_json()["data"]["remaining"] == 0
+
+    first = b.post("/api/v1/account/backup-codes", headers={"X-Fresh-Code": auth.fresh(secret)})
+    old = first.get_json()["data"]["backup_codes"]
+    second = b.post("/api/v1/account/backup-codes", headers={"X-Fresh-Code": old[0]})
+    assert second.status_code == 200
+    new = second.get_json()["data"]["backup_codes"]
+    assert not set(old) & set(new)
+    # the old codes are gone with the renewal
+    resp = b.post("/api/v1/account/backup-codes", headers={"X-Fresh-Code": old[1]})
+    assert resp.status_code == 403
+    assert b.get("/api/v1/account/backup-codes").get_json()["data"]["remaining"] == 10
+
+
+def test_close_own_sessions(auth):
+    _, secret = auth.operator("dana", role="fleet_viewer")
+    here, phone, laptop = auth.browser(), auth.browser("10.0.0.6"), auth.browser("10.0.0.7")
+    for b in (here, phone, laptop):
+        auth.sign_in(b, "dana", secret)
+    listed = here.get("/api/v1/account/sessions").get_json()["data"]
+    assert len(listed) == 3 and sum(s["current"] for s in listed) == 1
+    target = [s for s in listed if s["address"] == "10.0.0.6"][0]["id"]
+    assert here.delete(f"/api/v1/account/sessions/{target}").status_code == 403
+    resp = here.delete(f"/api/v1/account/sessions/{target}", headers={"X-Fresh-Code": auth.fresh(secret)})
+    assert resp.status_code == 200
+    assert phone.get("/api/v1/account/sessions").status_code == 401
+    assert laptop.get("/api/v1/account/sessions").status_code == 200
+    resp = here.delete("/api/v1/account/sessions", headers={"X-Fresh-Code": auth.fresh(secret)})
+    assert resp.get_json()["data"]["closed"] == 1
+    assert laptop.get("/api/v1/account/sessions").status_code == 401
+    assert here.get("/api/v1/account/sessions").status_code == 200
