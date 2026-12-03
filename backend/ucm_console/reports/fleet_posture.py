@@ -1,8 +1,10 @@
 """Fleet posture: the verdict of each dimension for each instance at the end of the period, and what changed."""
 from ..aggregates.daily import COLUMNS
-from ..posture import reading
+from ..posture import expiry, reading
 from ..posture.rules import FLEET_DIMENSIONS, SEVERITY
+from ..safe_text import clean
 from . import series
+from .context import NAME_LIMIT
 from .model import Report, Section
 
 
@@ -54,6 +56,14 @@ def _authorities(reads, ctx):
     return ctx.t("authorities.value", count=sum(counts), read=len(counts), instances=len(ctx.ids))
 
 
+def _nearest(reads, ctx):
+    """The nearest end of an active CA, as Expiry forecast dates it, and the instance it is on."""
+    line = next((line for line in expiry.lines(reads, ctx.now) if line["kind"] == "ca"), None)
+    if line is None:
+        return ctx.t("status.no_authority")
+    return ctx.t("nearest.value", date=line["expires_at"][:10], instance=clean(line["name"], NAME_LIMIT))
+
+
 def _direction(before, after, t):
     return t("change.worse" if SEVERITY[after] > SEVERITY[before] else "change.better")
 
@@ -88,7 +98,7 @@ def build(ctx):
     return Report(
         "fleet_posture", t("report.fleet_posture.title"), t("report.fleet_posture.description"),
         ctx.header((t("header.availability"), _coverage(*fleet, len(ctx.ids) * len(ctx.period.days()), t)),
-                   (t("header.authorities"), _authorities(reads, ctx))),
+                   (t("header.authorities"), _authorities(reads, ctx)), (t("header.nearest"), _nearest(reads, ctx))),
         [Section("posture", t("section.posture"),
                  [t("column.instance"), t("column.address"), t("column.labels"), t("column.days_measured"),
                   *names.values(), t("column.availability_period")], rows, t("note.posture")),

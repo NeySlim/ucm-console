@@ -121,3 +121,23 @@ def test_fleet_posture_counts_the_authorities_read(admin, fleet, monkeypatch):
     labels = [h["label"] for h in preview(admin, "fleet_posture").get_json()["data"]["header"]]
     assert labels[:6] == ["Scope", "Period", "Instances", "Produced by", "Produced on", "Console version"]
     assert labels[6:8] == ["Availability over the month", "Authorities"]
+
+
+def test_nearest_authority_expiry_is_the_one_of_expiry_forecast(admin, fleet):
+    soon = iso(NOW + 30 * DAY)
+    put_state(fleet, 3, answer=data(**{"cas.next_expiry": soon}))
+    head = header(preview(admin, "fleet_posture").get_json()["data"])
+    assert head["Nearest authority expiry"] == f"{soon[:10]} on charlie-lab"
+    forecast = _rows(admin, "expiry_forecast", "expiries")
+    assert [r[2] for r in forecast if r[1] == "CA"][0] == soon[:10]
+    fr = header(preview(admin, "fleet_posture", "?lang=fr").get_json()["data"])
+    assert fr["Échéance d’AC la plus proche"] == f"{soon[:10]} sur charlie-lab"
+    # beyond the forecast's twelve months the date is still given
+    for ident in range(1, 6):
+        put_state(fleet, ident, answer=data(**{"cas.next_expiry": iso(NOW + (500 + ident) * DAY)}))
+    assert header(preview(admin, "fleet_posture").get_json()["data"])["Nearest authority expiry"] == \
+        f"{iso(NOW + 501 * DAY)[:10]} on alpha-prod"
+    for ident in range(1, 6):
+        put_state(fleet, ident, answered=False)
+    assert header(preview(admin, "fleet_posture").get_json()["data"])["Nearest authority expiry"] == \
+        "No authority read"
