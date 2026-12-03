@@ -1,4 +1,5 @@
 {
+ "authorities.value": "{count} active, on {read} of {instances} instances read",
  "availability.coverage": "{value} % over {measured} of {days} instance-days",
  "availability.value": "{value} %",
  "basis.last_known": "Last value known, not read at the last poll",
@@ -61,6 +62,7 @@
  "expiry.kind.console_key": "Console API key",
  "expiry.kind.tls_certificate": "Instance TLS certificate",
  "header.author": "Produced by",
+ "header.authorities": "Authorities",
  "header.availability": "Availability over the month",
  "header.chain": "Audit chain check",
  "header.chain_rank": "Entries verified",

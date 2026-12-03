@@ -5,7 +5,7 @@ import pytest
 
 from tests.support.aggregates import put
 from tests.support.inventory import sign_in_admin
-from tests.support.posture import fleet_states
+from tests.support.posture import DAY, NOW, data, fleet_states, iso, put_state
 from tests.support.reports import DECEMBER, NOVEMBER, day_row, header, post, preview, section
 from ucm_console.reports import period
 
@@ -107,3 +107,17 @@ def test_release_currency_days_behind(admin, fleet):
     assert rows["bravo-prod"][1:] == ["3.3", 5, 26, 0, 0, DECEMBER[5]]
     assert rows["charlie-lab"][1:] == ["3.3", 0, 11, 1, 19, DECEMBER[26]]
     assert rows["echo-bare"][1:] == [None, 0, 0, 0, 31, None]
+
+
+def test_fleet_posture_counts_the_authorities_read(admin, fleet, monkeypatch):
+    # bravo has three active CAs, delta never answered: counted apart, never as zero
+    put_state(fleet, 2, answer=data(**{"cas.active": 3}))
+    put_state(fleet, 4, answered=False)
+    head = header(preview(admin, "fleet_posture").get_json()["data"])
+    assert head["Authorities"] == "9 active, on 4 of 5 instances read"
+    fr = header(preview(admin, "fleet_posture", "?lang=fr").get_json()["data"])
+    assert fr["Autorités de certification"] == "9 actives, sur 4 des 5 instances lues"
+    # the head is written after the six every report shares
+    labels = [h["label"] for h in preview(admin, "fleet_posture").get_json()["data"]["header"]]
+    assert labels[:6] == ["Scope", "Period", "Instances", "Produced by", "Produced on", "Console version"]
+    assert labels[6:8] == ["Availability over the month", "Authorities"]

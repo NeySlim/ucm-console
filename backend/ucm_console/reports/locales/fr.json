@@ -1,4 +1,5 @@
 {
+ "authorities.value": "{count} actives, sur {read} des {instances} instances lues",
  "availability.coverage": "{value} % sur {measured} des {days} jours-instances",
  "availability.value": "{value} %",
  "basis.last_known": "Dernière valeur connue, non lue à la dernière interrogation",
@@ -61,6 +62,7 @@
  "expiry.kind.console_key": "Clé d’API de la console",
  "expiry.kind.tls_certificate": "Certificat TLS de l’instance",
  "header.author": "Produit par",
+ "header.authorities": "Autorités de certification",
  "header.availability": "Disponibilité sur le mois",
  "header.chain": "Vérification de la chaîne d’audit",
  "header.chain_rank": "Entrées vérifiées",

@@ -1,5 +1,6 @@
 """Fleet posture: the verdict of each dimension for each instance at the end of the period, and what changed."""
 from ..aggregates.daily import COLUMNS
+from ..posture import reading
 from ..posture.rules import FLEET_DIMENSIONS, SEVERITY
 from . import series
 from .model import Report, Section
@@ -39,12 +40,28 @@ def _coverage(available, unavailable, days, t):
              measured=_instance_days(available + unavailable, t), days=days)
 
 
+def _active(read):
+    """The active CAs an instance gave at its last answer; None when it gave no count."""
+    data = read.state.get("data") if isinstance(read.state.get("data"), dict) else {}
+    cas = data.get("cas") if isinstance(data.get("cas"), dict) else {}
+    active = cas.get("active")
+    return active if isinstance(active, int) and not isinstance(active, bool) and active >= 0 else None
+
+
+def _authorities(reads, ctx):
+    """Active CAs summed over the instances read; those not read are counted apart, never as zero."""
+    counts = [n for n in (_active(r) for r in reads) if n is not None]
+    return ctx.t("authorities.value", count=sum(counts), read=len(counts), instances=len(ctx.ids))
+
+
 def _direction(before, after, t):
     return t("change.worse" if SEVERITY[after] > SEVERITY[before] else "change.better")
 
 
 def build(ctx):
     t = ctx.t
+    # what the instances gave at their last poll before production, not at the end of the period
+    reads = reading.read(ctx.conn, ctx.ids, ctx.now)
     previous = ctx.period.previous()
     ids = [i["id"] for i in ctx.instances]
     now = series.read(ctx.conn, ids, ctx.period.first.isoformat(), ctx.period.last.isoformat())
@@ -70,7 +87,8 @@ def build(ctx):
     since = t("section.changes_month", month=t(f"month_name.{previous.first:%m}"), year=previous.first.year)
     return Report(
         "fleet_posture", t("report.fleet_posture.title"), t("report.fleet_posture.description"),
-        ctx.header((t("header.availability"), _coverage(*fleet, len(ctx.ids) * len(ctx.period.days()), t))),
+        ctx.header((t("header.availability"), _coverage(*fleet, len(ctx.ids) * len(ctx.period.days()), t)),
+                   (t("header.authorities"), _authorities(reads, ctx))),
         [Section("posture", t("section.posture"),
                  [t("column.instance"), t("column.address"), t("column.labels"), t("column.days_measured"),
                   *names.values(), t("column.availability_period")], rows, t("note.posture")),
