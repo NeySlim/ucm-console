@@ -124,7 +124,7 @@ def test_refused_while_the_console_serves(sealed, config, monkeypatch, capsys):
     monkeypatch.setattr(gunicorn.app.base.BaseApplication, "run", serving)
     assert cli.main(["serve"]) == 0
     assert seen["rotate"] == 2
-    assert "stop the console first" in capsys.readouterr().err
+    assert "holds this data directory: stop it first" in capsys.readouterr().err
     assert key_file.read_bytes() == config.key
     assert not (config.data_dir / "master.key.new").exists()
     assert _opened_by(sealed, config.key) == PLAIN
@@ -143,3 +143,29 @@ def test_serve_waits_for_no_rotation(sealed, config, monkeypatch, capsys):
         assert cli.main(["serve"]) == 2
     assert "rotation" in capsys.readouterr().err
     assert started == []
+
+
+def test_two_rotations_get_a_neutral_refusal(sealed, config, monkeypatch, capsys):
+    _file_key_env(monkeypatch, config)
+    with cli.data_dir_lock(config.data_dir, exclusive=True):
+        assert cli.main(["rotate-key"]) == 2
+    assert "the console or another rotate-key holds this data directory" in capsys.readouterr().err
+
+
+def test_unreadable_lock_is_a_plain_error(sealed, config, monkeypatch, capsys):
+    import gunicorn.app.base
+
+    _file_key_env(monkeypatch, config)
+    real_open = cli.os.open
+
+    def refused(path, *args, **kwargs):
+        if str(path).endswith(cli.LOCK_FILE_NAME):
+            raise PermissionError(13, "Permission denied", str(path))
+        return real_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(cli.os, "open", refused)
+    monkeypatch.setattr(gunicorn.app.base.BaseApplication, "run", lambda self: None)
+    for argv in (["serve"], ["rotate-key"]):
+        assert cli.main(argv) == 2
+        err = capsys.readouterr().err
+        assert err.startswith("error: ") and "console.lock" in err and "Traceback" not in err

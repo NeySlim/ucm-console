@@ -47,16 +47,22 @@ class DataDirBusy(RuntimeError):
 @contextlib.contextmanager
 def data_dir_lock(data_dir, exclusive):
     """`serve` holds the data directory shared for its whole life, `rotate-key` holds it alone."""
-    data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-    fd = os.open(data_dir / LOCK_FILE_NAME, os.O_RDWR | os.O_CREAT, 0o600)
+    # any OSError (a lock file another user created, a read-only directory) is a plain error, not a traceback
+    try:
+        data_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        fd = os.open(data_dir / LOCK_FILE_NAME, os.O_RDWR | os.O_CREAT, 0o600)
+    except OSError as exc:
+        raise DataDirBusy(f"cannot open {data_dir / LOCK_FILE_NAME}: {exc.strerror or exc}") from None
     try:
         try:
             fcntl.flock(fd, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
         except BlockingIOError:
             raise DataDirBusy(
-                "the console is running on this data directory: stop the console first" if exclusive
+                "the console or another rotate-key holds this data directory: stop it first" if exclusive
                 else "a key rotation is under way on this data directory"
             ) from None
+        except OSError as exc:
+            raise DataDirBusy(f"cannot lock {data_dir / LOCK_FILE_NAME}: {exc.strerror or exc}") from None
         yield
     finally:
         os.close(fd)
