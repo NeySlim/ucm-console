@@ -1,7 +1,11 @@
+import threading
+import time
+
 import pytest
 from sqlalchemy import text
+from sqlalchemy.engine import make_url
 
-from tests.support.database import fresh_database_url, snapshot
+from tests.support.database import fresh_database_url, on_postgres, snapshot
 from ucm_console import migrate
 from ucm_console.db import make_engine
 
@@ -89,3 +93,48 @@ def test_interrupted_then_resumed(tmp_path):
                 assert snapshot(engine) == reference, f"interrupted after statement {cut}"
             finally:
                 engine.dispose()
+
+
+@pytest.mark.skipif(not on_postgres(), reason="the advisory lock is PostgreSQL's")
+def test_two_migrators_at_once(tmp_path):
+    with fresh_database_url(tmp_path, "race") as url:
+        second_url = make_url(url).update_query_dict({"application_name": "console_migrator_b"})
+        first, second = make_engine(url), make_engine(second_url.render_as_string(hide_password=False))
+        b_started = threading.Event()
+        results, errors = {}, {}
+
+        def b_is_waiting():
+            # the second migrator is blocked on a lock, whichever: the advisory one or a table's
+            with first.connect() as watch:
+                return watch.execute(text(
+                    "SELECT 1 FROM pg_stat_activity WHERE application_name = 'console_migrator_b' "
+                    "AND wait_event_type = 'Lock'")).first() is not None
+
+        def hold(version, n):
+            # the first migrator stays inside migration 001 until the second one waits behind it
+            if version == ALL[0] and n == 1:
+                b_started.set()
+                deadline = time.monotonic() + 10
+                while not b_is_waiting() and time.monotonic() < deadline:
+                    time.sleep(0.05)
+
+        def run(name, engine, on_statement=None):
+            try:
+                results[name] = migrate.run_migrations(engine, on_statement=on_statement)
+            except Exception as exc:
+                errors[name] = exc
+
+        a = threading.Thread(target=run, args=("a", first, hold))
+        a.start()
+        assert b_started.wait(10)
+        b = threading.Thread(target=run, args=("b", second))
+        b.start()
+        a.join(30)
+        b.join(30)
+        try:
+            assert errors == {}
+            assert sorted(results["a"] + results["b"]) == ALL
+            assert _versions(first) == ALL
+        finally:
+            first.dispose()
+            second.dispose()
