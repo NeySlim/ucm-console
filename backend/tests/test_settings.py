@@ -152,3 +152,16 @@ def test_about_tells_where_the_key_comes_from(app, admin, config):
     for role in ("fleet_viewer", "fleet_operator"):
         as_operator(admin, role)
         assert admin.get("/api/v1/settings/about").status_code == 403
+
+
+def test_console_address_is_one_ip_address_or_empty(app, admin, fresh_code):
+    assert _stored(app, settings.CONSOLE_ADDRESS) == ""
+    assert admin.get("/api/v1/settings").get_json()["data"][settings.CONSOLE_ADDRESS] == ""
+    for value in ("console.example.com", "10.0.0.0/8", "198.51.100.20 ", 5, None, ["198.51.100.20"]):
+        resp = admin.put("/api/v1/settings", json={settings.CONSOLE_ADDRESS: value})
+        assert resp.status_code == 400, value
+        assert resp.get_json()["error"]["code"] == "invalid_setting"
+    for value, stored in (("198.51.100.20", "198.51.100.20"), ("2001:DB8::1", "2001:db8::1"), ("", "")):
+        resp = admin.put("/api/v1/settings", json={settings.CONSOLE_ADDRESS: value})
+        assert resp.status_code == 200, value
+        assert _stored(app, settings.CONSOLE_ADDRESS) == stored

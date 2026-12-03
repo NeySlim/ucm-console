@@ -214,7 +214,7 @@ function Wizard({ onClose, onAdded }) {
           <>
             <p className="ui-notice">
               <Icon name="info" />
-              <span>{t('enroll:add.howTo', { address })}</span>
+              <span>{address ? t('enroll:add.howTo', { address }) : t('enroll:add.howToNoAddress')}</span>
             </p>
             <Field label={t('enroll:add.name')} hint={t('enroll:add.nameHint')}>
               <input name="name" type="text" className="ui-control" autoComplete="off" value={name} placeholder={hostOf(url.trim())} onChange={(e) => setName(e.target.value)} />

@@ -93,7 +93,7 @@ function Replace({ instance, onClose, onSaved, onReviewCertificate, onReviewIden
           <>
             <p className="ui-notice">
               <Icon name="info" />
-              <span>{t('enroll:add.howTo', { address })}</span>
+              <span>{address ? t('enroll:add.howTo', { address }) : t('enroll:add.howToNoAddress')}</span>
             </p>
             <KeyField value={key} onChange={(v) => { setKey(v); setErrors((x) => ({ ...x, key: null })); setIssue(null) }} error={errors.key} />
             <CodeField value={code} onChange={(v) => { setCode(v); setErrors((x) => ({ ...x, code: null })) }} error={errors.code} />

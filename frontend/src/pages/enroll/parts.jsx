@@ -140,7 +140,7 @@ export function Checks({ instance, warnings = [], address }) {
   }
   if (Array.isArray(instance?.key_scopes)) lines.push(['ok', 'scopes', t('enroll:add.scopesOk', { scopes: instance.key_scopes.join(', ') })])
   if (codes.has('read_settings')) lines.push(['warn', 'read_settings', t('enroll:add.warnSettings')])
-  if (codes.has('key_no_network')) lines.push(['warn', 'key_no_network', t('enroll:add.warnNoNetwork', { address })])
+  if (codes.has('key_no_network')) lines.push(['warn', 'key_no_network', address ? t('enroll:add.warnNoNetwork', { address }) : t('enroll:add.warnNoNetworkNoAddress')])
   if (codes.has('key_no_expiry')) lines.push(['warn', 'key_no_expiry', t('enroll:add.warnNoExpiry')])
   const expires = soon?.expires_at || instance?.key_expires_at
   if (expires && !codes.has('key_no_expiry')) {

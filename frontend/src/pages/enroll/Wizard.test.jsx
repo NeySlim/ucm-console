@@ -190,4 +190,18 @@ describe('Add wizard', () => {
     expect(screen.getByLabelText('Verification code')).toHaveValue('')
     expect(screen.getByLabelText('API key')).toHaveValue(KEY)
   })
+
+  it('without a console address the advice names no address, never the page host', async () => {
+    const { fetch } = open({ 'GET /settings': [200, { data: { 'console.address': '' } }] })
+    await waitFor(() => expect(fetch.calls.some((c) => c.path === '/settings')).toBe(true))
+    const howTo = 'On the instance, open My account, API keys, and create a key with the Instance management preset. Restrict it to the console’s address and give it an expiry.'
+    expect((await screen.findByText(howTo)).textContent).toBe(howTo)
+    expect(screen.queryByText(new RegExp(window.location.hostname || 'localhost'))).toBeNull()
+    const field = await toKey()
+    fireEvent.change(field, { target: { value: KEY } })
+    fireEvent.change(screen.getByLabelText('Verification code'), { target: { value: '123456' } })
+    fireEvent.click(button('Add the instance'))
+    const warn = 'The key accepts any source address. Restrict it to the console’s address on the instance.'
+    expect((await screen.findByText(warn)).textContent).toBe(warn)
+  })
 })

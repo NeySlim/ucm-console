@@ -56,6 +56,15 @@ describe('Diagnostic', () => {
     expect(band.querySelector('svg[data-icon]')).not.toBeNull()
   })
 
+  it.each([
+    ['403network', 'The key is not allowed from the console’s address (403). Add it to the key’s allowed networks on the instance.'],
+    ['403allowlist', 'The instance’s administration access list refuses the console’s address (403).'],
+  ])('without a console address the %s text names none', (code, text) => {
+    render(<Diagnostic issue={issueOf(failure(502, code), { ...CONTEXT, address: '' })} />)
+    // exact text: a blank where the address was would read the same once whitespace is collapsed
+    expect(screen.getByRole('alert').querySelector('p').textContent).toBe(text)
+  })
+
   it('a code it does not know is said as a failure with its code, never as the server’s words', () => {
     render(<Diagnostic issue={issueOf(failure(500, 'boom', {}), CONTEXT)} />)
     expect(screen.getByRole('alert')).toHaveTextContent('The console could not complete this action (boom).')

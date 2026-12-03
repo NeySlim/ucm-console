@@ -148,6 +148,7 @@ Administration, Console settings groups what the console's own settings change; 
 | Setting | Shown as | Default | Range | Meaning |
 |---|---|---|---|---|
 | `access.allowed_networks` | Allowed networks | `CONSOLE_ALLOWED_NETWORKS` | 0 to 256 networks | addresses or CIDR ranges that may reach the console, one per line; empty: every address |
+| `console.address` | Console address seen by instances | empty | one IP address, or empty | the address instances see the console come from; the add wizard and the diagnostics tell to restrict keys to it, and name no address while it is empty |
 | `session.idle_minutes` | Sign out after inactivity | 30 | 5 to 1440 | a session without any API request for this long is closed |
 | `sign_in.lockout_threshold` | Failed attempts before a delay | 5 | 3 to 50 | failures that lock an account name |
 | `sign_in.address_lockout_threshold` | (API only) | 20 | 5 to 1000 | failures that lock a client address |
