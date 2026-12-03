@@ -57,6 +57,33 @@ Administration is open to `console_admin` only. Every change below asks for a fr
 - **Lift the lock** of an account name after too many failures. A lock on an address ends on its own.
 - **Close the sessions** of an operator.
 
+## Adding an instance
+
+Adding, editing and removing instances is open to `console_admin` only, and each change asks for a fresh code.
+
+1. **On the instance**, open My account, API keys, and create a key for this console: with the `read:instance` scope alone, or with the Instance management preset if this console will also start backups and updates later. Restrict it to the console's address and give it an expiry. Use an account for this console only, so the instance's audit log names it.
+2. **In the console**, give a name, the HTTPS address of the instance (or of its load balancer for a cluster), the key and the labels. The console first connects without the key and shows the certificate the instance presents.
+3. **Compare the fingerprint** out of band: the instance shows the SHA-256 of its certificate in Settings, HTTPS, Fingerprint (SHA256). Confirm only if they match, and choose how the console trusts the instance: its public key pinned (a certificate renewed on the same key still passes), a CA you paste in PEM, or the system CAs (offered only when they trust the certificate).
+4. **The console sends the key** only now, and only to the certificate you confirmed: it reads the key's scopes, networks and expiry, then the state of the instance, and stores the key encrypted. It is never shown again.
+
+The key is refused when it lacks `read:instance` or holds any scope other than `read:instance`, `write:backups`, `write:updates` and `read:settings`, wildcards included (`*`, `admin:*`, `read:*`, `*:settings`…): the refusal names the scopes in excess. `read:settings` is accepted with a warning. Other warnings, which do not stop the enrolment: a key bound to no network, a key that never expires, a key that expires within 14 days, an instance of UCM 3.1 to 3.4 (its key reaches more than its scopes, see [SECURITY.md](SECURITY.md#the-key-of-an-instance)), and a cluster, whose key network binding only holds when its load balancer is declared to UCM as a trusted proxy.
+
+An instance already in the console, by its address or by the `instance_id` it reports, is refused.
+
+## Editing an instance
+
+The name and the labels change at once. Changing the address or the trust mode (a pasted CA included) asks to confirm the certificate again and **erases the stored key**: paste the key again (`PUT /api/v1/instances/<id>/key`), and it goes only to the new address. The erased key stays valid on the instance until you revoke it there; the audit log keeps its prefix.
+
+When the instance presents a new certificate on the same address, confirm it with "Trust the new key": the key is kept. When it reports another `instance_id` (a reinstallation), accept the new identity only if the reinstallation was on purpose; otherwise remove the instance. A key that belongs to another instance than the one known is refused.
+
+## Removing an instance
+
+Type the name of the instance and a fresh code. The console asks the instance to revoke the console's key, then deletes its copy of the key and everything it kept about the instance (labels, and the state history of later versions); nothing on the instance is deleted. If the instance does not answer, the removal goes on and the answer says so with the prefix of the key: revoke that key on the instance yourself. The audit log keeps the removal and how the revocation went.
+
+## Labels
+
+A label is `key:value` (`env:production`, `client:acme`, `site:paris`) or one word (`fips`, `partner`): lower case letters, digits, `.`, `_` and `-`, at most 64 characters. Scopes are built on labels. A label that a scope or an objective uses cannot be deleted; renaming a label renames it on the instances, in the scopes and in the objectives at once.
+
 ## Settings
 
 | Setting | Default | Range | Meaning |
