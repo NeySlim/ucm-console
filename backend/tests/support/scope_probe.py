@@ -87,7 +87,7 @@ def _is_count(path, kind, not_counts=frozenset()):
     return "instance" in key and kind == "value"
 
 
-def _faults(resp, fleet, visible, not_counts=frozenset()):
+def _faults(resp, fleet, visible, not_counts=frozenset(), not_ids=frozenset()):
     hidden = {i.id: i for i in fleet.values() if i.id not in visible}
     hidden_ids = {str(i) for i in hidden}
     body = resp.get_data(as_text=True)
@@ -113,7 +113,8 @@ def _faults(resp, fleet, visible, not_counts=frozenset()):
             faults += _text_faults(value, hidden, f"under {key!r}")
         # a key made of a hidden id is a table indexed by instance, under whatever key, or at the top
         if kind == "key":
-            if value in hidden_ids:
+            # the keys right under a name of not_ids are buckets (days, sizes), not instances
+            if value in hidden_ids and key not in not_ids:
                 faults.append(f"identifier {value} as a key under {key or 'the top'!r}")
             continue
         if isinstance(value, bool) or not path:
@@ -147,12 +148,15 @@ def _replace_scope(query, label):
     return urlencode(pairs + [("scope", label)])
 
 
-def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", not_counts=(), **request):
+def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", not_counts=(), not_ids=(),
+                   **request):
     """Play `path` as a `role` limited to `label` (by default one that splits the fleet) and check the answer.
 
     `not_counts`: key names whose integers, and those of everything under them, are not counts of instances
-    (`certificates_total`, `by_severity`, `cas`); identifiers under them are still checked."""
-    not_counts = frozenset(not_counts)
+    (`certificates_total`, `by_severity`, `cas`); identifiers under them are still checked.
+    `not_ids`: key names whose own dictionary keys are buckets, not instance ids (`{"30": 2}`); the values
+    under those keys are still checked."""
+    not_counts, not_ids = frozenset(not_counts), frozenset(not_ids)
     app = client.application
     with app.app_context():
         with db.engine_of(app).connect() as conn:
@@ -183,10 +187,10 @@ def assert_no_leak(client, path, method="GET", label=None, role="fleet_viewer", 
             client.environ_base.pop(ENVIRON_KEY, None)
 
     assert 200 <= resp.status_code < 300, f"{method} {path} answered {resp.status_code}: the probe cannot judge it"
-    faults = _faults(resp, fleet, visible, not_counts)
+    faults = _faults(resp, fleet, visible, not_counts, not_ids)
     unknown_status = replays[0][1].status_code
     for chosen, replay in replays:
-        faults += [f"{fault} with ?scope={chosen}" for fault in _faults(replay, fleet, visible, not_counts)]
+        faults += [f"{fault} with ?scope={chosen}" for fault in _faults(replay, fleet, visible, not_counts, not_ids)]
         if (chosen == UNKNOWN_LABEL or chosen in hidden_labels) and replay.status_code != unknown_status:
             faults.append(f"?scope={chosen} answered {replay.status_code}, an unknown label {unknown_status}")
     assert not faults, f"{method} {path} shows what is outside the scope of {label!r}: {', '.join(faults)}"

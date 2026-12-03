@@ -139,3 +139,20 @@ def test_a_scope_in_the_path_is_replaced_by_the_replayed_one(probed):
     assert_no_leak(client, path.format("in_view"), label="env:production")
     with pytest.raises(AssertionError, match=r"with \?scope=env:lab"):
         assert_no_leak(client, path.format("scope_parameter"), label="env:production")
+
+
+def test_keys_named_not_ids_hold_buckets_not_instances(probed):
+    # {"3": …} under "expiring_within" is a number of days, not instance 3, which env:production hides
+    _add(probed, "buckets", lambda: ok({"expiring_within": {"3": 0, "30": 0}, "total": 1}))
+    _add(probed, "buckets_leaky", lambda: ok({"expiring_within": {"3": [{"id": 3}]}, "states": {"3": "up"}}))
+    client = probed.test_client()
+    with pytest.raises(AssertionError, match="identifier 3 as a key"):
+        assert_no_leak(client, "/api/v1/test-probe/buckets", label="env:production")
+    assert_no_leak(client, "/api/v1/test-probe/buckets", label="env:production", not_ids=("expiring_within",))
+    # the ids under a bucket, and the keys elsewhere, are still read
+    with pytest.raises(AssertionError) as caught:
+        assert_no_leak(client, "/api/v1/test-probe/buckets_leaky", label="env:production",
+                       not_ids=("expiring_within",))
+    assert "identifier 3 under 'id'" in str(caught.value)
+    assert "identifier 3 as a key under 'states'" in str(caught.value)
+    assert "under 'expiring_within'" not in str(caught.value)

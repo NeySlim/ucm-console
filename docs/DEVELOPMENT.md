@@ -94,6 +94,8 @@ An integer is read as a count of instances when its key is `total`, `count`, `an
 assert_no_leak(client, "/api/v1/alerts/count", not_counts=("total", "by_severity"))
 ```
 
+A table whose keys are buckets rather than instances (days before expiry, as in `{"expiring_within": {"30": 2}}`) is declared with `not_ids`, the key names whose own keys are not identifiers of instances; the values under them are still checked.
+
 ## Dependency locks
 
 The CI installs Python dependencies with `pip install --require-hashes` from `backend/requirements.lock` (runtime) and `backend/requirements-dev.lock` (runtime and tools). Both hold exact versions and hashes, and both are generated, never edited by hand.
