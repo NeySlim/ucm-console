@@ -72,7 +72,7 @@ export default function Expiry() {
                 </Link>
               ))}
             </span>
-            <Link className="btn" to="/reports?report=expiry_forecast">
+            <Link className="btn" to="/reports?kind=expiry_forecast">
               <Icon name="file" />
               {t('posture:expiry.report')}
             </Link>

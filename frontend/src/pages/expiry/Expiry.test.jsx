@@ -59,7 +59,7 @@ describe('Expiry', () => {
     expect(await bodyRows()).toHaveLength(2)
     expect(api.calls.map((c) => c.query.horizon)).toEqual(['90', '30'])
     expect(screen.queryByText('Staging')).toBeNull()
-    expect(screen.getByRole('link', { name: /Expiry report/ })).toHaveAttribute('href', '/reports?report=expiry_forecast')
+    expect(screen.getByRole('link', { name: /Expiry report/ })).toHaveAttribute('href', '/reports?kind=expiry_forecast')
   })
 
   it('no revocation kind, no issued-certificates card', async () => {
