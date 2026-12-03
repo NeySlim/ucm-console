@@ -255,6 +255,17 @@ check "no secret in layers" $?
 [ -z "$(docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$IMAGE" | grep -Ei 'PASSWORD|SECRET|TOKEN|ENCRYPTION_KEY')" ]
 check "no secret in the default variables" $?
 
+# the record of applied migrations (version, name, date) read from the console's own database (PYTHONPATH, so no -I)
+read -r -d '' PY_MIGRATIONS <<'PY'
+from sqlalchemy import text
+from ucm_console import config, db
+engine = db.make_engine(config.load_config().database_url)
+with engine.connect() as conn:
+    for row in conn.execute(text("SELECT version, name, applied_at FROM _migrations ORDER BY version")):
+        print(*row)
+PY
+MIGRATIONS1=$(exec_in python -c "$PY_MIGRATIONS" | tr -d '\r')
+
 # --- stop on SIGTERM, then a second start on the same volumes
 T0=$(date +%s%N)
 docker stop -t 10 "$CID" >/dev/null 2>&1
@@ -269,7 +280,8 @@ FP2=$(ctl "$PY_FINGERPRINT" console:9443)
 SECOND=$?
 check "second start keeps the key and the certificate" $SECOND
 [ "$SELF_OK" = 0 ] && [ "$SECOND" = 0 ]; check "self-signed certificate created at first start" $?
-dc "$OVERRIDE" run --rm -T console migrate 2>/dev/null | grep -q '^applied: nothing'
+# the second start itself left the record as the first one wrote it: nothing applied again, nothing rewritten
+[ -n "$MIGRATIONS1" ] && [ "$(exec_in python -c "$PY_MIGRATIONS" | tr -d '\r')" = "$MIGRATIONS1" ]
 check "second start replays no migration" $?
 
 # --- a certificate provided by a volume is the one served, and nothing is created beside it
