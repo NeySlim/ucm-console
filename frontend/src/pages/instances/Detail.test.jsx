@@ -156,4 +156,17 @@ describe('Detail', () => {
     show('/instances/5', routesFor(CLA, stateView('up'), { 'GET /posture/instances/5': ok(postureOf(5, { version: finding('action', 'version_behind', { behind: 2, version: '3.3', current: '3.5' }) })) }))
     expect(await screen.findByText('Two releases behind')).toBeInTheDocument()
   })
+
+  it('a changed identity met when replacing the key opens its review', async () => {
+    const changed = [409, { error: { code: 'identity_changed', message: 'Refused.', known: 'a1', reported: 'b2' } }]
+    show('/instances/5', routesFor(CLA, stateView('up'), { 'PUT /instances/5/key': changed }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Replace the key' }))
+    const box = await screen.findByRole('dialog', { name: 'Paste the key of Client A' })
+    fireEvent.change(box.querySelector('input[name="api-key"]'), { target: { value: 'ucm_ak_example' } })
+    fireEvent.change(box.querySelector('input[name="fresh-code"]'), { target: { value: '123456' } })
+    fireEvent.click(within(box).getByRole('button', { name: 'Save' }))
+    fireEvent.click(await within(box).findByRole('button', { name: 'Review the identity' }))
+    const review = await screen.findByRole('dialog', { name: 'Review the identity of Client A' })
+    expect(review.querySelector('[data-id="reported"]')).toHaveTextContent('b2')
+  })
 })

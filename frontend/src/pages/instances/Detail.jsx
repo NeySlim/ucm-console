@@ -13,6 +13,7 @@ import EditInstance from '../enroll/EditInstance.jsx'
 import RemoveInstance from '../enroll/RemoveInstance.jsx'
 import ReplaceKey from '../enroll/ReplaceKey.jsx'
 import ReviewCertificate from '../enroll/ReviewCertificate.jsx'
+import ReviewIdentity from '../enroll/ReviewIdentity.jsx'
 import Checks from './Checks.jsx'
 import ConsoleLink from './ConsoleLink.jsx'
 import History from './History.jsx'
@@ -201,6 +202,7 @@ export default function Detail({ id }) {
   const { operator } = useSession()
   const [view, load, retry] = useInstance(id)
   const [box, setBox] = useState(null)
+  const [reported, setReported] = useState(null)
   const now = useNow(5000)
   const admin = canReach(operator?.role, 'enroll')
   const reload = () => load(true)
@@ -268,8 +270,16 @@ export default function Detail({ id }) {
       {admin ? (
         <>
           <EditInstance open={box === 'edit'} instance={instance} onClose={close} onSaved={(data) => { reload(); if (data?.key_erased || (data && !data.has_key)) setBox('key') }} />
-          <ReplaceKey open={box === 'key'} instance={instance} onClose={close} onSaved={reload} onReviewCertificate={() => setBox('tls')} onReviewIdentity={close} />
+          <ReplaceKey
+            open={box === 'key'}
+            instance={instance}
+            onClose={close}
+            onSaved={reload}
+            onReviewCertificate={() => setBox('tls')}
+            onReviewIdentity={(id) => { setReported(id); setBox('identity') }}
+          />
           <ReviewCertificate open={box === 'tls'} instance={instance} onClose={close} onTrusted={reload} />
+          <ReviewIdentity open={box === 'identity'} instance={instance} reported={reported} onClose={close} onAccepted={reload} onRemove={() => setBox('remove')} />
           <RemoveInstance open={box === 'remove'} instance={instance} onClose={close} onRemoved={() => navigate('/instances')} />
         </>
       ) : null}

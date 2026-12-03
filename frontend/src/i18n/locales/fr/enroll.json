@@ -71,7 +71,6 @@
     "saved": "{{name}} a été enregistrée."
   },
   "key": {
-    "open": "Remplacer la clé",
     "title": "Collez la clé de {{name}}",
     "saved": "La clé de {{name}} a été enregistrée."
   },

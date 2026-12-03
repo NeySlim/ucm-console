@@ -71,7 +71,6 @@
     "saved": "{{name}} was saved."
   },
   "key": {
-    "open": "Replace the key",
     "title": "Paste the key of {{name}}",
     "saved": "The key of {{name}} was saved."
   },
