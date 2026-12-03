@@ -70,6 +70,40 @@ A scope is `{"operator_id": 4, "kind": "labels", "values": ["env:production"], "
 
 A route about one instance answers 404 `not_found`, with the same body, whether the instance does not exist or lies outside the caller's scope. Lists and counts only hold the instances of the caller's scope.
 
+## Instances
+
+| Route | Role | Code | Body | Answer |
+|---|---|---|---|---|
+| `GET /instances` | any | | | `instances` (in the caller's scope; `?scope=<label>` narrows it) and `total` |
+| `GET /instances/<id>` | any | | | one instance, with `fingerprint`, `public_key_sha256` and `ca_pem` |
+| `GET /instances/export.csv` | any | | | the instances of the caller's scope as CSV (`?scope=` as above) |
+| `POST /instances/probe` | `console_admin` | | `url` | `url` (canonical) and `certificate`: `fingerprint` (SHA-256 of the certificate), `public_key_sha256`, `subject`, `issuer`, `not_before`, `not_after`, `trusted_by_system`, `untrusted_reason`; no request is sent |
+| `POST /instances` | `console_admin` | yes | `name`, `url`, `api_key`, `fingerprint`, `trust`, `labels` | 201, the instance and its `warnings` |
+| `PATCH /instances/<id>` | `console_admin` | yes | any of `name`, `labels`, `url`, `trust`; `fingerprint` with `url` or `trust` | the instance and `key_erased` |
+| `PUT /instances/<id>/key` | `console_admin` | yes | `api_key` | the instance and its `warnings` |
+| `POST /instances/<id>/trust` | `console_admin` | yes | `fingerprint` of the certificate presented now | the instance; the key is kept |
+| `POST /instances/<id>/identity` | `console_admin` | yes | `instance_id` the instance reports now | the instance |
+| `DELETE /instances/<id>` | `console_admin` | yes | `name`, typed as it is | `removed`, `revocation` (`revoked`, `not_found`, `unreachable`, `no_key`), and `key_prefix` when `unreachable` |
+
+`trust` is `{"mode": "pin"}` (the default: the public key of the confirmed certificate), `{"mode": "ca", "ca_pem": "…"}` or `{"mode": "system"}`. `fingerprint` is the SHA-256 of the certificate, 64 hexadecimal digits with or without colons; it must be the one the instance presents at that moment. `labels` is a list (see Labels). A change of `url` or `trust` erases the stored key: `has_key` turns false until `PUT …/key`.
+
+An instance is shown as `id`, `name`, `url`, `labels`, `trust_mode`, `has_key`, `key_prefix`, `key_scopes`, `key_networks`, `key_expires_at`, `instance_id` (the one the instance reports), `generation` (`recent` for UCM 3.5 and later, `legacy` for 3.1 to 3.4), `version`, `ha`, `created_at`, `updated_at`. The key itself is never in an answer.
+
+Warnings, which do not refuse: `read_settings`, `key_no_network`, `key_no_expiry`, `key_expires_soon` (with `expires_at` and `days`, under 14 days), `legacy_instance`, `ha_trusted_proxies`.
+
+Refusals: 400 `invalid_instance`, `invalid_url`, `invalid_key`, `invalid_trust`, `invalid_label`, `fingerprint_required`, `name_mismatch`; 400 `keyTooWide` and `keyMissingScope` with `scopes`, the scopes in excess or missing (never the key); 400 `keyNotFound`; 409 `fingerprintMismatch` with the `certificate` presented now, `duplicate` with the `instance` already there (same `url` or same `instance_id`), `identity_changed` (`known`, `reported`: the key belongs to another instance), `identity_mismatch` (`reported`), `key_missing`, `changed` (another change came first: load the instance again); a diagnostic of the instance (`connect`, `timeout`, `tlsUntrusted`, `redirect`, `401`, `403network`, `403allowlist`, `503`, `noRoute`, `schema`, `tooLarge`, `invalid`; 502, with `params`) or `forbiddenAddress` (400).
+
+## Labels
+
+| Route | Role | Answer |
+|---|---|---|
+| `GET /labels` | any | `labels`: `name` and `instance_count` (instances of the caller's scope carrying it); a label none of them carries is listed for a `console_admin` only, with `in_use` |
+| `POST /labels` | `console_admin` | 201; body `name` |
+| `PATCH /labels/<name>` | `console_admin` | body `name`: the new name; instances, scopes and objectives follow |
+| `DELETE /labels/<name>` | `console_admin` | the label is taken off its instances |
+
+A label is `key:value` or one word, lower case letters, digits, `.`, `_` and `-`, at most 64 characters; it is stored in lower case. Refusals: 400 `invalid_label`, 404 `not_found`, 409 `label_exists`, 409 `label_in_use` (a scope or an objective uses it).
+
 ## Settings (`console_admin`)
 
 | Route | Code | Body | Answer |
@@ -136,7 +170,14 @@ The `action` of an entry is one of these codes, the same everywhere (filters, ex
 | `key_rotated` | `ok` | console key rotated (`cli`) |
 | `audit_verified` | `ok` | chain verified |
 | `audit_exported` | `ok` | log exported |
-| `instance_added`, `instance_edited`, `instance_removed`, `tls_trusted` | | reserved for the instances |
+| `instance_added` | `ok`, `refused`, `failed` | instance enrolled (`url`, `trust_mode`, `key_prefix`, `scopes`, `labels`, `warnings`), or refused (`reason`: a refusal code, `scopes` in excess) or failed on a diagnostic of the instance |
+| `instance_edited` | `ok` | name, labels, address or trust mode changed (`before` and `after`); `key_erased` and the erased `key_prefix` when the address or trust mode changed |
+| `instance_removed` | `ok` | instance removed; `revocation` is `revoked`, `not_found`, `unreachable` or `no_key`, with `key_prefix` |
+| `tls_trusted` | `ok` | certificate presented now confirmed (`fingerprint`, `public_key_before`, `public_key_after`) |
+| `identity_accepted` | `ok` | new `instance_id` accepted (`before` and `after`) |
+| `key_replaced` | `ok`, `refused`, `failed` | key of an instance pasted again (`key_prefix`, `previous_key_prefix`, `scopes`, `warnings`), or refused (`reason`) |
+| `inventory_exported` | `ok` | inventory exported as CSV (`count`, `label`) |
+| `label_created`, `label_renamed`, `label_deleted` | `ok`, `refused` | label created, renamed (`before` and `after`) or deleted; a deletion refused while a scope or an objective uses it |
 | `scope_changed` | `ok`, `refused` | scope of an operator changed (`before` and `after`) or refused (`reason`: `scope_empty`, `invalid_scope`) |
 | `out_of_scope` | `refused` | a request named an instance outside the operator's scope (`details.known: true`) or one that does not exist (`known: false`); `details.action` names the route |
 
