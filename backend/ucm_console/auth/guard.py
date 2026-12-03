@@ -70,7 +70,8 @@ def set_cookie(resp):
     from ..http import error
 
     token = g.get("auth_new_token")
-    if token:
+    # a failed request rolled back the session it was creating: its id is never sent
+    if token and resp.status_code < 500:
         resp.set_cookie(sessions.COOKIE, token, secure=True, httponly=True, samesite="Strict", path="/")
         resp.headers[sessions.CSRF_HEADER] = sessions.csrf_token(token)
     elif g.get("auth_clear_cookie"):

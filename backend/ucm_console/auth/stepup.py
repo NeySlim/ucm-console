@@ -25,6 +25,6 @@ def check(operator, declaration):
             accepted = totp.consume_code(conn, row, code)
             if not accepted:
                 lockout.record_failure(conn, row["username"], address)
-    if not accepted:
-        audit_sink.record("step_up_failed", "refused", details={"action": declaration.action})
+        if not accepted:
+            audit_sink.record("step_up_failed", "refused", details={"action": declaration.action}, conn=conn)
     return accepted
