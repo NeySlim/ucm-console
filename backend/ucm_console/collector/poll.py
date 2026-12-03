@@ -134,13 +134,16 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
             failures = connect_failures = 0
             judgement, identity = states.of_answer(reply.data, row["instance_id"])
             answered, detail, cert = True, None, reply.certificate
-            values.update(identity=identity, data=states.kept(reply.data), last_answer_at=int(now))
+            values["identity"] = identity
+        # an identity_changed answer comes from another instance: only its state and cause are kept
+        if answered and judgement.state != states.IDENTITY_CHANGED:
+            values.update(data=states.kept(reply.data), last_answer_at=int(now))
             mode = reply.data.get("mode") or {}
             version = reply.data.get("version")
             instance_columns.update(version=clean(version, 40) if isinstance(version, str) else None,
                                     ha=1 if mode.get("ha") else 0)
             checked = values["key_checked_at"]
-            if judgement.state != states.IDENTITY_CHANGED and (checked is None or now - checked >= KEY_EVERY):
+            if checked is None or now - checked >= KEY_EVERY:
                 columns, flags = _reread_key(client, target, bool(mode.get("ha")), now)
                 instance_columns.update(columns)
                 values.update(key_checked_at=int(now), key_flags=json.dumps(flags))

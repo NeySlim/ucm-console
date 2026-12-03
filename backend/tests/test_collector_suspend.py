@@ -1,6 +1,6 @@
 """A changed certificate or identity stops every request until a console_admin confirms; a null identity does not."""
-from tests.support.collector import poll, state, state_requests, transitions
-from tests.support.fake_instance import make_certificate
+from tests.support.collector import instance, poll, state, state_requests, transitions
+from tests.support.fake_instance import make_certificate, state_answer
 
 pytest_plugins = ("tests.support.loopback", "tests.support.inventory", "tests.support.collector_fixtures")
 
@@ -40,6 +40,20 @@ def test_identity_change_suspends(admin, fake_instance, enrolled, collector):
     assert transitions(admin.env.app, enrolled)[-1]["cause"] == "identityChanged"
     view = admin.browser.get(f"/api/v1/instances/{enrolled}/state").get_json()["data"]
     assert view["suspended"] is True
+
+
+def test_identity_change_keeps_nothing_of_the_other_instance(admin, fake_instance, enrolled, collector):
+    poll(collector, enrolled)
+    kept, enrolled_row = state(admin.env.app, enrolled), instance(admin.env.app, enrolled)
+    admin.env.clock.advance(60)
+    mode = state_answer("system_instance_ha")["mode"]
+    fake_instance.respond(set={"instance_id": "f" * 32, "version": "9.9.9", "mode": mode})
+    poll(collector, enrolled)
+    after, row = state(admin.env.app, enrolled), instance(admin.env.app, enrolled)
+    assert (after["state"], after["cause"], after["identity"]) == ("identity_changed", "identityChanged",
+                                                                   "unconfirmed")
+    assert (after["data"], after["last_answer_at"]) == (kept["data"], kept["last_answer_at"])
+    assert (row["version"], row["ha"]) == (enrolled_row["version"], enrolled_row["ha"]) != ("9.9.9", 1)
 
 
 def test_null_instance_id_is_unconfirmed_not_suspended(admin, fake_instance, enrolled, collector):
