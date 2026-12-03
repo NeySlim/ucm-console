@@ -1,10 +1,11 @@
 """Routes of the collector: poll now (limited, audited), its status, and nothing outside the caller's scope."""
 import json
 
+import pytest
 from sqlalchemy import text
 
 from tests.support import audit as journal
-from tests.support.collector import make_collector, state
+from tests.support.collector import make_collector, state, state_requests
 from tests.support.fleet import FLEET
 from tests.support.operators import as_operator
 from tests.support.scope_probe import assert_no_leak
@@ -129,3 +130,35 @@ def test_no_leak_on_each_route(fleet, auth):
 def _probe_id(app):
     with db.engine_of(app).connect() as conn:
         return conn.execute(text("SELECT id FROM operators WHERE username = 'scope-probe'")).scalar_one()
+
+
+def _skewed(app, clock, offset):
+    """A collector whose clock is `offset` seconds away from the web server's."""
+    return make_collector(app, lambda: clock() + offset)
+
+
+def _polls(collector, fake, steps=4):
+    seen = len(state_requests(fake))
+    for _ in range(steps):
+        collector.step()
+        assert collector.drain(10)
+    return len(state_requests(fake)) - seen
+
+
+@pytest.mark.parametrize("offset", [3600, -3600], ids=["collector_ahead", "collector_behind"])
+def test_poll_now_is_served_once_whatever_the_clocks(admin, fake_instance, enrolled, app, offset):
+    operator = _signed_in(admin.env, "fleet_operator", "olga")
+    collector = _skewed(app, admin.env.clock, offset)
+    try:
+        collector.step()
+        collector.due[enrolled] = collector.clock()
+        assert _polls(collector, fake_instance, 1) == 1
+        for _ in range(2):
+            admin.env.clock.advance(10)
+            assert operator.post(f"/api/v1/instances/{enrolled}/poll").status_code == 202
+            # served at the next step, then never again for the same request
+            assert _polls(collector, fake_instance) == 1
+        assert [r[1] for r in _requests(app)] == [admin.env.clock()]
+    finally:
+        collector.close()
+

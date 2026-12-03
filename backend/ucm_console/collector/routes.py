@@ -1,6 +1,7 @@
 """Routes of the collector: its own state, an instance's last state and history, and "poll now"."""
 import datetime
 import json
+import secrets
 
 from flask import g, request
 from sqlalchemy import bindparam, text
@@ -121,11 +122,13 @@ def poll_now(instance_id):
             else:
                 # one statement: two requests at once cannot both pass the limit
                 taken = conn.execute(text(
-                    "INSERT INTO poll_requests (instance_id, requested_at, requested_by) VALUES (:i, :now, :by) "
+                    "INSERT INTO poll_requests (instance_id, requested_at, requested_by, token) "
+                    "VALUES (:i, :now, :by, :token) "
                     "ON CONFLICT (instance_id) DO UPDATE SET requested_at = excluded.requested_at, "
-                    "requested_by = excluded.requested_by WHERE poll_requests.requested_at <= :limit"),
+                    "requested_by = excluded.requested_by, token = excluded.token "
+                    "WHERE poll_requests.requested_at <= :limit"),
                     {"i": instance_id, "now": now, "by": operator if isinstance(operator, int) else None,
-                     "limit": now - POLL_NOW_EVERY}).rowcount
+                     "token": secrets.token_hex(16), "limit": now - POLL_NOW_EVERY}).rowcount
                 if taken != 1:
                     refusal = ("too_many_requests", f"This instance was asked less than {POLL_NOW_EVERY} s ago.",
                                429)

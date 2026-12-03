@@ -26,11 +26,12 @@ def upgrade(op):
     )
     op.execute("CREATE INDEX IF NOT EXISTS ix_state_transitions_instance ON state_transitions (instance_id, at)")
     op.execute("CREATE INDEX IF NOT EXISTS ix_state_transitions_at ON state_transitions (at)")
-    # "poll now": one row per instance, its time is the rate limit and the collector's signal
+    # "poll now": one row per instance; its time (web clock) is the rate limit, its token the pending request,
+    # cleared by the collector that served it: no clock of one process is compared with another's
     op.execute(
         "CREATE TABLE IF NOT EXISTS poll_requests ("
         "instance_id INTEGER PRIMARY KEY REFERENCES instances (id) ON DELETE CASCADE, "
-        "requested_at BIGINT NOT NULL, requested_by INTEGER)"
+        "requested_at BIGINT NOT NULL, requested_by INTEGER, token VARCHAR(32))"
     )
     # milliseconds of the lease clock: the database server's on PostgreSQL, the host's on SQLite
     op.execute(

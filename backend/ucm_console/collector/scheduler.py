@@ -53,6 +53,7 @@ class Collector:
         self._lock = threading.Lock()
         self.due = {}           # instance id -> time of the cadence clock
         self.inflight = {}      # instance id -> future
+        self.requests = {}      # instance id -> token of the pending "poll now" its next poll serves
         self.holding = False
         self._lost = False
         self._renewed = None    # time.monotonic() of the last renewal
@@ -99,6 +100,7 @@ class Collector:
                 log.warning("collector: %s, waiting as a candidate", why)
             self.holding, self._lost, self._renewed = False, False, None
             self.due.clear()
+            self.requests.clear()
 
     # -- one step
 
@@ -106,7 +108,7 @@ class Collector:
         with db.engine_of(self.app).connect() as conn:
             return conn.execute(text(
                 "SELECT i.id, i.revision, i.api_key_sealed IS NOT NULL AS has_key, s.state, s.revision AS state_revision, "
-                "s.next_poll_at, s.last_poll_at, s.failures, r.requested_at "
+                "s.next_poll_at, s.last_poll_at, s.failures, r.token AS request "
                 "FROM instances i LEFT JOIN instance_state s ON s.instance_id = i.id "
                 "LEFT JOIN poll_requests r ON r.instance_id = i.id ORDER BY i.id")).mappings().all()
 
@@ -116,10 +118,11 @@ class Collector:
             ident = r["id"]
             if not r["has_key"] or (r["state"] in SUSPENDED and r["state_revision"] == r["revision"]):
                 self.due.pop(ident, None)
+                self.requests.pop(ident, None)
                 continue
             seen.add(ident)
-            asked = r["requested_at"] is not None and (r["last_poll_at"] is None or r["requested_at"] > r["last_poll_at"])
-            if asked and ident not in self.inflight:
+            if r["request"] is not None and ident not in self.inflight:
+                self.requests[ident] = r["request"]
                 self.due[ident] = min(self.due.get(ident, now), now)
             elif ident not in self.due and ident not in self.inflight:
                 stored = r["next_poll_at"]
@@ -128,6 +131,9 @@ class Collector:
         for ident in list(self.due):
             if ident not in seen:
                 del self.due[ident]
+        for ident in list(self.requests):
+            if ident not in seen:
+                del self.requests[ident]
 
     def step(self):
         """One turn: hold the lease, follow the inventory, dispatch what is due to the free slots."""
@@ -142,24 +148,32 @@ class Collector:
                 if self._lost or len(self.inflight) >= self.workers:
                     break
                 del self.due[ident]
-                future = self._pool.submit(self._run, ident, period)
+                future = self._pool.submit(self._run, ident, period, self.requests.pop(ident, None))
                 self.inflight[ident] = future
             late = any(t < now - period and i not in self.inflight for i, t in self.due.items())
         self._kept_up = self._kept_up and not late
         self._purge(now)
         return True
 
-    def _next_due(self, period, failures):
-        return self.clock() + interval(period, failures, self.rng)
-
-    def _run(self, ident, period):
-        outcome = None
+    def _guarded(self, ident, call, *args):
         try:
-            outcome = self.poller(ident, self.clock, functools.partial(self._next_due, period))
+            return call(*args)
         except lease_mod.LeaseLost:
             self._lost = True
         except Exception as exc:
             log.error("collector: poll of instance %s failed: %s", ident, type(exc).__name__)
+        return None
+
+    def _next_due(self, period, failures):
+        return self.clock() + interval(period, failures, self.rng)
+
+    def _run(self, ident, period, request=None):
+        outcome = None
+        try:
+            outcome = self._guarded(ident, self.poller, ident, self.clock, functools.partial(self._next_due, period))
+            # served whatever the poll gave, or a request the instance cannot answer would be asked at every step
+            if request is not None and not self._lost:
+                self._guarded(ident, served, self.app, self.lease, ident, request)
         finally:
             with self._lock:
                 self.inflight.pop(ident, None)
@@ -218,6 +232,14 @@ class Collector:
         if self.holding:
             self.lease.release()
         self.holding = False
+
+
+def served(app, lease, ident, token):
+    """The "poll now" this poll served is done; a request made since carries another token and stays."""
+    with db.engine_of(app).connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
+        lease.guard(conn)
+        conn.execute(text("UPDATE poll_requests SET token = NULL WHERE instance_id = :i AND token = :t"),
+                     {"i": ident, "t": token})
 
 
 def purge(app, lease, now, retention_days):
