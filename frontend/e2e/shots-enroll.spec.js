@@ -130,52 +130,60 @@ test('the four boxes of an instance', async ({ browser }, testInfo) => {
   const other = await enrolledOperator(baseURL)
   const renewed = fake(11)
   const reinstalled = fake(12)
-  await addByApi(baseURL, other, renewed, { name: 'Production PKI', labels: ['production', 'site:paris'] })
-  await addByApi(baseURL, other, reinstalled, { name: 'Branch office', labels: ['site:lyon'] })
+  const pki = await addByApi(baseURL, other, renewed, { name: 'Production PKI', labels: ['production', 'site:paris'] })
+  const branch = await addByApi(baseURL, other, reinstalled, { name: 'Branch office', labels: ['site:lyon'] })
   await control(`new-cert ${renewed.name}`)
   await control(`identity ${reinstalled.name} 0d4e5c3b2a1908f7e6d5c4b3a2918070`)
-  const row = (page, name) => page.locator(`[data-instance="${name}"] .inst-acts button`)
+  // the boxes open from the instance page: its More menu (edit, remove) and its Console link card (the key)
+  const more = async (page, n) => {
+    await page.locator('.more-menu > button').click()
+    await page.locator('.more-menu [role="menuitem"]').nth(n).click()
+  }
+  /** Replace the key with `key`: the console refuses it and names what changed. */
+  const replaceKey = async (page, key, diag) => {
+    await page.locator('[data-card="link"] header button').click()
+    await page.locator('.dlg input[name="api-key"]').fill(key)
+    await page.locator('.dlg input[name="fresh-code"]').fill(account.backupCodes.shift())
+    await submit(page).click()
+    await page.locator(`.diag[data-diag="${diag}"] button`).click()
+  }
   const shots = [
     await shootSome(browser, testInfo, PAIR, {
       screen: 'enroll-edit',
-      url: '/instances',
+      url: `/instances/${pki.id}`,
       prepare,
       ready: async (page) => {
-        await row(page, 'Production PKI').nth(0).click()
+        await more(page, 0)
         await page.locator('.dlg input[name="url"]').fill('https://pki-new.example.com')
         await expect(page.locator('.dlg [data-url-change]')).toBeVisible()
       },
     }),
     await shootSome(browser, testInfo, PAIR, {
       screen: 'enroll-remove',
-      url: '/instances',
+      url: `/instances/${pki.id}`,
       prepare,
       ready: async (page) => {
-        await row(page, 'Production PKI').nth(3).click()
+        await more(page, 1)
         await page.locator('.dlg input[name="confirm-name"]').fill('Production PKI')
         await expect(submit(page)).toBeDisabled()
       },
     }),
     await shootSome(browser, testInfo, PAIR, {
       screen: 'enroll-certificate',
-      url: '/instances',
+      url: `/instances/${pki.id}`,
       prepare,
       ready: async (page) => {
-        await row(page, 'Production PKI').nth(2).click()
+        await replaceKey(page, renewed.api_key, 'tlsMismatch')
         await expect(page.locator('.dlg .cert-view')).toBeVisible()
         await expect(page.locator('.dlg [data-pin="presented"]')).not.toHaveText(await page.locator('.dlg [data-pin="confirmed"]').innerText())
       },
     }),
     await shootSome(browser, testInfo, PAIR, {
       screen: 'enroll-identity',
-      url: '/instances',
+      url: `/instances/${branch.id}`,
       prepare,
       ready: async (page) => {
-        await row(page, 'Branch office').nth(1).click()
-        await page.locator('.dlg input[name="api-key"]').fill(reinstalled.api_key)
-        await page.locator('.dlg input[name="fresh-code"]').fill(account.backupCodes.shift())
-        await submit(page).click()
-        await page.locator('.diag[data-diag="identity"] button').click()
+        await replaceKey(page, reinstalled.api_key, 'identity')
         await expect(page.locator('.dlg [data-id="reported"]')).toHaveText('0d4e5c3b2a1908f7e6d5c4b3a2918070')
       },
     }),

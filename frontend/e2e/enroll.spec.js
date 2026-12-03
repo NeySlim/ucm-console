@@ -26,6 +26,19 @@ async function toKey(page, instance, { name = '', labels = '' } = {}) {
   return dialog
 }
 
+/** The page of the instance `name`, opened from the list as an operator would. */
+async function openInstance(page, name) {
+  await page.goto('/instances')
+  await page.locator(`[data-instance="${name}"]`).click()
+  await expect(page.getByRole('heading', { level: 1, name: new RegExp(`^${name}`) })).toBeVisible()
+}
+
+/** One entry of the instance page's More menu. */
+async function moreAction(page, name, item) {
+  await page.getByRole('button', { name: `More actions for ${name}` }).click()
+  await page.getByRole('menuitem', { name: item }).click()
+}
+
 async function submitKey(dialog, instance, account) {
   await dialog.getByLabel('API key').fill(instance.api_key)
   await dialog.getByLabel('Verification code').fill(account.backupCodes.shift())
@@ -37,7 +50,8 @@ test('adds an instance through the three steps', async ({ browser }, testInfo) =
   const instance = fake(1)
   const { context, page } = await adminPage(browser, account)
   await page.goto('/instances')
-  await page.getByRole('link', { name: 'Add an instance' }).click()
+  // the entry of the page's head (an empty list offers a second one)
+  await page.locator('[data-add]').click()
   await expect(page).toHaveURL(/\/instances\/add$/)
   // before the key: nothing authenticated has reached the instance
   const dialog = await toKey(page, instance, { name: 'Branch office 2', labels: 'production, site:lyon' })
@@ -51,7 +65,8 @@ test('adds an instance through the three steps', async ({ browser }, testInfo) =
   expect(await authenticatedRequests(instance)).toBeGreaterThan(0)
   await dialog.getByRole('button', { name: 'Close the window' }).click()
   await expect(page).toHaveURL(/\/instances$/)
-  await expect(page.locator('[data-instance="Branch office 2"]')).toContainText(instance.url)
+  // the list shows the host under the name
+  await expect(page.getByRole('row').filter({ has: page.locator('[data-instance="Branch office 2"]') })).toContainText(new URL(instance.url).host)
   await context.close()
 })
 
@@ -117,8 +132,10 @@ test('the key never appears in the page after the add', async ({ browser }, test
   await dialog.getByRole('button', { name: 'Close the window' }).click()
   await expect(page.locator('[data-instance="Key check"]')).toBeVisible()
   await look()
-  // nor in what the console answers about it
-  await page.locator('[data-instance="Key check"]').getByRole('button', { name: 'Edit Key check' }).click()
+  // nor in what the console answers about it: its page and the edit box
+  await openInstance(page, 'Key check')
+  await look()
+  await moreAction(page, 'Key check', 'Edit')
   await expect(page.getByRole('dialog', { name: 'Edit Key check' })).toBeVisible()
   await look()
   await context.close()
@@ -131,12 +148,12 @@ test('certificate change is reviewed and polling resumes', async ({ browser }, t
   await addByApi(baseURL, account, instance, { name: 'Renewed' })
   const [, newPin] = await control(`new-cert ${instance.name}`)
   const { context, page } = await adminPage(browser, account)
-  await page.goto('/instances')
-  const row = page.locator('[data-instance="Renewed"]')
+  await openInstance(page, 'Renewed')
+  const replace = page.locator('[data-card="link"]').getByRole('button', { name: 'Replace the key' })
 
   // the key does not leave towards a key that was not confirmed
   const before = await authenticatedRequests(instance)
-  await row.getByRole('button', { name: 'Replace the key' }).click()
+  await replace.click()
   let box = page.getByRole('dialog', { name: 'Paste the key of Renewed' })
   await box.getByLabel('API key').fill(instance.api_key)
   await box.getByLabel('Verification code').fill(account.backupCodes.shift())
@@ -155,7 +172,7 @@ test('certificate change is reviewed and polling resumes', async ({ browser }, t
   await expect(page.getByText('The new key of Renewed is trusted.')).toBeVisible()
 
   // authenticated reads go through again, on the new key (the collector's poll takes the same path)
-  await row.getByRole('button', { name: 'Replace the key' }).click()
+  await replace.click()
   box = page.getByRole('dialog', { name: 'Paste the key of Renewed' })
   await box.getByLabel('API key').fill(instance.api_key)
   await box.getByLabel('Verification code').fill(account.backupCodes.shift())
@@ -171,8 +188,8 @@ test('removal asks for the name and a code', async ({ browser }, testInfo) => {
   const instance = fake(6)
   await addByApi(baseURL, account, instance, { name: 'To remove' })
   const { context, page } = await adminPage(browser, account)
-  await page.goto('/instances')
-  await page.locator('[data-instance="To remove"]').getByRole('button', { name: 'Remove', exact: true }).click()
+  await openInstance(page, 'To remove')
+  await moreAction(page, 'To remove', 'Remove from the console')
   const box = page.getByRole('dialog', { name: 'Remove To remove?' })
   const remove = box.getByRole('button', { name: 'Remove', exact: true })
   await expect(remove).toBeDisabled()
@@ -187,6 +204,7 @@ test('removal asks for the name and a code', async ({ browser }, testInfo) => {
   await box.getByLabel('Verification code').fill(account.backupCodes.shift())
   await remove.click()
   await expect(page.getByText('To remove was removed and its key revoked.')).toBeVisible()
+  await expect(page).toHaveURL(/\/instances$/)
   await expect(page.locator('[data-instance="To remove"]')).toHaveCount(0)
   await context.close()
 })
