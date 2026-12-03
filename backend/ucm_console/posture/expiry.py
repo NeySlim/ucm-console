@@ -22,8 +22,9 @@ def lines(reads, now, horizon=None):
         key = epoch(r.key.get("expires_at"))
         if key is not None:
             out.append(_line(r, "console_key", key, now))
-        if r.certificate is not None:
-            out.append(_line(r, "tls_certificate", r.certificate, now))
+        certificate = epoch(r.certificate) if r.certificate is not None else None
+        if certificate is not None:
+            out.append(_line(r, "tls_certificate", certificate, now))
     if horizon is not None:
         out = [line for line in out if epoch(line["expires_at"]) <= now + horizon * DAY]
     out.sort(key=lambda line: (epoch(line["expires_at"]), line["name"], line["instance_id"], line["kind"]))

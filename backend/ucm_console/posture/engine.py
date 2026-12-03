@@ -16,24 +16,39 @@ from .rules import (
 DAY = 86400
 
 
+# what a datetime holds from the epoch: 1970-01-01 to 9999-12-31T23:59:59Z
+FIRST_SECOND, LAST_SECOND = 0, 253402300799
+
+
+def _in_range(seconds):
+    return seconds if FIRST_SECOND <= seconds <= LAST_SECOND else None
+
+
 def epoch(value):
-    """Epoch seconds of an ISO 8601 instant (a naive one is UTC) or of a number; None when unreadable."""
+    """Epoch seconds of an ISO 8601 instant (a naive one is UTC) or of a number; None when unreadable or out of
+    [FIRST_SECOND, LAST_SECOND]."""
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return int(value)
+        try:
+            return _in_range(int(value))
+        except (OverflowError, ValueError):
+            return None
     if not isinstance(value, str):
         return None
     try:
         parsed = datetime.datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
-    except ValueError:
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=datetime.UTC)
+        return _in_range(int(parsed.timestamp()))
+    except (OverflowError, ValueError):
         return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=datetime.UTC)
-    return int(parsed.timestamp())
 
 
 def iso(seconds):
+    """ISO 8601 of epoch seconds; None out of [FIRST_SECOND, LAST_SECOND]."""
+    if seconds is None or _in_range(seconds) is None:
+        return None
     return datetime.datetime.fromtimestamp(seconds, datetime.UTC).isoformat(timespec="seconds")
 
 
@@ -113,6 +128,7 @@ def _link(state, key, certificate, now, fresh, legacy_warning):
         found.append(_finding(UNREAD, "key_not_read"))
     if "key_no_network" in flags:
         found.append(_finding(WATCH, "key_no_network"))
+    certificate = epoch(certificate) if certificate is not None else None
     if certificate is None:
         found.append(_finding(UNREAD, "tls_not_read"))
     elif certificate - now < TLS_WATCH_DAYS * DAY:
@@ -140,6 +156,8 @@ def _expiry(data, now):
     if active == 0:
         return [_finding(WATCH, "no_valid_ca", cas_total=total, expired=expired)]
     nearest = epoch(cas.get("next_expiry"))
+    if nearest is None and cas.get("next_expiry") is not None:
+        return [_finding(UNREAD, "cas_not_read")]
     params = {"next_expiry": iso(nearest) if nearest is not None else None,
               "days": _days(nearest - now) if nearest is not None else None, "expired": expired}
     if critical > 0:
