@@ -47,9 +47,10 @@ export function SessionProvider({ children }) {
       .get('/auth/session', { scope: false })
       .then((data) => {
         const s = normalizeSession(data)
+        if (!live) return
         if (s.status === 'signedOut') redirectToSignIn(s.state === 'expired' ? 'expired' : undefined)
         else adoptSession(s)
-        if (live) setSession(s)
+        setSession(s)
       })
       .catch((error) => {
         if (live) setSession({ status: error?.status === 401 ? 'signedOut' : 'error', operator: null, scope: null })

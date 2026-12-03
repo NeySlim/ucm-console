@@ -41,6 +41,20 @@ describe('session', () => {
     expect(screen.getByText('signedOut:-')).toBeInTheDocument()
   })
 
+  it('does nothing once unmounted', async () => {
+    const fetch = fakeFetch({ '/auth/session': [200, { data: { state: 'anonymous', csrf_token: null } }] })
+    vi.stubGlobal('fetch', fetch)
+    const { unmount } = render(
+      <SessionProvider>
+        <Probe />
+      </SessionProvider>,
+    )
+    unmount()
+    await waitFor(() => expect(fetch.calls).toHaveLength(1))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(assign).not.toHaveBeenCalled()
+  })
+
   it('adopts an active session', async () => {
     open({
       state: 'active',
