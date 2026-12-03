@@ -18,7 +18,7 @@ def current_versions(conn, now):
     """The fleet's current versions, read once per collector round (one period) rather than once per poll."""
     with _lock:
         cached = current_app.extensions.get(_KEY)
-    if cached is not None and cached[0] <= now < cached[0] + settings.get(PERIOD):
+    if cached is not None and cached[0] <= now < cached[0] + settings.get(PERIOD, conn):
         return cached[1]
     versions = reading.current(conn)
     with _lock:
