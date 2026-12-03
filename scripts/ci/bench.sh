@@ -129,7 +129,7 @@ run_in_net() { # <name> [docker run options] -- <command...>: a container of the
   while [ "$1" != "--" ]; do opts+=("$1"); shift; done; shift
   docker run --rm --name "$P-$name" --network "$NET" --label "$LABEL" --user 1001:1001 --init \
     --security-opt no-new-privileges --memory 4g -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
-    --env-file "$W/tests.env" -e "BENCH_REQUIRED=${BENCH_REQUIRED:-0}" -v "$ROOT:/work:ro" "${opts[@]}" "$IMG" "$@"
+    --env-file "$W/tests.env" -e "BENCH_REQUIRED=${BENCH_REQUIRED:-1}" -v "$ROOT:/work:ro" "${opts[@]}" "$IMG" "$@"
 }
 
 # --- seed, then age the keys UCM's API cannot make already expired

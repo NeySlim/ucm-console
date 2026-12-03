@@ -116,7 +116,7 @@ The bench proves against real UCM instances what the tests with fake instances a
 
 Tests stop, kill, restart or give a new certificate to an instance through the command channel the script serves (`backend/tests/bench/ctl.py`). Everything is named after `CONSOLE_RUN_PREFIX` and labelled `CONSOLE_RUN_LABEL` (random when unset); no port is published, the network is internal, no container gets the Docker socket, the run's passwords and keys are masked in the output, and everything is removed at the exit.
 
-Outside the bench these tests are skipped, with the reason. With `BENCH_REQUIRED=1`, which the bench sets in CI, a skipped test fails: an instance missing from the plan or a key the seed did not make never passes as green. What the bench found about UCM is in [COMPATIBILITY.md](COMPATIBILITY.md).
+Outside the bench these tests are skipped, with the reason. With `BENCH_REQUIRED=1`, which `bench.sh` sets unless run with `BENCH_REQUIRED=0`, a skipped test fails: an instance missing from the plan or a key the seed did not make never passes as green. What the bench found about UCM is in [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Scope leak probe
 

@@ -174,3 +174,10 @@ def test_bench_creates_no_container_outside_its_prefix(tmp_path):
     commits = [c for c in calls if c[0] == "commit"]
     assert len(commits) == 1 and commits[0][-2:] == ["ucm-v3-cb-fake-build", "ucm-v3-cb-fake-tests:run"]
 
+
+@pytest.mark.parametrize("given,expected", [(None, "BENCH_REQUIRED=1"), ("0", "BENCH_REQUIRED=0")])
+def test_bench_requires_its_tests_unless_told_otherwise(tmp_path, given, expected):
+    env = {} if given is None else {"BENCH_REQUIRED": given}
+    calls = _play_bench_script(tmp_path, **env)
+    tests = [c for c in calls if c[0] == "run" and "ucm-v3-cb-fake-tests" in c]
+    assert len(tests) == 1 and expected in tests[0]
