@@ -31,7 +31,9 @@ test('the simulated fleet opens its alerts after three rounds', async ({ browser
     const backup = findAlert(alerts, 'cladr', 'backup_failed')
     expect(backup).toMatchObject({ dimension: 'backup', severity: 'action' })
     expect(['open', 'acknowledged']).toContain(backup.state)
-    for (const a of alerts) expect(a.concordant_reads, `${a.name} ${a.nature}`).toBeGreaterThanOrEqual(3)
+    // Client A's changed certificate suspends it: its link alert opens at the first read, the others at the third
+    expect(findAlert(alerts, 'cla', 'link_tls_mismatch')).toMatchObject({ dimension: 'link', severity: 'action', concordant_reads: 1 })
+    for (const a of alerts.filter((x) => x.nature !== 'link_tls_mismatch')) expect(a.concordant_reads, `${a.name} ${a.nature}`).toBeGreaterThanOrEqual(3)
     // nothing else than the codes and instants of B9 and the console's own names
     expect(Object.keys(backup).sort()).toEqual(['acknowledged_at', 'acknowledged_by', 'acknowledged_by_name', 'closed_at', 'concordant_reads', 'dimension', 'id', 'instance_id', 'name', 'nature', 'opened_at', 'severity', 'severity_changed_at', 'state'])
     await page.goto('/alerts')
@@ -41,6 +43,23 @@ test('the simulated fleet opens its alerts after three rounds', async ({ browser
     await expect(row).toHaveCount(1)
     await expect(row.getByRole('img', { name: 'Action required' })).toBeVisible()
     await expect(page.getByText('An alert carries the instance, the state and the time.', { exact: false })).toBeVisible()
+  } finally {
+    await session.api.dispose()
+    await context.close()
+  }
+})
+
+test('an unreachable instance has its alert open', async ({ browser, baseURL }) => {
+  const session = await apiOf(baseURL, 'admin')
+  const { context, page } = await pageOf(browser, baseURL, 'admin')
+  try {
+    // enroll.py polls Edge until `down` has been read three times: the alert is open before any test runs
+    expect(findAlert(await listed(session), 'edge', 'down')).toMatchObject({ dimension: 'availability', severity: 'action', state: 'open' })
+    await page.goto('/alerts')
+    const row = rowOf(page, 'edge', /Unreachable/)
+    await expect(row).toHaveCount(1)
+    await expect(row.getByRole('img', { name: 'Action required' })).toBeVisible()
+    await expect(row.locator('[data-state]')).toHaveText('Open')
   } finally {
     await session.api.dispose()
     await context.close()

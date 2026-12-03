@@ -5,7 +5,7 @@
 Signs in as the administrator `CONSOLE_E2E_ADMIN_USERNAME` / `CONSOLE_E2E_ADMIN_PASSWORD` (a first access),
 adds the twelve instances with their labels, creates `fleet_operator` (scope client:a) and `fleet_viewer`
 (whole fleet), puts the instances in the state the mockup shows, and waits for the collector's rounds through
-`POST /instances/<id>/poll`. The accounts, with their second factors, are written to `--out`.
+`POST /instances/<id>/poll`, then two more on the unreachable one so that its alert opens. The accounts, with their second factors, are written to `--out`.
 """
 import argparse
 import http.client
@@ -29,6 +29,7 @@ PASSWORD = "a passphrase chosen at first sign-in"
 BEFORE_FIRST_ROUND = ("maintenance", "degraded", "refused", "no_route")
 AFTER_FIRST_ROUND = ("certificate_changed", "down")
 ROUNDS_AFTER = 3   # a failing instance is `down` at the third consecutive failure
+ALERT_READS = 3    # an alert opens at the third poll that sees its cause (docs/ALERTS.md)
 
 
 class Refused(Exception):
@@ -191,6 +192,8 @@ def main(argv=None):
         if mode in AFTER_FIRST_ROUND:
             send(control, f"mode {hosts[key]} {mode}")
     rounds(admin, list(ids.values()), ROUNDS_AFTER)
+    # `down` is first seen at the last of those rounds: its own passes open its alert, whatever the collector does
+    rounds(admin, [ids[key] for key, mode in modes.items() if mode == "down"], ALERT_READS - 1)
 
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump({"ids": ids, "accounts": {k: a.view() for k, a in accounts.items()}}, f, indent=2)
