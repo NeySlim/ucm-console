@@ -139,7 +139,7 @@ def login():
     if outcome == "refused":
         return _refused()
     if outcome == "not_utf8":
-        return error("bad_request", "Give a username and a password in UTF-8.", 400)
+        return error("bad_request", "Give a username and a password as readable text.", 400)
     if outcome == "disabled":
         return error("disabled", "This account is disabled.", 403)
     return ok(_view(_STATE_NAMES[state], row))
