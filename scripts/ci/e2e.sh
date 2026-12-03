@@ -107,7 +107,10 @@ play() {
   fi
   [ "$rc" = 0 ] || status=$rc
 }
-play "${projects[@]}" "$@"
+# a run limited to some files plays only them, not the projects they depend on (fleet-grid on fleet)
+deps=()
+[ $# -eq 0 ] || deps=(--no-deps)
+play "${projects[@]}" "${deps[@]}" "$@"
 # the whole suite also plays the simulated fleet, which needs a console of its own
 if [ "$mode" = all ] && [ $# -eq 0 ]; then
   stop_console
