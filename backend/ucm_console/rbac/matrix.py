@@ -16,6 +16,7 @@ _ACTIONS = (
     ("instance.open", 1, "yes", "in_scope", "in_scope"),
     ("instances.manage", 1, "yes", "no", "no"),
     ("instances.trust", 1, "yes", "no", "no"),
+    ("instances.poll", 1, "yes", "in_scope", "no"),
     ("instances.operate", 2, "yes", "in_scope", "no"),
     ("console.administer", 1, "yes", "no", "no"),
     ("fleet.export", 1, "yes", "in_scope", "in_scope"),

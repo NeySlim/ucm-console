@@ -199,7 +199,12 @@ def _serve_locked(cfg):
                 self.cfg.set(name, value)
 
         def load(self):
-            return create_app(cfg)
+            app = create_app(cfg)
+            if cfg.collector:
+                # one thread per worker; the lease lets only one of them poll
+                from .collector import scheduler
+                scheduler.start_thread(app)
+            return app
 
     Server().run()
     return 0

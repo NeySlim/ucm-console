@@ -1,0 +1,74 @@
+"""Once an hour the collector reads its key again: expiry and scopes refreshed, anything wider flagged, never erased."""
+import json
+
+from tests.support.collector import instance, poll, state
+from tests.support.fake_instance import FakeInstance
+
+pytest_plugins = ("tests.support.loopback", "tests.support.inventory", "tests.support.collector_fixtures")
+
+LIST = "/api/v2/account/apikeys"
+VERIFY = "/api/v2/auth/verify"
+
+
+def _verifies(fake):
+    return [r for r in fake.requests() if r[1] == VERIFY]
+
+
+def test_key_expiry_and_scopes_are_refreshed(admin, fake_instance, enrolled, collector):
+    clock = admin.env.clock
+    poll(collector, enrolled)
+    read = len(_verifies(fake_instance))
+    fake_instance.expires_at = "2028-03-01T00:00:00Z"
+    fake_instance.permissions = ("read:instance", "write:backups")
+    fake_instance.allowed_networks = ["10.0.0.0/8"]
+    clock.advance(1800)
+    poll(collector, enrolled)
+    # within the hour: not read again
+    assert len(_verifies(fake_instance)) == read
+    assert instance(admin.env.app, enrolled)["key_expires_at"] == "2027-11-26T10:00:00Z"
+
+    clock.advance(1800)
+    poll(collector, enrolled)
+    assert len(_verifies(fake_instance)) == read + 1
+    row = instance(admin.env.app, enrolled)
+    assert row["key_expires_at"] == "2028-03-01T00:00:00Z"
+    assert json.loads(row["key_scopes"]) == ["read:instance", "write:backups"]
+    assert json.loads(row["key_networks"]) == ["10.0.0.0/8"]
+    assert state(admin.env.app, enrolled)["key_checked_at"] == clock.t
+    shown = admin.browser.get(f"/api/v1/instances/{enrolled}").get_json()["data"]
+    assert shown["key_expires_at"] == "2028-03-01T00:00:00Z"
+
+
+def test_wider_scope_is_flagged(admin, fake_instance, enrolled, collector):
+    fake_instance.permissions = ("read:instance", "admin:system")
+    poll(collector, enrolled)
+    kept = state(admin.env.app, enrolled)
+    assert {"code": "key_too_wide", "scopes": ["admin:system"]} in kept["key_flags"]
+    # flagged, not erased: the instance is still polled with it
+    row = instance(admin.env.app, enrolled)
+    assert row["api_key_sealed"] and json.loads(row["key_scopes"]) == ["read:instance", "admin:system"]
+    assert kept["state"] == "up"
+    view = admin.browser.get(f"/api/v1/instances/{enrolled}/state").get_json()["data"]
+    assert "key_too_wide" in [f["code"] for f in view["key"]["flags"]]
+
+
+def test_unknown_sibling_key_is_flagged_on_legacy_only(admin, fake_instance, enrolled, collector, loopback_seam):
+    poll(collector, enrolled)
+    assert "unknown_key" not in [f["code"] for f in state(admin.env.app, enrolled)["key_flags"]]
+    with FakeInstance(("b.instance.test",), generation="legacy") as legacy:
+        loopback_seam.add("b.instance.test", legacy)
+        legacy.respond(set={"instance_id": "b" * 32})
+        old = admin.added(legacy, name="old", url="https://b.instance.test")["id"]
+        poll(collector, old)
+        flags = state(admin.env.app, old)["key_flags"]
+        assert {"code": "unknown_key", "key_prefixes": ["ucm_ak_ZZZZ"]} in flags
+        assert "legacy_instance" in [f["code"] for f in flags]
+        assert instance(admin.env.app, old)["api_key_sealed"]
+
+
+def test_recent_instance_never_gets_a_list_request(admin, fake_instance, enrolled, collector):
+    for _ in range(3):
+        poll(collector, enrolled)
+        admin.env.clock.advance(3600)
+    assert len(_verifies(fake_instance)) >= 1 + 3
+    assert [r for r in fake_instance.requests() if r[1] == LIST] == []

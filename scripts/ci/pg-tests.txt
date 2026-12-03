@@ -37,3 +37,11 @@ tests/test_inventory_remove.py
 tests/test_inventory_export.py
 tests/test_inventory_scope.py
 tests/test_labels_api.py
+tests/test_collector_lease.py
+tests/test_collector_schedule.py
+tests/test_collector_states.py
+tests/test_collector_suspend.py
+tests/test_collector_key.py
+tests/test_collector_api.py
+tests/test_collector_hooks.py
+tests/test_collector_retention.py

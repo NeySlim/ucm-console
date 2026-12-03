@@ -95,6 +95,17 @@ Warnings, which do not refuse: `read_settings`, `key_no_network`, `key_no_expiry
 
 Refusals: 400 `invalid_instance`, `invalid_url`, `invalid_key`, `invalid_trust`, `invalid_label`, `fingerprint_required`, `name_mismatch`; 400 `keyTooWide` and `keyMissingScope` with `scopes`, the scopes in excess or missing (never the key; `keyTooWide` judges every scope the key holds on all CAs or on some, and every scope stored on the key); 400 `keyNotFound`; 409 `fingerprintMismatch` with the `certificate` presented now, `duplicate` with the `instance` already there (same `url` or same `instance_id`), `identity_changed` (`known`, `reported`: the key belongs to another instance), `identity_mismatch` (`reported`), `key_missing`, `changed` (another change came first: load the instance again); a diagnostic of the instance (`connect`, `timeout`, `tlsUntrusted`, `redirect`, `401`, `403network`, `403allowlist`, `503`, `noRoute`, `schema`, `tooLarge`, `invalid`; 502, with `params`) or `forbiddenAddress` (400).
 
+## Collector
+
+| Route | Role | Answer |
+|---|---|---|
+| `GET /collector` | any | `state` (`running`, `late`: no full round for three periods, `stopped`: no collector holds the lease), `last_round_at`, `period_seconds`, and `instances`: `answering` and `total` of the caller's scope (`?scope=<label>` narrows it) |
+| `GET /instances/<id>/state` | any | the last state the console holds (below); no request goes to the instance |
+| `GET /instances/<id>/history` | any | `retention_days` and `transitions` within it, newest first: `at`, `from`, `to`, `cause` |
+| `POST /instances/<id>/poll` | `fleet_operator` | 202, `requested_at`: the collector polls the instance at its next step; 429 `too_many_requests` (with `Retry-After`) within 10 s of the last request for that instance, 409 `suspended` (`tls_mismatch` or `identity_changed` not yet confirmed) or `key_missing` |
+
+The state of an instance: `state` (one of `pending`, `up`, `degraded`, `maintenance`, `safe_mode`, `down`, `auth_failed`, `tls_mismatch`, `identity_changed`, `unsupported`, see [ADMIN_GUIDE.md](ADMIN_GUIDE.md#instance-states)), `cause` (a typed code: `ok`, `healthDegraded`, `nodeLate`, `maintenance`, `identityChanged`, or a diagnostic of the instance client such as `down`, `timeout`, `401`, `tlsMismatch`, `503`, `noRoute`, `schema`), `detail` (bounded text of the last failure), `since`, `last_poll_at`, `last_answer_at`, `age_seconds` (since the last answer), `fresh` (true only when the last poll was answered within two periods), `failures` (consecutive), `next_poll_at`, `certificate_expires_at` (of the certificate the instance presented), `identity` (`confirmed`, or `unconfirmed` when the instance reports no `instance_id`), `suspended`, `data` (the last state the instance answered, reduced to the fields of its contract) and `key`: `checked_at` and `flags` (the warnings of enrolment, `key_too_wide` with `scopes`, `key_missing_scope`, `key_not_found`, `unknown_key` with `key_prefixes` on UCM 3.1 to 3.4, `key_check_failed`).
+
 ## Labels
 
 | Route | Role | Answer |
@@ -113,7 +124,7 @@ A label is `key:value` or one word, lower case letters, digits, `.`, `_` and `-`
 | `GET /settings` | | | every setting and its value |
 | `PUT /settings` | yes | an object of settings | every setting; 400 `unknown_setting`, `invalid_setting`, `would_lock_out` |
 
-The settings of sign-in and sessions are listed in [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
+The settings of sign-in, sessions and the collector are listed in [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
 
 ## Audit log
 
@@ -181,6 +192,7 @@ The `action` of an entry is one of these codes, the same everywhere (filters, ex
 | `inventory_exported` | `ok` | inventory exported as CSV (`count`, `label`) |
 | `label_created`, `label_renamed`, `label_deleted` | `ok`, `refused` | label created, renamed (`before` and `after`) or deleted; a deletion refused while a scope or an objective uses it |
 | `scope_changed` | `ok`, `refused` | scope of an operator changed (`before` and `after`) or refused (`reason`: `scope_empty`, `invalid_scope`) |
+| `poll_requested` | `ok`, `refused` | "poll now" asked for an instance, or refused (`reason`: `too_many_requests`, `suspended`, `key_missing`) |
 | `out_of_scope` | `refused` | a request named an instance outside the operator's scope (`details.known: true`) or one that does not exist (`known: false`); `details.action` names the route |
 
 An action of the console that is not in this list is refused before anything is written.
