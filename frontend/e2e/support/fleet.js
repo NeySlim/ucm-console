@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { apiContext, call, freshAddress, passwordStep, signedInState } from './real.js'
+import { request as playwrightRequest } from '@playwright/test'
+import { apiContext, call, freshAddress, passwordStep, signedInState, stepNow, totpAt } from './real.js'
 import { control } from './enroll.js'
 
 // The simulated fleet scripts/ci/e2e.sh enrols in `fleet` mode (e2e/fleet): the accounts it made, the
@@ -42,6 +43,41 @@ export function account(role) {
     writeFileSync(FILE(), JSON.stringify(all))
     return { ...mine, backupCodes: [code] }
   })
+}
+
+/**
+ * A TOTP code of `role` at a step later than any taken through this file: the console accepts each step once and
+ * in order, so the step is claimed under the lock, then the code waits until the console's window holds it.
+ */
+export async function totpCode(role) {
+  const { step, secret } = locked(() => {
+    const all = JSON.parse(readFileSync(FILE(), 'utf8'))
+    const mine = all.accounts[role]
+    mine.lastStep = Math.max(stepNow(), (mine.lastStep ?? -1) + 1)
+    writeFileSync(FILE(), JSON.stringify(all))
+    return { step: mine.lastStep, secret: mine.secret }
+  })
+  while (stepNow() < step - 1) await new Promise((r) => setTimeout(r, 500))
+  return totpAt(secret, step)
+}
+
+/** A signed-in session of `role` by its TOTP (no backup code spent), whose cookies other contexts can take. */
+export async function totpState(baseURL, role) {
+  const api = await apiContext(baseURL)
+  try {
+    const { csrf } = await passwordStep(api, fleet().accounts[role])
+    await call(api, 'POST', '/auth/second-factor', { data: { code: await totpCode(role) }, csrf })
+    return await api.storageState()
+  } finally {
+    await api.dispose()
+  }
+}
+
+/** An API session `{ api, csrf }` on the cookies of `state` (from totpState), from an address of its own. */
+export async function stateSession(baseURL, state) {
+  const api = await playwrightRequest.newContext({ baseURL, storageState: state, ignoreHTTPSErrors: true, extraHTTPHeaders: { 'X-Forwarded-For': freshAddress() } })
+  const { data } = await call(api, 'GET', '/auth/session')
+  return { api, csrf: data.csrf_token }
 }
 
 /** A browser context of `role`, signed in by the API, on its own client address, with the page opened. */

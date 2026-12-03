@@ -10,7 +10,7 @@ import { defineConfig, devices } from '@playwright/test'
 const PORT = Number(process.env.CONSOLE_E2E_PORT || 4173)
 const REAL_URL = process.env.CONSOLE_E2E_URL || ''
 const REAL_SPECS = /(^|[\\/])(auth|account|admin|audit|enroll|shots-auth|shots-admin|shots-audit|shots-enroll)\.spec\.js$/
-const FLEET_SPECS = /(^|[\\/])(fleet|shots-grid)\.spec\.js$/
+const FLEET_SPECS = /(^|[\\/])(fleet|shots-grid|posture-views|objectives|shots-posture)\.spec\.js$/
 const FLEET = process.env.CONSOLE_E2E_FLEET ? REAL_URL : ''
 const executablePath = process.env.CONSOLE_E2E_CHROMIUM || undefined
 // one raster thread, no GPU: the same pixels at every run (the grid's files are compared by hash)
