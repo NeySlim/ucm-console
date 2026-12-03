@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  backend:
-    name: Backend (pytest)
+  backend-sqlite:
+    name: Backend (SQLite)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -22,17 +22,47 @@ jobs:
         with:
           python-version: '3.13'
           cache: 'pip'
-          cache-dependency-path: backend/requirements-dev.txt
+          cache-dependency-path: backend/requirements-dev.lock
 
       - name: Install dependencies
-        run: pip install -r backend/requirements-dev.txt
+        run: pip install --require-hashes -r backend/requirements-dev.lock
 
-      - name: Pyflakes gate (ruff)
-        run: ruff check backend/ --select F
+      - name: Pyflakes gate and tests
+        run: bash scripts/ci/backend.sh
 
-      - name: Run tests
-        working-directory: backend
-        run: pytest
+  backend-postgres:
+    name: Backend (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CONSOLE_TEST_PG_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+          cache-dependency-path: backend/requirements-dev.lock
+
+      - name: Install dependencies
+        run: pip install --require-hashes -r backend/requirements-dev.lock
+
+      - name: Tests on PostgreSQL
+        run: bash scripts/ci/pg.sh
 
   frontend:
     name: Frontend (lint, vitest, build)
@@ -52,14 +82,28 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: Lint
-        working-directory: frontend
-        run: npm run lint
+      - name: Lint, tests, build
+        run: bash scripts/ci/frontend.sh
 
-      - name: Unit tests
-        working-directory: frontend
-        run: npm test
+  hygiene:
+    name: Hygiene (pins, locks, lists, text)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
-      - name: Build
-        working-directory: frontend
-        run: npm run build
+      - name: Actions pinned by SHA
+        run: bash scripts/ci/check-action-pins.sh
+
+      - name: Dependency locks up to date
+        run: bash scripts/ci/check-locks.sh
+
+      - name: Database tests listed for PostgreSQL
+        run: bash scripts/ci/check-pg-list.sh
+
+      - name: Public text
+        env:
+          BASE: origin/${{ github.base_ref || 'main' }}
+        run: bash scripts/ci/check-public-text.sh
