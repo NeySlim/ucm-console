@@ -223,19 +223,23 @@ def read_head(conn):
     return {"rank": row.rank, "hash": row.hash}
 
 
+def read_page(conn, after, last_rank):
+    """Up to PAGE entries of rank above `after` and up to `last_rank`, in order."""
+    return [from_row(row) for row in conn.execute(
+        select(audit_log).where(audit_log.c.rank > after, audit_log.c.rank <= last_rank)
+        .order_by(audit_log.c.rank).limit(PAGE)
+    ).all()]
+
+
 def iter_entries(conn, last_rank):
     """Entries of rank 1 to last_rank, in order, read page by page."""
     after = 0
     while after < last_rank:
-        page = conn.execute(
-            select(audit_log).where(audit_log.c.rank > after, audit_log.c.rank <= last_rank)
-            .order_by(audit_log.c.rank).limit(PAGE)
-        ).all()
+        page = read_page(conn, after, last_rank)
         if not page:
             return
-        for row in page:
-            yield from_row(row)
-        after = page[-1].rank
+        yield from page
+        after = page[-1]["rank"]
 
 
 def verify_database(engine):
