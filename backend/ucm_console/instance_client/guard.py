@@ -16,6 +16,8 @@ CLOUD_METADATA = frozenset(ipaddress.ip_address(a) for a in (
     "192.0.0.192",       # Oracle Cloud
     "169.254.42.42",     # Scaleway
     "fd00:ec2::254",     # AWS IPv6
+    "fd00:ec2::23",      # AWS EKS Pod Identity Agent, IPv6 (IPv4 169.254.170.23 is link-local)
+    "fd20:ce::254",      # GCP IPv6 (IPv6-only instances)
     "fd00:42::42",       # Scaleway IPv6
 ))
 

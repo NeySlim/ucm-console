@@ -51,6 +51,8 @@ REFUSED = {
     "metadata-alibaba": "100.100.100.200",
     "metadata-oracle": "192.0.0.192",
     "metadata-v6": "fd00:ec2::254",
+    "metadata-gcp-v6": "fd20:ce::254",
+    "metadata-eks-pod-identity-v6": "fd00:ec2::23",
     "unspecified": "0.0.0.0",
     "unspecified-v6": "::",
     "multicast": "224.0.0.251",

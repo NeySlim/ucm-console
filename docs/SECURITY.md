@@ -68,7 +68,7 @@ The check is made right after the TLS handshake and before the request is writte
 The name of an instance is resolved once per call, the addresses it gives are checked, and the connection goes to one of those addresses: the name is never resolved a second time. If any address is refused, the instance is refused (`forbiddenAddress`):
 
 - loopback, link-local, unspecified and multicast addresses;
-- cloud metadata endpoints (AWS, Azure, GCP, DigitalOcean, Alibaba, Oracle, Scaleway, in IPv4 and IPv6);
+- cloud metadata endpoints (AWS with its EKS Pod Identity Agent, Azure, GCP, DigitalOcean, Alibaba, Oracle, Scaleway, in IPv4 and IPv6);
 - the same addresses written in an IPv6 form that carries an IPv4 address (mapped, compatible, 6to4, Teredo, NAT64, ISATAP);
 - the console's own addresses (the address of `CONSOLE_BIND`, and any address this host can bind; on a host that binds any address, `ip_nonlocal_bind`, the addresses of its interfaces).
 
