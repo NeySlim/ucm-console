@@ -1,5 +1,8 @@
 """A changed certificate or identity stops every request until a console_admin confirms; a null identity does not."""
 import pytest
+from sqlalchemy import text
+
+from ucm_console import db
 
 from tests.support.collector import instance, make_collector, poll, state, state_requests, transitions
 from tests.support.fake_instance import make_certificate, state_answer
@@ -48,6 +51,9 @@ def test_identity_change_keeps_nothing_of_the_other_instance(admin, fake_instanc
     poll(collector, enrolled)
     kept, enrolled_row = state(admin.env.app, enrolled), instance(admin.env.app, enrolled)
     admin.env.clock.advance(60)
+    with db.engine_of(admin.env.app).begin() as conn:
+        # a value no certificate of this instance gives: the other instance's must not replace it
+        conn.execute(text("UPDATE instance_state SET cert_expires_at = 12345 WHERE instance_id = :i"), {"i": enrolled})
     mode = state_answer("system_instance_ha")["mode"]
     fake_instance.respond(set={"instance_id": "f" * 32, "version": "9.9.9", "mode": mode})
     poll(collector, enrolled)
@@ -55,6 +61,7 @@ def test_identity_change_keeps_nothing_of_the_other_instance(admin, fake_instanc
     assert (after["state"], after["cause"], after["identity"]) == ("identity_changed", "identityChanged",
                                                                    "unconfirmed")
     assert (after["data"], after["last_answer_at"]) == (kept["data"], kept["last_answer_at"])
+    assert after["cert_expires_at"] == 12345
     assert (row["version"], row["ha"]) == (enrolled_row["version"], enrolled_row["ha"]) != ("9.9.9", 1)
 
 

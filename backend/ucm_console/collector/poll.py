@@ -161,7 +161,7 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
                     columns, flags = _reread_key(client, target, bool(mode.get("ha")), now)
                     instance_columns.update(columns)
                     values.update(key_checked_at=int(now), key_flags=json.dumps(flags))
-        if cert is not None:
+        if cert is not None and judgement.state != states.IDENTITY_CHANGED:
             values["cert_expires_at"] = _epoch(cert.not_after)
         state = judgement.state or previous
         cause = judgement.cause if judgement.state else (before["cause"] if before else None)
