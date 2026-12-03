@@ -1,0 +1,115 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import Audit from './index.jsx'
+import { fakeApi, ok } from '../admin/testing.js'
+import { renderWithSession } from '../../test-utils.jsx'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const entry = (rank, action, result, extra = {}) => ({
+  rank, at: `2026-12-02T23:${String(10 + rank).padStart(2, '0')}:00.000Z`, actor: '1', role: 'console_admin', address: '198.51.100.31',
+  user_agent: 'Firefox', action, result, instance_id: null, instance_name: null, details: null,
+  prev_hash: `${rank - 1}`.padStart(64, '0'), hash: `${rank}`.padStart(64, 'a'), ...extra,
+})
+const ENTRIES = [
+  entry(4, 'operator_created', 'ok', { details: { operator_id: 2, username: 'sortega', role: 'fleet_operator' } }),
+  entry(3, 'out_of_scope', 'refused', { actor: '2', instance_id: '7', instance_name: 'Lab cluster' }),
+  entry(2, 'sign_in_failed', 'failed', { actor: 'system', details: { note: '<img src=x onerror=alert(1)>' }, user_agent: '<b>curl</b>' }),
+  entry(1, 'sign_in', 'ok'),
+]
+
+/** GET /audit filters as the server does; verify answers each of `verdicts` in turn. */
+function server(verdicts = []) {
+  const queue = [...verdicts]
+  return fakeApi((c) => {
+    if (c.path === '/operators') return ok([{ id: 1, username: 'dmoreau' }, { id: 2, username: 'sortega' }])
+    if (c.path === '/audit') {
+      const found = ENTRIES.filter((e) => (!c.query.action || e.action === c.query.action) && (!c.query.result || e.result === c.query.result))
+      return ok({ entries: found, total: found.length, page: 1, per_page: 50 })
+    }
+    if (c.path === '/audit/verify' && c.method === 'POST') return ok(queue.shift())
+    const rank = c.path.match(/^\/audit\/(\d+)$/)?.[1]
+    if (rank) return ok(ENTRIES.find((e) => e.rank === Number(rank)))
+    return null
+  })
+}
+
+async function open(verdicts) {
+  const api = server(verdicts)
+  vi.stubGlobal('fetch', api.fetch)
+  renderWithSession(<Audit />, { path: '/audit' })
+  await screen.findByText('Operator created')
+  return api
+}
+
+const actionsShown = () => screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[2].textContent)
+
+describe('Audit log', () => {
+  it('lists the entries with their operator, target and outcome', async () => {
+    await open()
+    expect(screen.getByRole('heading', { level: 1, name: 'Audit log' })).toBeInTheDocument()
+    expect(screen.getByText('4 entries')).toBeInTheDocument()
+    const rows = screen.getAllByRole('row')
+    expect(within(rows[1]).getAllByRole('cell').map((c) => c.textContent).slice(1)).toEqual(['dmoreau', 'Operator created', 'sortega', 'Succeeded', '198.51.100.31'])
+    expect(within(rows[2]).getAllByRole('cell').map((c) => c.textContent).slice(1, 5)).toEqual(['sortega', 'Request outside scope', 'Lab cluster', 'Refused'])
+    expect(within(rows[3]).getAllByRole('cell')[4]).toHaveTextContent('Failed')
+  })
+
+  it('filters by action and result', async () => {
+    const api = await open()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Action' }), { target: { value: 'sign_in_failed' } })
+    await waitFor(() => expect(actionsShown()).toEqual(['Failed sign-in']))
+    expect(api.calls.at(-1).query).toMatchObject({ action: 'sign_in_failed', page: '1' })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Action' }), { target: { value: '' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Outcome' }), { target: { value: 'refused' } })
+    await waitFor(() => expect(actionsShown()).toEqual(['Request outside scope']))
+    expect(api.calls.at(-1).query).toMatchObject({ result: 'refused' })
+    expect(api.calls.at(-1).query.action).toBeUndefined()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Action' }), { target: { value: 'sign_in' } })
+    expect(await screen.findByText('No entry matches')).toBeInTheDocument()
+    expect(api.calls.filter((c) => c.path === '/audit').every((c) => c.query.scope === undefined)).toBe(true)
+  })
+
+  it('chain verified and chain broken states', async () => {
+    await open([{ valid: true, count: 4, first_bad_rank: null, reason: null }, { valid: false, count: 1, first_bad_rank: 2, reason: 'hash' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Verify the chain' }))
+    expect(await screen.findByText('Chain intact: 4 entries verified.')).toBeInTheDocument()
+    expect(screen.getByText('Chain verified up to the last entry.')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Verify the chain' }))
+    const broken = await screen.findByRole('alert')
+    expect(broken).toHaveTextContent('Chain broken at entry 2: the entry or the one before it was altered.')
+    expect(broken).toHaveClass('bad')
+    expect(screen.queryByText(/Chain intact/)).toBeNull()
+    expect(screen.queryByText('Chain verified up to the last entry.')).toBeNull()
+    fireEvent.click(within(broken).getByRole('button'))
+    expect(await screen.findByRole('dialog', { name: '#2 Failed sign-in' })).toBeInTheDocument()
+  })
+
+  it('entry detail is text', async () => {
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: 'Failed sign-in' }))
+    const dialog = screen.getByRole('dialog', { name: '#2 Failed sign-in' })
+    expect(within(dialog).getByText(/<img src=x onerror=alert\(1\)>/)).toBeInTheDocument()
+    expect(within(dialog).getByText('<b>curl</b>')).toBeInTheDocument()
+    expect(dialog.querySelector('img, b:not(.nm)')).toBeNull()
+    expect(within(dialog).getByText('2'.padStart(64, 'a'))).toBeInTheDocument()
+    expect(within(dialog).getByText('1'.padStart(64, '0'))).toBeInTheDocument()
+    expect(within(dialog).getByText('Chain hash')).toBeInTheDocument()
+    expect(within(dialog).getByText('Previous hash')).toBeInTheDocument()
+  })
+
+  it('no edit or delete control', async () => {
+    const api = await open([{ valid: true, count: 4 }])
+    fireEvent.click(screen.getByRole('button', { name: 'Verify the chain' }))
+    await screen.findByText('Chain intact: 4 entries verified.')
+    fireEvent.click(screen.getByRole('button', { name: 'Operator created' }))
+    await screen.findByRole('dialog')
+    const controls = [...screen.queryAllByRole('button'), ...screen.queryAllByRole('link'), ...screen.queryAllByRole('textbox')]
+    const names = controls.map((c) => `${c.getAttribute('aria-label') || ''} ${c.textContent}`.trim())
+    expect(names.filter((n) => /edit|delete|remove|modify|change|save|clear/i.test(n))).toEqual([])
+    expect(screen.getByRole('link', { name: 'Export the log' })).toHaveAttribute('href', '/api/v1/audit/export.csv')
+    expect(screen.getByRole('link', { name: 'JSON' })).toHaveAttribute('href', '/api/v1/audit/export.json')
+    expect(api.writes().map((c) => `${c.method} ${c.path}`)).toEqual(['POST /audit/verify'])
+  })
+})

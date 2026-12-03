@@ -1,0 +1,77 @@
+/*
+ * Administration and audit log: the mockup's report cards as tiles, UCM's tabs, set groups and save bar,
+ * on UCM's tokens only (tokens.css); nothing here defines a colour of its own.
+ */
+.admin-tiles { list-style: none; margin: 0; padding: 0; }
+.admin-tiles li { display: flex; min-width: 0; }
+.admin-tiles .rcard { flex: 1; min-height: 84px; }
+.admin-tiles .rcard:hover { background: var(--hover); }
+:root[data-theme="aurore"] .admin-tiles .rcard:hover { --surf: var(--hover); }
+
+.admin-tabs { margin-bottom: 14px; flex-wrap: wrap; gap: 4px 20px; }
+.admin-tabs .ui-tab[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+.linkish { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.linkish:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+button.linkish.nm { font-weight: 600; }
+.admin-lead { font-size: 12px; line-height: 1.6; margin-bottom: 12px; max-width: 92ch; }
+.admin-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.admin-filters input[type="search"] { flex: 1 1 240px; max-width: 360px; min-height: 34px; }
+.admin-split { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.admin-split.open { grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); }
+.inspector .body { display: flex; flex-direction: column; gap: 16px; }
+.inspector-edit { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.inspector-acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.admin-guard { margin-top: -8px; }
+.admin-about { margin-bottom: 4px; }
+.admin-about .mono { color: var(--muted); }
+.row-acts { display: inline-flex; gap: 6px; justify-content: flex-end; }
+
+.create-form { display: flex; flex-direction: column; gap: 14px; }
+.radio-cards, .scope-editor { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.radio-cards legend, .scope-editor legend { margin-bottom: 6px; padding: 0; }
+.radio-card { display: flex; align-items: flex-start; gap: 10px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); cursor: pointer; }
+.radio-card:hover { background: var(--hover); }
+.radio-card.on { border-color: var(--accent); background: var(--selected); }
+.radio-card input { margin-top: 2px; }
+.radio-card span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.radio-card b { font-weight: 600; }
+.radio-card small { font-size: 12px; line-height: 1.5; color: var(--muted); }
+.scope-kinds { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.scope-values { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 12px; max-height: 200px; overflow-y: auto; padding: 4px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); }
+.temporary { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.temporary .secret { display: block; max-width: 100%; padding: 8px 10px; background: var(--raised); border: 1px solid var(--line); border-radius: 4px; font-size: 13px; letter-spacing: .5px; overflow-wrap: anywhere; }
+
+.role-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.role-list li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--raised); }
+.role-list b { font-weight: 600; }
+.role-list .muted { font-size: 12px; line-height: 1.6; }
+.role-matrix tbody th { font-weight: 400; text-align: left; padding: 3px 14px; border-bottom: 1px solid var(--line); height: var(--row); }
+.role-matrix tr:last-child th { border-bottom: 0; }
+.role-cell { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+
+.set-group { display: grid; grid-template-columns: minmax(160px, 240px) minmax(0, 1fr); gap: 10px 24px; padding: 16px; border-bottom: 1px solid var(--line); }
+.set-group h3 { font-size: 13px; font-weight: 600; padding-top: 2px; }
+.set-fields { display: flex; flex-direction: column; gap: 14px; max-width: 560px; min-width: 0; }
+.with-unit { display: flex; align-items: flex-end; gap: 8px; }
+.with-unit .ui-field { flex: 0 1 180px; }
+.with-unit .unit { padding-bottom: 10px; font-size: 12px; }
+.settings-savebar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 10px 16px; background: var(--raised); border-top: 1px solid var(--line); border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; font-size: 12px; }
+.settings-savebar .acts { display: flex; gap: 8px; margin-left: auto; }
+
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: 12px; }
+.pager .muted { margin-right: auto; }
+.audit-detail .hash { font-size: 12px; overflow-wrap: anywhere; }
+.audit-detail .details { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; max-height: 260px; overflow-y: auto; }
+.note { margin-bottom: 14px; }
+.note .linkish { text-align: left; color: var(--text); }
+
+@media (max-width: 1180px) { .admin-split.open { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) {
+  .admin-filters { padding: 10px 12px; }
+  .admin-filters input[type="search"] { max-width: none; }
+  .set-group { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+  .settings-savebar { padding: 10px 12px; }
+  .role-matrix th, .role-matrix td { padding-left: 8px; padding-right: 8px; }
+  .role-cell { white-space: normal; }
+  .pager { padding: 10px 12px; }
+}
