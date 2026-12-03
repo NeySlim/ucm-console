@@ -187,7 +187,8 @@ def _edit_input(body):
         "url": enroll.canonical_url(body["url"]) if "url" in body else None,
         "trust": enroll.trust_of(body["trust"]) if "trust" in body else None,
         "labels": labels.normalise_list(body["labels"]) if "labels" in body else None,
-        "fingerprint": body.get("fingerprint"),
+        # checked here, so a request without it is refused before the fresh code is spent
+        "fingerprint": enroll.fingerprint_of(body.get("fingerprint")) if {"url", "trust"} & set(body) else None,
     }
 
 

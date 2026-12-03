@@ -153,3 +153,16 @@ def test_key_of_another_instance_is_refused(admin, fake_instance):
     assert resp.status_code == 409
     assert resp.get_json()["error"] == {"code": "identity_changed", "message": resp.get_json()["error"]["message"],
                                         "known": data["instance_id"], "reported": "e" * 32}
+
+
+def test_a_missing_fingerprint_leaves_the_code_unspent(admin, fake_instance, second_instance):
+    data = admin.added(fake_instance)
+    second_instance.respond()
+    code = admin.code()
+    path = f"/api/v1/instances/{data['id']}"
+    for body in ({"url": B_URL}, {"trust": {"mode": "system"}}, {"url": B_URL, "fingerprint": "nope"}):
+        resp = admin.browser.patch(path, json=body, headers=code)
+        assert resp.status_code == 400 and resp.get_json()["error"]["code"] == "fingerprint_required"
+    resp = admin.browser.patch(path, json={"url": B_URL, "fingerprint": second_instance.certificate.sha256},
+                               headers=code)
+    assert resp.status_code == 200, resp.get_json()
