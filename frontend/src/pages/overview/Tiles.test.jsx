@@ -16,7 +16,9 @@ describe('Tiles', () => {
     expect(within(tileOf('Instances answering')).getByText('4 to look at')).toBeInTheDocument()
     expect(tileOf('Instances answering').querySelector('.v')).toHaveTextContent('8 / 12')
     expect(tileOf('Authorities').querySelector('.v')).toHaveTextContent('8 / 12')
-    expect(within(tileOf('Authorities')).getByText('None expires within 90 days')).toBeInTheDocument()
+    // 4 unread and nothing found: "Not read", never "None expires within 90 days"
+    expect(within(tileOf('Authorities')).getByText('Not read', { selector: 'span' })).toBeInTheDocument()
+    expect(within(tileOf('Authorities')).queryByText('None expires within 90 days')).toBeNull()
     expect(tileOf('Backups within objective').querySelector('.v')).toHaveTextContent('6 / 12')
     expect(within(tileOf('Backups within objective')).getByText('Objective set per label')).toBeInTheDocument()
     expect(tileOf('On the current release').querySelector('.v')).toHaveTextContent('3 / 12')
@@ -32,6 +34,13 @@ describe('Tiles', () => {
     expect(screen.getByText('3 instances with a CA expiring within 90 days')).toBeInTheDocument()
     expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'bad')
     expect(screen.getByText('All answer')).toBeInTheDocument()
+  })
+
+  it('says none within 90 days only when every instance was read', () => {
+    const tiles = { ...OVERVIEW.tiles, by_dimension: { ...OVERVIEW.tiles.by_dimension, expiry: { ok: 12, watch: 0, action: 0, unread: 0 } } }
+    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 12, total: 12 }} current={{}} />)
+    expect(within(tileOf('Authorities')).getByText('None expires within 90 days')).toBeInTheDocument()
+    expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'ok')
   })
 
   it('does not render live certificates or campaign', () => {

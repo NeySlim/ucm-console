@@ -60,6 +60,9 @@ export default function Backups() {
   const read = (byVerdict.ok ?? 0) + (byVerdict.watch ?? 0) + (byVerdict.action ?? 0)
   const failed = byCode.backup_failed ?? 0
   const unscheduled = byCode.backup_not_scheduled ?? 0
+  // with unread instances and no finding, "none" and "in order" are not known: the tiles say "Not read"
+  const unknown = (byVerdict.unread ?? 0) > 0 && (byVerdict.watch ?? 0) === 0 && (byVerdict.action ?? 0) === 0
+  const notRead = t('posture:phrase.notRead')
   const table = objectives.status === 'ready' ? objectives.data : null
   const set = table?.objectives?.length
     ? t('posture:backups.tileWithinSub', { objectives: table.objectives.map((o) => `${o.label} ${hoursText(t, o.backup_max_age_hours)}`).join(', '), default: hoursText(t, table.default_hours) })
@@ -113,15 +116,20 @@ export default function Backups() {
                   {byVerdict.ok ?? 0} <small>/ {read}</small>
                 </>
               }
-              sub={set}
-              verdict={(byVerdict.ok ?? 0) === read ? 'ok' : 'warn'}
+              sub={read === 0 && unknown ? notRead : set}
+              verdict={unknown ? 'na' : (byVerdict.ok ?? 0) === read ? 'ok' : 'warn'}
             />
-            <Tile label={t('posture:backups.tileFailed')} value={failed} sub={t(failed ? 'posture:backups.tileFailedSub' : 'posture:backups.tileFailedNone')} verdict={failed ? 'bad' : 'ok'} />
+            <Tile
+              label={t('posture:backups.tileFailed')}
+              value={failed}
+              sub={failed ? t('posture:backups.tileFailedSub') : unknown ? notRead : t('posture:backups.tileFailedNone')}
+              verdict={failed ? 'bad' : unknown ? 'na' : 'ok'}
+            />
             <Tile
               label={t('posture:backups.tileUnscheduled')}
               value={unscheduled}
-              sub={t(unscheduled ? 'posture:backups.tileUnscheduledSub' : 'posture:backups.tileUnscheduledNone')}
-              verdict={unscheduled ? 'bad' : 'ok'}
+              sub={unscheduled ? t('posture:backups.tileUnscheduledSub') : unknown ? notRead : t('posture:backups.tileUnscheduledNone')}
+              verdict={unscheduled ? 'bad' : unknown ? 'na' : 'ok'}
             />
             <Tile label={t('posture:backups.tileUnread')} value={byVerdict.unread ?? 0} sub={t('posture:backups.tileUnreadSub')} to="/instances" />
           </div>
