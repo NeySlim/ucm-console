@@ -154,14 +154,15 @@ test('the rail count matches the open list', async ({ browser, baseURL }) => {
         return [shown, open, total].join(' ')
       }, { timeout: 60000 })
       .toMatch(/^(\d+) \1 \1$/)
-    await expect(badge).toBeVisible()
-    const shown = Number(await badge.textContent())
-    expect(shown).toBeGreaterThan(0)
-    await expect(badge).toHaveAttribute('aria-label', `${shown} alert${shown === 1 ? '' : 's'} not acknowledged`)
-    // the alert acknowledged above stays in the filter "Open · N" (every live alert), never in the badge
-    const acknowledged = await page.locator('tbody [data-state="acknowledged"]').count()
-    expect(acknowledged).toBeGreaterThan(0)
-    await expect(page.getByRole('link', { name: `Open · ${shown + acknowledged}`, exact: true })).toBeVisible()
+    // the alert acknowledged above stays in the filter "Open · N" (every live alert), never in the badge; the badge,
+    // its label, the rows and the filter are read in one pass, as the badge refreshes on its own
+    await expect.poll(async () => {
+      const shown = (await badge.count()) ? Number(await badge.textContent()) : 0
+      const label = (await badge.count()) ? await badge.getAttribute('aria-label') : null
+      const acknowledged = await page.locator('tbody [data-state="acknowledged"]').count()
+      const filter = await page.getByRole('link', { name: `Open · ${shown + acknowledged}`, exact: true }).count()
+      return [shown > 0, label === `${shown} alert${shown === 1 ? '' : 's'} not acknowledged`, acknowledged > 0, filter === 1].join(' ')
+    }, { timeout: 30000 }).toBe('true true true true')
     // the operator of client:a: its own scope's count
     const operator = await pageOf(browser, baseURL, 'fleet_operator')
     try {

@@ -1,4 +1,5 @@
-"""The life of an alert: opened by three concordant reads of a cause, closed by three reads without it."""
+"""The life of an alert: opened by three concordant reads of a cause (the first, for the link cause of a suspended
+instance), closed by three reads without it."""
 from sqlalchemy import text
 
 from ..collector import states
