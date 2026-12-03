@@ -20,6 +20,7 @@ export default function Tiles({ tiles, answering, current }) {
   const dims = tiles?.by_dimension || {}
   const total = tiles?.instances ?? null
   const expiry = dims.expiry
+  // over the instances whose backup was read, as on the Backups page
   const backup = dims.backup
   const version = dims.version
   const releases = Object.values(current || {}).map((c) => c?.version).filter((v) => typeof v === 'string' && v)
@@ -33,6 +34,10 @@ export default function Tiles({ tiles, answering, current }) {
   }
 
   const ca90 = expiry?.action ?? 0
+  // nothing within 90 days is only said of what was read: unread instances without a finding read "Not read"
+  const caSub = ca90 > 0
+    ? t('overview:tiles.ca90', { count: ca90 })
+    : (expiry?.watch ?? 0) === 0 && (expiry?.unread ?? 0) > 0 ? t('posture:phrase.notRead') : t('overview:tiles.noneWithin90')
   return (
     <div className="tiles">
       <Tile
@@ -45,13 +50,13 @@ export default function Tiles({ tiles, answering, current }) {
       <Tile
         label={t('overview:tiles.authorities')}
         value={<Figure value={expiry?.ok} of={total} />}
-        sub={ca90 > 0 ? t('overview:tiles.ca90', { count: ca90 }) : t('overview:tiles.noneWithin90')}
+        sub={caSub}
         verdict={worstOf(expiry)}
         to="/expiry"
       />
       <Tile
         label={t('overview:tiles.backups')}
-        value={<Figure value={backup?.ok} of={total} />}
+        value={<Figure value={backup?.ok} of={backup ? (backup.ok ?? 0) + (backup.watch ?? 0) + (backup.action ?? 0) : null} />}
         sub={t('overview:tiles.objectivePerLabel')}
         verdict={worstOf(backup)}
         to="/backups"

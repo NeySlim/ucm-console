@@ -16,7 +16,7 @@ export default function Identity({ instance, state }) {
   let fipsText = ABSENT
   if (fips && typeof fips.requested === 'boolean') {
     if (!fips.requested) fipsText = t('instances:identity.fipsOff')
-    else fipsText = fips.active ? t('instances:identity.fipsActive') : t('posture:code.fips_inactive')
+    else fipsText = fips.active ? t('instances:identity.fipsActive') : t('posture:phrase.fipsInactive')
   }
   return (
     <Card title={t('instances:identity.title')} data-card="identity">

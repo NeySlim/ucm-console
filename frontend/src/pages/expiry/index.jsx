@@ -7,7 +7,8 @@ import Icon from '../../components/Icon.jsx'
 import PageHeader from '../../components/PageHeader.jsx'
 import { VerdictMark } from '../../components/Verdict.jsx'
 import Horizon from './Horizon.jsx'
-import { KINDS, objectText, urgency, whenText } from './lines.js'
+import { KINDS, objectText, whenText } from './lines.js'
+import { urgencyOf } from './urgency.js'
 import { useScopedGet } from './shared.js'
 import '../../styles/views.css'
 
@@ -18,7 +19,7 @@ const HORIZONS = [
 ]
 const DEFAULT_HORIZON = 90
 const KIND_NAME = Object.fromEntries(KINDS)
-const RENEWAL = { on_the_instance: 'posture:expiry.renewalOnInstance', by_hand_on_the_instance: 'posture:expiry.renewalByHand' }
+const RENEWAL = { on_the_instance: 'posture:expiry.renewalByHandOnly', by_hand_on_the_instance: 'posture:expiry.renewalByHand' }
 
 /** Expiry: what stops working on a date within the chosen horizon, across the chosen scope, soonest first. */
 export default function Expiry() {
@@ -49,13 +50,13 @@ export default function Expiry() {
         <>
           {/* a CA date from a state not read again is the last one known: never shown as current */}
           {l.kind === 'ca' && l.fresh === false ? <><VerdictMark value="na" />{' '}</> : null}
-          <time className={`strong ${urgency(l.days) ? `t-${urgency(l.days)}` : ''}`.trim()} dateTime={l.expires_at} title={l.expires_at}>
+          <time className={`strong ${urgencyOf(l.kind, l.days) ? `t-${urgencyOf(l.kind, l.days)}` : ''}`.trim()} dateTime={l.expires_at} title={l.expires_at}>
             {whenText(t, l.days)}
           </time>
         </>
       ),
     },
-    { key: 'renewal', label: t('posture:expiry.colRenewal'), render: (l) => <span className="muted">{t(RENEWAL[l.renewal] ?? 'posture:expiry.renewalOnInstance')}</span> },
+    { key: 'renewal', label: t('posture:expiry.colRenewal'), render: (l) => <span className="muted">{t(RENEWAL[l.renewal] ?? 'posture:expiry.renewalByHandOnly')}</span> },
   ]
 
   return (
@@ -72,7 +73,7 @@ export default function Expiry() {
                 </Link>
               ))}
             </span>
-            <Link className="btn" to="/reports?report=expiry_forecast">
+            <Link className="btn" to="/reports?kind=expiry_forecast">
               <Icon name="file" />
               {t('posture:expiry.report')}
             </Link>

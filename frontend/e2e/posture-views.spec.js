@@ -100,14 +100,7 @@ test('scope change narrows the three views', async ({ browser }) => {
   const inA = fleetData().instances.filter((e) => e.labels.includes('client:a')).map((e) => e.name).sort()
   const names = (table) => rows(page, table).locator('a.nm, a.chip').allTextContents()
   try {
-    // the session route serves no scope yet: the shell is given the choice its contract describes; the server
-    // still filters every view by the scope parameter it receives
-    await page.route('**/api/v1/auth/session', async (route) => {
-      const response = await route.fetch()
-      const body = await response.json()
-      if (body?.data?.state === 'active') body.data.scope = { whole_fleet: true, instances: 12, labels: [{ name: 'client:a', instances: 2 }, { name: 'env:lab', instances: 2 }] }
-      await route.fulfill({ response, json: body })
-    })
+    // the scope choices come from the session route; the server filters every view by the parameter it receives
     await page.goto('/backups')
     await expect(rows(page, 'Newest archive against the objective')).toHaveCount(12)
     const asked = page.waitForRequest((r) => r.url().includes('/api/v1/posture/backups') && new URL(r.url()).searchParams.get('scope') === 'client:a')

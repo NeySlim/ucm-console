@@ -38,8 +38,11 @@ function ReviewAction({ line, action, onChanged }) {
   )
 }
 
-/** "To handle": the queue of B8, one line per cause in the server's order (urgency, then age). */
-export default function Queue({ lines, now: given, onChanged }) {
+/**
+ * "To handle": the queue of B8, one line per cause in the server's order (urgency, then age). An empty queue
+ * says "Not read" while `unread` (something of the scope was not read): nothing found is not "in order".
+ */
+export default function Queue({ lines, unread = false, now: given, onChanged }) {
   const { t } = useTranslation()
   const tick = useNow(60000)
   const now = given ?? tick
@@ -79,8 +82,8 @@ export default function Queue({ lines, now: given, onChanged }) {
           })
         ) : (
           <li>
-            <VerdictMark value="ok" />
-            <div className="w">{t('overview:queue.empty')}</div>
+            <VerdictMark value={unread ? 'na' : 'ok'} />
+            <div className="w">{t(unread ? 'posture:phrase.notRead' : 'overview:queue.empty')}</div>
           </li>
         )}
       </ul>

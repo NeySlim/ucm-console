@@ -73,6 +73,31 @@ def visible_instances(operator, conn=None):
     return sorted(_visible(conn, operator, fleet(conn)))
 
 
+def scope_of(operator, conn=None):
+    """The shell's scope choices: `whole_fleet`, the count of `instances` in scope, and `labels` with their count on
+    them: every carried label for the whole fleet, else the labels the scope is made of (none for a list of ids)."""
+    if conn is None:
+        with db.engine().connect() as own:
+            return scope_of(operator, own)
+    instances = fleet(conn)
+    visible = _visible(conn, operator, instances)
+    role, operator_id = getattr(operator, "role", None), getattr(operator, "id", None)
+    scope = read_scope(conn, operator_id) if role in SCOPED_ROLES and isinstance(operator_id, int) else None
+    whole = role == ADMIN or (scope is not None and scope.kind == "all")
+    counts = {}
+    for ident in visible:
+        for label in instances[ident].labels:
+            counts[label] = counts.get(label, 0) + 1
+    if whole:
+        names = sorted(counts)
+    elif scope is not None and scope.kind == "labels":
+        names = sorted(set(scope.values))
+    else:
+        names = []
+    return {"whole_fleet": whole, "instances": len(visible),
+            "labels": [{"name": n, "instances": counts.get(n, 0)} for n in names]}
+
+
 def instances_in_view(operator, scope=None, conn=None):
     """visible_instances narrowed to the label the interface chose (its `scope` parameter; empty or blank: the whole scope).
 

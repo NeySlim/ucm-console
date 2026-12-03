@@ -4,30 +4,13 @@ import { useNow } from '../../components/Ago.jsx'
 import DataTable from '../../components/DataTable.jsx'
 import Icon from '../../components/Icon.jsx'
 import { VERDICTS, VERDICT_LABEL, VerdictMark } from '../../components/Verdict.jsx'
+import { groupRows } from '../instances/data.js'
 import { DIMENSIONS, glyphOf, phrase, viewOf } from './posture.js'
-
-const ENV = 'env:'
-
-/** Rows grouped by the `env` label, largest group first; instances without it in "Other", last. */
-function grouped(rows, other) {
-  const groups = new Map()
-  for (const row of rows) {
-    const env = (row.labels || []).find((l) => typeof l === 'string' && l.startsWith(ENV))
-    const key = env ? env.slice(ENV.length) : null
-    if (!groups.has(key)) groups.set(key, [])
-    groups.get(key).push(row)
-  }
-  const keys = [...groups.keys()].sort((a, b) => {
-    if (a === null) return 1
-    if (b === null) return -1
-    return groups.get(b).length - groups.get(a).length || a.localeCompare(b)
-  })
-  return keys.flatMap((k) => [{ group: `${k ?? other} · ${groups.get(k).length}` }, ...groups.get(k)])
-}
 
 /**
  * "Posture by instance": one row per instance of the scope, the six dimensions of the MVP (revocation is not
- * drawn, INDEX choice 6) in the server's order; a cell opens the fleet view of its dimension, a name its page.
+ * drawn, INDEX choice 6) in the server's order, grouped as the instance list groups them (translated environment,
+ * same order); a cell opens the fleet view of its dimension, a name its page.
  */
 export default function Matrix({ dimensions, rows, hosts, now: given }) {
   const { t } = useTranslation()
@@ -68,7 +51,7 @@ export default function Matrix({ dimensions, rows, hosts, now: given }) {
   return (
     <DataTable
       columns={columns}
-      rows={grouped(Array.isArray(rows) ? rows : [], t('overview:matrix.other'))}
+      rows={groupRows(t, Array.isArray(rows) ? rows : [], 'env')}
       rowKey={(r) => r.instance_id}
       stack={false}
       className="matrix"

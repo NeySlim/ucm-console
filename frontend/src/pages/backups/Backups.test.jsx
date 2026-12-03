@@ -57,6 +57,26 @@ describe('Backups', () => {
     expect(tile('Within objective').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'ok')
   })
 
+  it('everything unread is not read, never none nor in order', async () => {
+    vi.stubGlobal('fetch', server([ROWS[4]], { by_verdict: { ok: 0, watch: 0, action: 0, unread: 1 }, by_code: { not_read: 1 } }).fetch)
+    renderWithSession(<Backups />, { path: '/backups' })
+    await rowOf('Edge container')
+    for (const name of ['Within objective', 'Last run failed', 'Without a schedule']) {
+      expect(tile(name).querySelector('[data-verdict]'), name).toHaveAttribute('data-verdict', 'na')
+      expect(tile(name).querySelector('.s'), name).toHaveTextContent('Not read')
+      expect(tile(name), name).not.toHaveTextContent('None')
+    }
+  })
+
+  it('in order but some unread is not read', async () => {
+    vi.stubGlobal('fetch', server([ROWS[0], ROWS[4]], { by_verdict: { ok: 1, watch: 0, action: 0, unread: 1 }, by_code: { backup_ok: 1, not_read: 1 } }).fetch)
+    renderWithSession(<Backups />, { path: '/backups' })
+    await rowOf('Production PKI')
+    expect(tile('Within objective').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'na')
+    expect(tile('Last run failed')).toHaveTextContent('Not read')
+    expect(tile('Last run failed')).not.toHaveTextContent('None')
+  })
+
   it('age bar carries the objective mark', async () => {
     vi.stubGlobal('fetch', server().fetch)
     renderWithSession(<Backups />, { path: '/backups' })

@@ -101,7 +101,7 @@ export default function Overview() {
       <>
         <Tiles tiles={data.tiles} answering={collector?.instances} current={data.versions?.current} />
         <div className="grid g2">
-          <Queue lines={data.queue} now={now} onChanged={reload} />
+          <Queue lines={data.queue} unread={Object.values(data.tiles?.by_dimension ?? {}).some((d) => d?.unread > 0)} now={now} onChanged={reload} />
           <div className="stack-v">
             <Card
               title={t('overview:horizon.title')}

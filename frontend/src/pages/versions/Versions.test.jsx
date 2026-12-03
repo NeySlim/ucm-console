@@ -10,6 +10,9 @@ const ROWS = [
   { instance_id: 2, name: 'Issuing EU', version: '3.4', channel: 'stable', verdict: 'watch', code: 'version_behind', params: { behind: 1, version: '3.4', current: '3.5' }, package: 'rpm-el9', database: { engine: 'postgresql', server_version: '16.4' } },
   { instance_id: 5, name: 'Client A', version: '3.5', channel: 'stable', verdict: 'ok', code: 'version_current', params: { behind: 0 }, package: 'container', database: { engine: 'sqlite', server_version: '3.46' } },
   { instance_id: 10, name: 'Edge container', version: '3.3', channel: 'stable', verdict: 'action', code: 'version_behind', params: { behind: 2, version: '3.3', current: '3.5' }, package: 'container', database: null },
+  { instance_id: 3, name: 'Root authority', version: '3.1', channel: 'stable', verdict: 'action', code: 'version_behind', params: { behind: 4, version: '3.1', current: '3.5' }, package: 'rpm-el8', database: null },
+  { instance_id: 4, name: 'Branch office', version: '2.254', channel: 'stable', verdict: 'action', code: 'version_older_major', params: { version: '2.254', current: '3.5' }, package: 'deb', database: null },
+  { instance_id: 9, name: 'Lab cluster', version: '3.6', channel: 'stable', verdict: 'ok', code: 'version_ahead', params: { behind: 0, version: '3.6', current: '3.5' }, package: 'deb', database: null },
   { instance_id: 12, name: 'Legacy', version: null, channel: null, verdict: 'action', code: 'version_unsupported', params: {}, package: null, database: null },
 ]
 const DIST = [{ version: '3.3', instances: 1 }, { version: '3.4', instances: 2 }, { version: '3.5', instances: 1 }, { version: null, instances: 1 }]
@@ -36,6 +39,10 @@ describe('Versions', () => {
     expect(await rowOf('Client A')).toEqual(['Client A', '3.5', 'Up to date', 'Container', 'SQLite 3.46'])
     expect(await rowOf('Edge container')).toEqual(['Edge container', '3.3', 'Two releases behind', 'Container', '–'])
     expect(await rowOf('Legacy')).toEqual(['Legacy', '–', 'Too old', '–', '–'])
+    // the posture phrases for three releases behind or more, an older major release and a release ahead
+    expect(await rowOf('Root authority')).toEqual(['Root authority', '3.1', '4 releases behind', 'RPM (EL 8)', '–'])
+    expect(await rowOf('Branch office')).toEqual(['Branch office', '2.254', 'Older major release, 3.5 available', 'DEB', '–'])
+    expect(await rowOf('Lab cluster')).toEqual(['Lab cluster', '3.6', 'Ahead of 3.5', 'DEB', '–'])
   })
 
   it('source is unnamed outside the scope', async () => {

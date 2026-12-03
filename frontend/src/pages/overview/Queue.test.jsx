@@ -64,4 +64,13 @@ describe('Queue', () => {
     expect(within(only[0]).getByText('Nothing to handle in this scope')).toBeInTheDocument()
     expect(within(only[0]).getByRole('img', { name: 'In order' })).toBeInTheDocument()
   })
+
+  it('an empty queue over an unread scope is not read', () => {
+    renderWithSession(<Queue lines={[]} unread now={NOW} />, viewer)
+    const only = document.querySelectorAll('.queue li')
+    expect(only).toHaveLength(1)
+    expect(within(only[0]).getByText('Not read', { selector: '.w' })).toBeInTheDocument()
+    expect(within(only[0]).getByRole('img', { name: 'Not read' })).toBeInTheDocument()
+    expect(within(only[0]).queryByText('Nothing to handle in this scope')).toBeNull()
+  })
 })

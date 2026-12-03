@@ -9,8 +9,8 @@ from . import routes  # noqa: E402,F401
 from .matrix import ROLE_INFO, matrix_faults, roles  # noqa: E402,F401
 from .scopes import KINDS, Scope, ScopeError, read_scope, write_scope  # noqa: E402,F401
 from .visibility import (  # noqa: E402,F401
-    INSTANCE_ARG, Instance, fleet, instance_or_404, instances_in_view, resolve, set_instance_source,
-    visible_instances,
+    INSTANCE_ARG, Instance, fleet, instance_or_404, instances_in_view, resolve, scope_of,
+    set_instance_source, visible_instances,
 )
 
 

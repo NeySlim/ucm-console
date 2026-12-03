@@ -34,17 +34,20 @@ describe('Expiry', () => {
     renderWithSession(<Expiry />, { path: '/expiry' })
     expect(await bodyRows()).toEqual([
       ['Console key', 'Console keys', 'Client B', 'in 9 d', 'by hand, on the instance'],
-      ['A CA expires in 21 days', 'Authorities', 'Branch office', 'in 21 d', 'on the instance'],
-      ['Instance TLS certificate', 'Instance TLS', 'Staging', 'in 34 d', 'on the instance'],
+      ['A CA expires in 21 days', 'Authorities', 'Branch office', 'in 21 d', 'by hand'],
+      ['Instance TLS certificate', 'Instance TLS', 'Staging', 'in 34 d', 'by hand'],
     ])
     expect(api.calls[0].query).toEqual({ horizon: '90' })
     // the horizon: one row per kind, a mark per line that opens its instance and names it
     expect([...document.querySelectorAll('.hz-row .lab')].map((l) => l.textContent)).toEqual(['Authorities', 'Console keys', 'Instance TLS'])
     const mark = screen.getByRole('link', { name: 'Console key · Client B · in 9 d' })
     expect(mark).toHaveAttribute('href', '/instances/7')
-    expect(mark).toHaveClass('bad')
+    // the verdicts' thresholds: key within 14 days and TLS within 45 watched, CA within 90 an action
+    expect(mark).toHaveClass('warn')
     expect(screen.getByRole('link', { name: 'Instance TLS certificate · Staging · in 34 d' })).toHaveClass('warn')
-    expect(screen.getByText('in 9 d')).toHaveClass('t-bad')
+    expect(screen.getByRole('link', { name: 'A CA expires in 21 days · Branch office · in 21 d' })).toHaveClass('bad')
+    expect(screen.getByText('in 9 d')).toHaveClass('t-warn')
+    expect(screen.getByText('in 21 d')).toHaveClass('t-bad')
     expect(screen.getByRole('link', { name: 'Client B' })).toHaveAttribute('href', '/instances/7')
   })
 
@@ -59,7 +62,7 @@ describe('Expiry', () => {
     expect(await bodyRows()).toHaveLength(2)
     expect(api.calls.map((c) => c.query.horizon)).toEqual(['90', '30'])
     expect(screen.queryByText('Staging')).toBeNull()
-    expect(screen.getByRole('link', { name: /Expiry report/ })).toHaveAttribute('href', '/reports?report=expiry_forecast')
+    expect(screen.getByRole('link', { name: /Expiry report/ })).toHaveAttribute('href', '/reports?kind=expiry_forecast')
   })
 
   it('no revocation kind, no issued-certificates card', async () => {

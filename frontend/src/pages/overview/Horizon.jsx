@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { inDaysText, useNow } from '../../components/Ago.jsx'
+import { VERDICT_LABEL } from '../../components/Verdict.jsx'
+import { EXPIRY_THRESHOLDS, urgencyOf } from '../expiry/urgency.js'
 
 // The kinds of expiry of the MVP, in the mockup's order (revocation waits for its data, INDEX choice 6)
 const KINDS = [
@@ -51,8 +53,11 @@ export default function Horizon({ expiries, maxd = 365, compact = false, now: gi
           <div className="hz-row" key={k.kind} data-kind={k.kind}>
             <div className="lab">{t(k.label)}</div>
             <div className="hz-track">
-              <div className="hz-zone" style={{ width: pct(30, maxd) }} />
-              <div className="hz-zone w" style={{ left: pct(30, maxd), width: `${(Math.min(60, maxd - 30) / maxd) * 100}%` }} />
+              <div className="hz-zone" style={{ width: pct(EXPIRY_THRESHOLDS[k.kind].bad, maxd) }} />
+              <div
+                className="hz-zone w"
+                style={{ left: pct(EXPIRY_THRESHOLDS[k.kind].bad, maxd), width: `calc(${pct(EXPIRY_THRESHOLDS[k.kind].warn, maxd)} - ${pct(EXPIRY_THRESHOLDS[k.kind].bad, maxd)})` }}
+              />
               {items
                 .filter((e) => e.kind === k.kind && Number.isFinite(e.days) && e.days <= maxd)
                 .map((e) => {
@@ -60,7 +65,7 @@ export default function Horizon({ expiries, maxd = 365, compact = false, now: gi
                   return (
                     <Link
                       key={`${e.instance_id}:${e.kind}`}
-                      className={`hz-dot${e.days < 30 ? ' bad' : e.days < 90 ? ' warn' : ''}`}
+                      className={`hz-dot ${urgencyOf(e.kind, e.days)}`.trim()}
                       to={`/instances/${e.instance_id}`}
                       style={{ left: pct(e.days, maxd) }}
                       title={name}
@@ -78,9 +83,9 @@ export default function Horizon({ expiries, maxd = 365, compact = false, now: gi
         </div>
       </div>
       <div className="legend hz-legend">
-        <span><i className="hz-dot bad" />{t('overview:horizon.within30')}</span>
-        <span><i className="hz-dot warn" />{t('overview:horizon.within90')}</span>
-        <span><i className="hz-dot" />{t('overview:horizon.later')}</span>
+        <span><i className="hz-dot bad" />{t(VERDICT_LABEL.bad)}</span>
+        <span><i className="hz-dot warn" />{t(VERDICT_LABEL.warn)}</span>
+        <span><i className="hz-dot" />{t(VERDICT_LABEL.ok)}</span>
         {compact ? null : <span>{t('overview:horizon.hover')}</span>}
       </div>
     </>

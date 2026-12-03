@@ -35,9 +35,6 @@
     "all": "Toutes les échéances",
     "today": "auj.",
     "plusDays": "+{{count}} j",
-    "within30": "sous 30 jours",
-    "within90": "sous 90 jours",
-    "later": "plus tard",
     "hover": "Survolez une marque pour voir l’objet et son instance.",
     "mark": "{{object}} · {{instance}} · {{when}}"
   },
@@ -53,7 +50,6 @@
     "title": "Posture par instance",
     "instance": "Instance",
     "hint": "Chaque case ouvre la vue de parc correspondante",
-    "cell": "{{dimension}} : {{phrase}}",
-    "other": "Autres"
+    "cell": "{{dimension}} : {{phrase}}"
   }
 }

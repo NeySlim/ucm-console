@@ -11,7 +11,7 @@
     "byClient": "Par client",
     "flat": "À plat",
     "other": "Autres",
-    "worstTip": "La pire des sept dimensions de posture"
+    "worstTip": "La pire des six dimensions de posture"
   },
   "col": {
     "instance": "Instance",
@@ -85,7 +85,7 @@
   },
   "posture": {
     "title": "Posture",
-    "foot": "Les sept dimensions des vues de parc, pour cette seule instance."
+    "foot": "Les six dimensions des vues de parc, pour cette seule instance."
   },
   "identity": {
     "title": "Identité",
@@ -145,7 +145,32 @@
     "colWhen": "Quand",
     "colFrom": "De",
     "colTo": "Vers",
-    "colCause": "Cause"
+    "colCause": "Cause",
+    "cause": {
+      "ok": "A répondu",
+      "healthDegraded": "S’est déclarée dégradée",
+      "nodeLate": "Un nœud ne répond plus",
+      "maintenance": "Maintenance en cours",
+      "identityChanged": "A annoncé une autre identité",
+      "keyMissingScope": "La clé n’a pas une permission dont la console a besoin",
+      "down": "Sans réponse",
+      "timeout": "Pas de réponse à temps",
+      "connect": "Connexion impossible",
+      "tlsUntrusted": "Certificat non reconnu",
+      "tlsMismatch": "Certificat TLS changé",
+      "401": "Clé refusée (401)",
+      "403network": "Adresse de la console non autorisée pour la clé (403)",
+      "403allowlist": "Adresse de la console refusée par la liste d’accès (403)",
+      "503": "Mode sans échec",
+      "redirect": "A répondu par une redirection",
+      "noRoute": "Pas de route d’état (3.1 requise)",
+      "keyNotFound": "Clé introuvable",
+      "schema": "Schéma d’état que cette console ne lit pas",
+      "tooLarge": "Réponse trop volumineuse",
+      "invalid": "Réponse hors du contrat d’état",
+      "forbiddenAddress": "Adresse refusée",
+      "other": "Autre cause"
+    }
   },
   "notRead": "Non lu.",
   "copy": "Copier {{what}}",

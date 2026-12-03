@@ -83,8 +83,11 @@ function behindPhrase(t, p) {
   return t('posture:phrase.versionBehind', { count: behind })
 }
 
-/** The sentence of one judged dimension (`{verdict, code, params}`) at `now` (milliseconds). */
-export function phrase(t, judged, now = Date.now()) {
+/**
+ * The sentence of one judged dimension (`{verdict, code, params}`) at `now` (milliseconds): the one phrase set of
+ * the console. `context` (the instance page): `instance` (key end, trust mode, version) and `archiveAt`.
+ */
+export function phrase(t, judged, now = Date.now(), context = {}) {
   if (!judged) return t('posture:phrase.notRead')
   const p = judged.params || {}
   switch (judged.code) {
@@ -101,11 +104,18 @@ export function phrase(t, judged, now = Date.now()) {
       const age = shortAge(t, secondsSince(p.since, now))
       return age ? t('posture:phrase.down', { age }) : t('common:state.down')
     }
-    case 'availability_not_read': return unreadAvailability(t, p.state)
+    case 'availability_not_read':
+      if (p.state === 'unsupported' && context.instance?.version) return t('posture:phrase.unsupportedVersion', { version: context.instance.version })
+      return unreadAvailability(t, p.state)
     case 'availability_stale': return num(p.age_seconds) != null ? t('posture:phrase.stale', { ago: agoText(t, p.age_seconds) }) : t('posture:phrase.notRead')
     case 'nodes_not_read': return t('posture:phrase.nodesNotRead')
     // console link
-    case 'link_ok': return t('posture:phrase.linkOk')
+    case 'link_ok': {
+      const end = context.instance?.key_expires_at ? Date.parse(context.instance.key_expires_at) : NaN
+      if (Number.isNaN(end)) return t('posture:phrase.linkOk')
+      const count = Math.max(0, Math.floor((end - now) / 86400000))
+      return context.instance.trust_mode === 'pin' ? t('posture:phrase.linkOkDays', { count }) : t('posture:phrase.linkOkTrustedDays', { count })
+    }
     case 'link_tls_mismatch': return t('posture:phrase.linkTlsMismatch')
     case 'link_auth_failed': return t('posture:phrase.linkAuthFailed')
     case 'link_identity_changed': return t('posture:phrase.linkIdentityChanged')
@@ -125,6 +135,8 @@ export function phrase(t, judged, now = Date.now()) {
     // backup
     case 'backup_not_scheduled': return t('posture:phrase.backupNotScheduled')
     case 'backup_failed': {
+      const archive = secondsSince(context.archiveAt, now)
+      if (archive != null) return t('posture:phrase.backupFailedArchive', { ago: hoursAgoText(t, archive / 3600) })
       const s = secondsSince(p.last_outcome_at, now)
       return s == null ? t('posture:phrase.backupFailed') : t('posture:phrase.backupFailedAgo', { ago: hoursAgoText(t, s / 3600) })
     }

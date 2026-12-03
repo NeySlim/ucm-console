@@ -22,6 +22,15 @@ function show(session = sessionOf('console_admin'), collector = { instances: { a
 }
 
 describe('Overview', () => {
+  it('an empty queue over unread instances is not read', async () => {
+    const pending = { ...OVERVIEW, queue: [], tiles: { ...OVERVIEW.tiles, by_dimension: { ...OVERVIEW.tiles.by_dimension, expiry: { ok: 0, watch: 0, action: 0, unread: 12 } } } }
+    vi.stubGlobal('fetch', fakeFetch(answered(pending)))
+    show()
+    const queue = await screen.findByRole('region', { name: 'To handle' })
+    expect(within(queue).getByText('Not read', { selector: '.w' })).toBeInTheDocument()
+    expect(within(queue).queryByText('Nothing to handle in this scope')).toBeNull()
+  })
+
   it('loading, error and empty fleet states', async () => {
     // loading: no answer yet
     vi.stubGlobal('fetch', () => new Promise(() => {}))

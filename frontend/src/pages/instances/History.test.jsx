@@ -16,8 +16,17 @@ describe('History', () => {
     expect(within(rows[0]).getByText('26 min ago')).toBeInTheDocument()
     expect(within(rows[0]).getByText('Up')).toBeInTheDocument()
     expect(within(rows[0]).getByText('Unreachable')).toBeInTheDocument()
-    expect(within(rows[0]).getByText('timeout')).toBeInTheDocument()
+    // the cause reads as a phrase, never the raw code
+    expect(within(rows[0]).getByText('No answer in time')).toBeInTheDocument()
+    expect(within(rows[0]).queryByText('timeout')).toBeNull()
+    expect(within(rows[1]).getByText('Answered')).toBeInTheDocument()
     expect(within(rows[1]).getByText('First poll pending')).toBeInTheDocument()
+
+    document.body.innerHTML = ''
+    render(<History history={{ retention_days: 30, transitions: [{ at: iso(60), from: 'up', to: 'degraded', cause: 'nodeLate' }, { at: iso(120), from: 'up', to: 'down', cause: 'somethingNew' }] }} now={NOW} />)
+    expect(screen.getByText('A node stopped answering')).toBeInTheDocument()
+    // a code this interface does not know: a phrase, the code kept in the title
+    expect(screen.getByText('Other cause')).toHaveAttribute('title', 'somethingNew')
 
     document.body.innerHTML = ''
     render(<History history={{ retention_days: 30, transitions: [] }} now={NOW} />)

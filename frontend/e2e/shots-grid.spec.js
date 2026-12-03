@@ -6,16 +6,18 @@ import { GRID, shootGrid, shotName } from './support/shots.js'
 import { fleetData, totpState } from './support/fleet.js'
 import { freshAddress } from './support/real.js'
 
-// The common grid on the Instances screen, against the simulated fleet: the six files with the mockup's names,
-// and two runs that give the same files (the date zone is painted over).
+// The common grid on the Instances screen, against the simulated fleet: the six files with the mockup's names
+// under the prefix `grid-` (shots-instances.spec.js writes the instances-*.png of the zone), and two runs that
+// give the same files (the date zone is painted over).
 
+const SCREEN = 'grid-instances'
 const UP = fleetData().instances.filter((e) => e.expected_state === 'up').length
 const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
 
 async function grid(browser, testInfo, baseURL) {
   const state = await totpState(baseURL, 'fleet_viewer')
   return shootGrid(browser, testInfo, {
-    screen: 'instances',
+    screen: SCREEN,
     url: '/instances',
     prepare: async (context) => {
       await context.addCookies(state.cookies)
@@ -34,14 +36,14 @@ async function grid(browser, testInfo, baseURL) {
 
 test('the grid produces six files per screen with the mockup names', async ({ browser, baseURL }, testInfo) => {
   const files = await grid(browser, testInfo, baseURL)
-  expect(files.map((f) => path.basename(f))).toEqual(GRID.map((c) => shotName('instances', c)))
+  expect(files.map((f) => path.basename(f))).toEqual(GRID.map((c) => shotName(SCREEN, c)))
   expect(files.map((f) => path.basename(f))).toEqual([
-    'instances-atelier-dark-en.png',
-    'instances-atelier-light-fr.png',
-    'instances-aurore-dark-fr.png',
-    'instances-aurore-light-en.png',
-    'instances-atelier-light-en-390.png',
-    'instances-aurore-dark-fr-390.png',
+    'grid-instances-atelier-dark-en.png',
+    'grid-instances-atelier-light-fr.png',
+    'grid-instances-aurore-dark-fr.png',
+    'grid-instances-aurore-light-en.png',
+    'grid-instances-atelier-light-en-390.png',
+    'grid-instances-aurore-dark-fr-390.png',
   ])
   for (const f of files) expect(existsSync(f), f).toBe(true)
 })

@@ -16,7 +16,7 @@ Routes are under `/api/v1/` and speak JSON. A success answers `{"data": …}`, a
 | `POST /auth/login` | `username`, `password` | `state`: `second_factor` (whenever a second factor is set up), else `enrollment`; `csrf_token`; `username` |
 | `POST /auth/second-factor` | `code` (TOTP or backup code) | `state: active` and `operator`, or `state: enrollment` when a temporary password must be replaced first; `csrf_token`, `backup_codes_left` |
 | `POST /auth/logout` | | `state: anonymous` |
-| `GET /auth/session` | | `state`: `anonymous`, `expired`, `second_factor`, `enrollment` or `active`; `csrf_token`; `idle_minutes`; `operator` when active (`id`, `username`, `display_name`, `role`, `second_factor_since`) |
+| `GET /auth/session` | | `state`: `anonymous`, `expired`, `second_factor`, `enrollment` or `active`; `csrf_token`; `idle_minutes`; `operator` when active (`id`, `username`, `display_name`, `role`, `second_factor_since`) and `scope`: `whole_fleet`, `instances` (the count in the operator's scope) and `labels` it may narrow to (`name`, `instances`): every label carried in the fleet for the whole fleet, else the labels of a `labels` scope, none for an `instances` scope |
 
 Refusals of `login`: 400 `bad_request` (a username or password missing, or not UTF-8 text, or a username holding NUL; the latter two count as a failed attempt), 401 `refused` (the same for an unknown name and a wrong password), 403 `disabled` (right password, disabled account), 429 `locked` or `rate_limited` with `retry_after` in seconds and the `Retry-After` header. `second-factor`: 401 `refused`, 401 `no_pending_sign_in`, 429 as above.
 

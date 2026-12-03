@@ -23,6 +23,7 @@ async function opened(page) {
 }
 
 test('tiles, queue and matrix match the simulated fleet', async ({ browser, baseURL }) => {
+  test.setTimeout(300000)
   const { context, page } = await signedInContext(browser, baseURL, 'fleet_viewer')
   try {
     await expect(async () => {
@@ -32,7 +33,8 @@ test('tiles, queue and matrix match the simulated fleet', async ({ browser, base
       expect(instances).toBe(12)
       await expect(tile(page, 'Instances answering')).toHaveText(`${collector.instances.answering} / ${collector.instances.total}`, { timeout: 2000 })
       await expect(tile(page, 'Authorities')).toHaveText(`${dims.expiry.ok} / 12`, { timeout: 2000 })
-      await expect(tile(page, 'Backups within objective')).toHaveText(`${dims.backup.ok} / 12`, { timeout: 2000 })
+      const backupsRead = dims.backup.ok + dims.backup.watch + dims.backup.action
+      await expect(tile(page, 'Backups within objective')).toHaveText(`${dims.backup.ok} / ${backupsRead}`, { timeout: 2000 })
       await expect(tile(page, 'On the current release')).toHaveText(`${dims.version.ok} / 12`, { timeout: 2000 })
       expect((await matrixNames(page)).sort()).toEqual(overview.matrix.map((r) => r.name).sort())
       await expect(causes(page)).toHaveCount(overview.queue.length, { timeout: 2000 })
@@ -50,6 +52,25 @@ test('tiles, queue and matrix match the simulated fleet', async ({ browser, base
     await expect(causes(page).filter({ hasText: 'Console key expires in' })).toContainText('Client B')
     await expect(page.getByRole('columnheader', { name: 'Revocation' })).toHaveCount(0)
     await expect(page.locator('.hz-dot[href]').first()).toBeVisible()
+    // the CAs within 90 days (Branch office 21 d, Production PKI 75 d): queue, tile, matrix and horizon agree;
+    // fleet.spec.js stops Branch office for a few rounds, so the page is read again until it answers
+    await expect(async () => {
+      await opened(page)
+      for (const id of ['branch', 'prod']) {
+        const name = fleetData().instances.find((e) => e.id === id).name
+        await expect(causes(page).filter({ hasText: 'A CA expires in' }).filter({ has: page.getByRole('link', { name, exact: true }) })).toHaveCount(1, { timeout: 2000 })
+        const row = page.locator('tr', { has: page.getByRole('link', { name, exact: true }) })
+        await expect(row.getByRole('img', { name: /^Expiry: A CA expires in \d+ days$/ })).toHaveAttribute('data-verdict', 'bad', { timeout: 2000 })
+        await expect(page.locator(`.hz-dot[href$="/instances/${fleet().ids[id]}"]`).first()).toBeAttached({ timeout: 2000 })
+      }
+      await expect(page.locator('.tile', { hasText: 'Authorities' })).toContainText('2 instances with a CA expiring within 90 days', { timeout: 2000 })
+    }).toPass({ timeout: 150000 })
+    await page.goto('/expiry')
+    for (const id of ['branch', 'prod']) {
+      const name = fleetData().instances.find((e) => e.id === id).name
+      const row = page.getByRole('table', { name: 'What expires, soonest first' }).locator('tbody tr').filter({ has: page.getByRole('link', { name, exact: true }) })
+      await expect(row.filter({ hasText: 'A CA expires in' })).toHaveCount(1)
+    }
   } finally {
     await context.close()
   }
@@ -58,13 +79,7 @@ test('tiles, queue and matrix match the simulated fleet', async ({ browser, base
 test('changing the scope changes every figure', async ({ browser, baseURL }) => {
   const { context, page } = await signedInContext(browser, baseURL, 'admin')
   try {
-    // the session route serves no scope yet: the shell is given the scope choice its contract describes
-    await page.route('**/api/v1/auth/session', async (route) => {
-      const response = await route.fetch()
-      const body = await response.json()
-      if (body?.data?.state === 'active') body.data.scope = { whole_fleet: true, instances: 12, labels: [{ name: 'client:a', instances: 2 }, { name: 'env:lab', instances: 2 }] }
-      await route.fulfill({ response, json: body })
-    })
+    // the scope choices come from the session route as the console serves them
     await opened(page)
     await expect(page.locator('.matrix a.nm')).toHaveCount(12)
     await expect(tile(page, 'Authorities')).toContainText('/ 12')
@@ -77,9 +92,11 @@ test('changing the scope changes every figure', async ({ browser, baseURL }) => 
     const scoped = await api(page, '/posture/overview?scope=client:a')
     await expect(page.locator('.matrix a.nm')).toHaveCount(2)
     expect((await matrixNames(page)).sort()).toEqual(['Client A', 'Client A, recovery site'])
-    for (const name of ['Authorities', 'Backups within objective', 'On the current release']) {
+    for (const name of ['Authorities', 'On the current release']) {
       await expect(tile(page, name)).toContainText('/ 2')
     }
+    const read = scoped.tiles.by_dimension.backup
+    await expect(tile(page, 'Backups within objective')).toHaveText(`${read.ok} / ${read.ok + read.watch + read.action}`)
     await expect(tile(page, 'Instances answering')).toContainText('/ 2')
     const after = await page.locator('.tiles .v').allTextContents()
     after.forEach((value, i) => expect(value, `tile ${i}`).not.toBe(before[i]))
