@@ -134,7 +134,7 @@
     "changed": "Un autre changement est passé avant. Rechargez la page et réessayez.",
     "forbidden": "Votre rôle ne permet pas cette action.",
     "invalidOperator": "Un nom d’utilisateur a de 1 à 64 caractères parmi a-z 0-9 . _ @ -, un nom affiché de 1 à 200 caractères, et l’adresse e-mail doit être valide.",
-    "invalidScope": "Ce périmètre nomme une étiquette ou une instance qui n’existe pas.",
+    "invalidScope": "Ce périmètre n’est pas valide : une étiquette d’au plus 64 caractères sans espace, ou des instances qui existent.",
     "invalidLabel": "Une étiquette est clé:valeur ou un mot : lettres, chiffres, point, tiret ou soulignement, 64 caractères au plus.",
     "labelExists": "Une étiquette de ce nom existe déjà.",
     "invalidSetting": "Une valeur sort de ce que ce réglage accepte. Rien n’a été enregistré.",

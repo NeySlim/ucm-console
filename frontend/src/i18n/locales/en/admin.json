@@ -134,7 +134,7 @@
     "changed": "Another change came first. Load the page again and retry.",
     "forbidden": "Your role does not allow this action.",
     "invalidOperator": "A username has 1 to 64 of a-z 0-9 . _ @ -, a display name 1 to 200 characters, and the e-mail address must be valid.",
-    "invalidScope": "This scope names a label or an instance that does not exist.",
+    "invalidScope": "This scope is not valid: a label of at most 64 characters without spaces, or instances that exist.",
     "invalidLabel": "A label is key:value or one word: letters, digits, dot, dash or underscore, at most 64 characters.",
     "labelExists": "A label of this name exists already.",
     "invalidSetting": "A value is outside what this setting accepts. Nothing was saved.",
