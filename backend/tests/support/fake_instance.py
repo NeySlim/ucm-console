@@ -139,7 +139,8 @@ def verify_answer(generation="recent", permissions=("read:instance",), key_id=7,
 
 
 class FakeInstance:
-    """`behaviour` keys (see respond): status, message, redirect, too_large, delay, trickle, close, body, drop."""
+    """`behaviour` keys (see respond): status, message, redirect, too_large, delay, trickle, close, body, drop,
+    set (fields put in the state answer), state_refused (the state route answers 403 Insufficient permissions)."""
 
     def __init__(self, names=(DEFAULT_NAME,), *, case="system_instance", generation="recent", version=None,
                  api_key=None, certificate=None, key_id=7, permissions=("read:instance",)):
