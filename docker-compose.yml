@@ -1,0 +1,25 @@
+# The console alone, on SQLite. Start: docker compose up -d
+# First administrator: docker compose exec console python -m ucm_console create-admin --username admin
+services:
+  console:
+    image: ${CONSOLE_IMAGE:-ucm-console:latest}
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "${CONSOLE_PORT:-9443}:9443"
+    environment:
+      CONSOLE_KEY_ENCRYPTION_KEY: ${CONSOLE_KEY_ENCRYPTION_KEY:-}
+      CONSOLE_TRUSTED_PROXIES: ${CONSOLE_TRUSTED_PROXIES:-}
+      CONSOLE_ALLOWED_NETWORKS: ${CONSOLE_ALLOWED_NETWORKS:-}
+      CONSOLE_TLS_CERT: ${CONSOLE_TLS_CERT:-}
+      CONSOLE_TLS_KEY: ${CONSOLE_TLS_KEY:-}
+    volumes:
+      - data:/data
+      # a certificate of your own: mount its directory and set CONSOLE_TLS_CERT and CONSOLE_TLS_KEY
+      # - ./certs:/certs:ro
+
+volumes:
+  data: {}

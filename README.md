@@ -4,6 +4,17 @@ A central web console to register, monitor and administer several [Ultimate CA M
 
 Work in progress, tracked in [ultimate-ca-manager#403](https://github.com/NeySlim/ultimate-ca-manager/issues/403). It relies on the instance API that UCM 3.1 and later provide ([Managing several instances](https://github.com/NeySlim/ultimate-ca-manager/blob/main/docs/MANAGING_INSTANCES.md)).
 
+## Quick start
+
+```sh
+docker build -t ucm-console:latest .
+docker compose up -d
+docker compose exec console python -m ucm_console create-admin --username admin
+# then open https://localhost:9443 (self-signed certificate until you provide one)
+```
+
+See [docs/INSTALL.md](docs/INSTALL.md) for PostgreSQL, your own certificate, a reverse proxy and backups.
+
 ## Features
 
 - Audit log of every change made through the console, chained so that an edited, missing or reordered entry is found, with CSV and JSON exports.
