@@ -45,8 +45,9 @@ def test_open_and_thirty_day_filters(world, auth):
     assert names(_get(admin.browser, "/api/v1/alerts?state=all")) == [1, 2, 3]
     assert names(_get(admin.browser, "/api/v1/alerts?state=all&days=60")) == [1, 2, 3, 4]
     assert names(_get(admin.browser, "/api/v1/alerts?state=all&days=5")) == [1, 2]
-    for bad in ("state=none", "days=0", "days=abc", "days=9999"):
-        assert admin.browser.get(f"/api/v1/alerts?{bad}").status_code == 400
+    # a superscript or another script's digit is not a number of days
+    for bad in ("state=none", "days=0", "days=abc", "days=9999", "days=%C2%B2", "days=%D9%A3"):
+        assert admin.browser.get(f"/api/v1/alerts?{bad}").status_code == 400, bad
 
 
 def test_count_is_scoped(world, auth):

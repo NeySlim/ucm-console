@@ -4,12 +4,13 @@ import threading
 from flask import current_app
 
 from .. import db, settings
-from ..auth import clock
 from ..collector import hooks
 from ..collector.scheduler import PERIOD
 from . import queue, reading
 
 _KEY = "posture.current_versions"
+# in outcome.shared: the dimensions this poll read wholly, for the alerts that step after
+READ = "posture.read"
 _lock = threading.Lock()
 
 
@@ -27,8 +28,14 @@ def current_versions(conn, now):
 
 @hooks.after_poll
 def record_causes(instance, state, outcome):
-    now = clock.now()
+    now = outcome.polled_at
+    read = None
     with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
+        outcome.guard(conn)
         found = reading.read(conn, [instance["id"]], now, current_versions(conn, now))
         if found:
             queue.sync(conn, found[0].id, found[0].posture, now)
+            read = frozenset(queue.read_dimensions(found[0].posture))
+    # shared once committed: causes rolled back are not seen, so the alerts must not count them absent
+    if read is not None:
+        outcome.shared[READ] = read

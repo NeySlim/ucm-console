@@ -4,7 +4,6 @@ import datetime
 from sqlalchemy import text
 
 from .. import db
-from ..auth import clock
 from ..collector import hooks
 from ..collector.poll import KEY_UNSEALABLE
 from ..posture import hook as posture_hook
@@ -65,13 +64,10 @@ def record_poll(instance, state, outcome):
     # an instance never asked (its key cannot be unsealed) is not an interrogation
     if not outcome.answered and any(f.get("code") == KEY_UNSEALABLE for f in outcome.key_flags):
         return
-    now = clock.now()
+    now = polled = outcome.polled_at
     ident = instance["id"]
     with db.engine().connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
-        polled = conn.execute(text("SELECT last_poll_at FROM instance_state WHERE instance_id = :i"),
-                              {"i": ident}).scalar()
-        if polled is None:
-            return
+        outcome.guard(conn)
         day = day_of(polled)
         old = conn.execute(text("SELECT * FROM daily_aggregates WHERE instance_id = :i AND day = :d"),
                            {"i": ident, "d": day}).mappings().first()

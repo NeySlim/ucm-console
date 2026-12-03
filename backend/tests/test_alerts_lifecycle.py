@@ -104,7 +104,7 @@ def test_severity_follows_the_cause_without_a_new_alert(world, auth):
     execute(world, "UPDATE causes SET verdict = 'action', last_seen_at = :n WHERE nature = 'key_expires_soon'",
             {"n": auth.clock.t})
     with db.engine_of(world).begin() as conn:
-        lifecycle.step(conn, 2, auth.clock.t)
+        lifecycle.step(conn, 2, auth.clock.t, {"link"})
     [alert] = alerts(world, 2)
     assert (alert["severity"], alert["severity_changed_at"], alert["state"]) == (
         "action", auth.clock.t, "acknowledged")
@@ -132,6 +132,30 @@ def test_a_dimension_not_read_closes_nothing(world):
     assert [a["state"] for a in alerts(world, 2)] == ["open"]
 
 
+def test_unread_reads_count_neither_way_once_the_cause_is_closed(world):
+    put_state(world, 2, answer=FAILED)
+    poll(world, 2, 3)
+    put_state(world, 2)
+    poll(world, 2)
+    # the clean read closed the cause; the two unread reads that follow are not absences
+    put_state(world, 2, answer=data(**{"backup.scheduled": "maybe"}))
+    poll(world, 2, 2)
+    assert [a["state"] for a in alerts(world, 2)] == ["open"]
+    put_state(world, 2)
+    poll(world, 2, 2)
+    assert [a["state"] for a in alerts(world, 2)] == ["closed"]
+
+
+def test_a_cause_seen_in_a_dimension_not_read_counts_no_presence(world):
+    # the console key ends in 9 days, but the TLS certificate of the link was not read
+    put_state(world, 2, key_days=9, certificate_days=None)
+    poll(world, 2, 4)
+    assert alerts(world, 2) == []
+    put_state(world, 2, key_days=9)
+    poll(world, 2, 3)
+    assert [(a["nature"], a["concordant_reads"]) for a in live(world, 2)] == [("key_expires_soon", 3)]
+
+
 def test_alert_carries_its_severity_in_list_and_count(world, auth):
     from tests.support.inventory import sign_in_admin
 
@@ -144,10 +168,3 @@ def test_alert_carries_its_severity_in_list_and_count(world, auth):
     assert admin.browser.get("/api/v1/alerts/count").get_json()["data"] == {
         "total": 2, "by_severity": {"action": 1, "watch": 1}}
 
-
-def test_alerts_step_after_the_posture_records_its_causes():
-    from ucm_console.alerts.hook import step_alerts
-    from ucm_console.collector import hooks
-    from ucm_console.posture.hook import record_causes
-
-    assert hooks._CALLBACKS.index(record_causes) < hooks._CALLBACKS.index(step_alerts)

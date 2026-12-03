@@ -1,23 +1,22 @@
 """The life of an alert: opened by three concordant reads of a cause, closed by three reads without it."""
 from sqlalchemy import text
 
+from ..history import KEEP_DAYS
+
 READS = 3
-RETENTION_DAYS = 395  # 13 months of closed alerts
 
 
-def step(conn, instance_id, now):
+def step(conn, instance_id, now, read):
     """One interrogation of an instance, read from the causes the posture just recorded.
 
-    A cause seen now is present; an open cause not seen now belongs to a dimension not wholly read (it says
-    nothing); a cause neither seen nor open is gone."""
-    seen, unknown = {}, set()
-    for dimension, nature, verdict, last in conn.execute(text(
-            "SELECT dimension, nature, verdict, last_seen_at FROM causes "
-            "WHERE instance_id = :i AND closed_at IS NULL"), {"i": instance_id}):
-        if last == now:
+    Only the dimensions in `read` (wholly read by this poll) count: a cause seen now is present, a tracked one
+    not seen is absent. A dimension not wholly read counts neither way, even once its cause is closed."""
+    seen = {}
+    for dimension, nature, verdict in conn.execute(text(
+            "SELECT dimension, nature, verdict FROM causes "
+            "WHERE instance_id = :i AND closed_at IS NULL AND last_seen_at = :now"), {"i": instance_id, "now": now}):
+        if dimension in read:
             seen[(dimension, nature)] = verdict
-        else:
-            unknown.add((dimension, nature))
     tracked = {(d, n): (p, a) for d, n, p, a in conn.execute(text(
         "SELECT dimension, nature, present_reads, absent_reads FROM alert_reads WHERE instance_id = :i"),
         {"i": instance_id})}
@@ -39,7 +38,7 @@ def step(conn, instance_id, now):
                 "opened_at, concordant_reads) VALUES (:i, :d, :n, :s, :now, 'open', :now, :r)"),
                 {**key, "d": dimension, "n": nature, "s": verdict, "now": now, "r": present})
     for (dimension, nature), (_, absent) in tracked.items():
-        if (dimension, nature) in seen or (dimension, nature) in unknown:
+        if (dimension, nature) in seen or dimension not in read:
             continue
         absent += 1
         if (dimension, nature) in live and absent >= READS:
@@ -63,6 +62,6 @@ def _track(conn, instance_id, dimension, nature, present, absent, exists):
 
 
 def purge(conn, now):
-    """Closed alerts older than the retention; the count removed."""
+    """Closed alerts older than the history kept; the count removed."""
     return conn.execute(text("DELETE FROM alerts WHERE state = 'closed' AND closed_at < :limit"),
-                        {"limit": int(now - RETENTION_DAYS * 86400)}).rowcount
+                        {"limit": int(now - KEEP_DAYS * 86400)}).rowcount

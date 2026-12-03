@@ -150,7 +150,7 @@ The setting `posture.legacy_warning` (boolean, off by default) flags UCM 3.1 to 
 
 | Route | Role | Code | Answer |
 |---|---|---|---|
-| `GET /aggregates` | any | | `from`, `to` and `aggregates`, one row per instance and UTC day that had a poll, oldest first. `?from=` and `?to=` are `YYYY-MM-DD` (the last 30 days by default, at most 396 days apart; else 400 `invalid_day` or `invalid_range`); `?instance=<id>` keeps one instance (404 when unknown or out of scope); `?scope=<label>` only narrows it |
+| `GET /aggregates` | any | | `from`, `to` and `aggregates`, one row per instance and UTC day that had a poll, oldest first. `?from=` and `?to=` are `YYYY-MM-DD` (the last 30 days by default, at most 396 days apart; else 400 `invalid_day` or `invalid_range`); `?instance=<id>` keeps one instance (400 `invalid_instance` when not a number, 404 when unknown or out of scope); `?scope=<label>` only narrows it |
 
 A row is `instance_id`, `day`, `polls` (instances asked; a poll whose key could not be unsealed is not one), `answers`, `version` (at the last poll of the day), `on_current_version`, `backup_age_hours` (the oldest seen that day), `backup_in_objective` (`false` once out of it that day), `objective_hours`, and `verdicts` (the worst of the day for each dimension). A figure that was not read is `null`. A day without a poll has no row.
 
@@ -201,7 +201,7 @@ Opened from the causes of the queue "To handle", on the caller's scope (`?scope=
 |---|---|---|
 | `GET /alerts` | any | `alerts`, newest first: `id`, `instance_id`, `name`, `dimension`, `nature`, `severity` (`action` or `watch`), `severity_changed_at`, `state` (`open`, `acknowledged`, `closed`), `opened_at`, `acknowledged_by`, `acknowledged_at`, `closed_at`, `concordant_reads`. `?state=open` (default) lists the live alerts; `all` adds those closed in the last `?days=` (1 to 400, default 30); else 400 `invalid_state` or `invalid_days` |
 | `GET /alerts/count` | any | `total` and `by_severity` (`action`, `watch`): the alerts in state `open`, not yet acknowledged |
-| `POST /alerts/<id>/acknowledge` | `fleet_operator` | the alert, `acknowledged`; audited as `alert_acknowledged`; an alert outside the scope answers 404, a closed one 409 `alert_closed`; acknowledging twice changes nothing |
+| `POST /alerts/<id>/acknowledge` | `fleet_operator` | the alert, `acknowledged`; audited as `alert_acknowledged`; an alert outside the scope or unknown answers 404 and is audited `out_of_scope` alike, a closed one 409 `alert_closed`; acknowledging twice changes nothing |
 
 ## Audit log
 

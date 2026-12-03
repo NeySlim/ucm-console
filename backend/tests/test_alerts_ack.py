@@ -51,6 +51,18 @@ def test_operator_outside_the_scope_gets_a_404(world, auth):
     assert live(world, 2)[0]["state"] == "open"
 
 
+def test_unknown_and_hidden_alerts_are_audited_alike(world, auth):
+    other = scoped_viewer(auth, "olga", ["env:lab"], role="fleet_operator")
+    [alert] = live(world, 2)
+    before = len(journal.entries(world))
+    other.post(f"/api/v1/alerts/{alert['id']}/acknowledge")
+    other.post("/api/v1/alerts/9999/acknowledge")
+    written = journal.entries(world)[before:]
+    assert [(e["action"], e["result"], e["details"]) for e in written] == [
+        ("out_of_scope", "refused", {"action": "alerts.acknowledge", "known": True}),
+        ("out_of_scope", "refused", {"action": "alerts.acknowledge", "known": False})]
+
+
 def test_acknowledge_is_audited(world, auth):
     admin = sign_in_admin(auth)
     [alert] = live(world, 2)
@@ -59,3 +71,10 @@ def test_acknowledge_is_audited(world, auth):
     assert entry["result"] == "ok" and entry["actor"] == str(live(world, 2)[0]["acknowledged_by"])
     assert entry["instance_id"] == "2" and entry["instance_name"] == "bravo-prod"
     assert entry["details"] == {"alert_id": alert["id"], "dimension": "backup", "nature": "backup_failed"}
+
+
+def test_an_id_past_the_database_integer_is_unknown(world, auth):
+    other = scoped_viewer(auth, "olga", ["env:lab"], role="fleet_operator")
+    resp = other.post(f"/api/v1/alerts/{2**31}/acknowledge")
+    assert resp.status_code == 404
+    assert journal.entries(world)[-1]["details"] == {"action": "alerts.acknowledge", "known": False}

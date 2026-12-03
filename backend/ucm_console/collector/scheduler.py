@@ -193,18 +193,15 @@ class Collector:
         if self._purged is not None and now - self._purged < PURGE_EVERY:
             return
         self._purged = now
-        try:
-            purge(self.app, self.lease, now, self.retention_days())
-        except lease_mod.LeaseLost:
-            self._lost = True
-        except Exception as exc:
-            log.error("collector: purge failed: %s", type(exc).__name__)
-        try:
-            aggregates_purge(self.app, self.lease, now)
-        except lease_mod.LeaseLost:
-            self._lost = True
-        except Exception as exc:
-            log.error("collector: aggregates purge failed: %s", type(exc).__name__)
+        for name, run in (("transitions", lambda: purge(self.app, self.lease, now, self.retention_days())),
+                          ("alerts", lambda: alerts_purge(self.app, self.lease, now)),
+                          ("aggregates", lambda: aggregates_purge(self.app, self.lease, now))):
+            try:
+                run()
+            except lease_mod.LeaseLost:
+                self._lost = True
+            except Exception as exc:
+                log.error("collector: %s purge failed: %s", name, type(exc).__name__)
 
     # -- running
 
@@ -239,6 +236,15 @@ class Collector:
         if self.holding:
             self.lease.release()
         self.holding = False
+
+
+def alerts_purge(app, lease, now):
+    """Closed alerts past their retention, under the lease; the count removed."""
+    from ..alerts import lifecycle
+
+    with db.engine_of(app).connect().execution_options(sqlite_immediate=True) as conn, conn.begin():
+        lease.guard(conn)
+        return lifecycle.purge(conn, now)
 
 
 def aggregates_purge(app, lease, now):
