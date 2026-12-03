@@ -43,7 +43,7 @@ export function previewOf(nature, { instances = 2, noMeasure = false } = {}) {
           ['Instance', 'Address', 'Labels', 'Days measured', 'Availability', 'Expiry', 'Backup', 'Version', 'Compliance', 'Console link'],
           two ? [['Client A', 'https://a.example', 'client:a', noMeasure ? 0 : 30, 'In order', 'In order', 'In order', 'In order', 'In order', 'In order'],
             ['Client A, recovery site', 'https://dr.example', 'client:a', noMeasure ? 0 : 21, 'To watch', 'In order', 'In order', 'In order', 'In order', 'In order']] : []),
-        section('changes', 'Changes since 2026-10', ['Instance', 'Dimension', 'Was', 'Is', 'Change'],
+        section('changes', 'Changes since October 2026', ['Instance', 'Dimension', 'Was', 'Is', 'Change'],
           two && !noMeasure ? [['Client A, recovery site', 'Backup', 'In order', 'To watch', 'Worse']] : []),
       ],
     }),

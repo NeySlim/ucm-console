@@ -30,7 +30,7 @@ const doc = async () => {
 const measures = (root) => [...root.querySelectorAll('tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent))
 
 const EXPECTED = {
-  fleet_posture: ['Fleet posture report', [['Days measured', '51 / 60'], ['Days without a measure', '9'], ['Changes since 2026-10', '1']]],
+  fleet_posture: ['Fleet posture report', [['Days measured', '51 / 60'], ['Days without a measure', '9'], ['Changes since October 2026', '1']]],
   expiry_forecast: ['Expiry forecast report', [['Nearest authority expiry', '1 July 2027'], ['Already expired', '1'], ['Expiries within 12 months', '4']]],
   backup_evidence: ['Backup evidence report', [
     ['Backup objective applied', '168 h by default'], ['Days with a backup within objective', '51 / 60'],
@@ -79,7 +79,7 @@ describe('Preview', () => {
   it('says days without a measure: fleet posture counts the days no poll was kept', async () => {
     open('fleet_posture', { preview: (n) => [200, { data: previewOf(n, { noMeasure: true }) }] })
     const root = await doc()
-    expect(measures(root)).toEqual([['Days measured', '0 / 60'], ['Days without a measure', '60'], ['Changes since 2026-10', '0']])
+    expect(measures(root)).toEqual([['Days measured', '0 / 60'], ['Days without a measure', '60'], ['Changes since October 2026', '0']])
   })
 
   it('says days without a measure: a table the preview cut short gives no sum', async () => {

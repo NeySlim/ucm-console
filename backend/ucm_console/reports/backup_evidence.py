@@ -22,7 +22,7 @@ def _applied(ctx, table):
     parts = [t("objective.default", hours=table["default_hours"])]
     parts += [t("objective.label", label=o["label"], hours=o["backup_max_age_hours"])
               for o in table["objectives"] if o["label"] in carried]
-    return "; ".join(parts)
+    return t("objective.separator").join(parts)
 
 
 def _ranges(lines):

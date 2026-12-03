@@ -33,11 +33,13 @@ def build(ctx):
             if was and is_ and was != is_:
                 changes.append([inst["name"], names[d], t(f"verdict.{was}"), t(f"verdict.{is_}"),
                                 _direction(was, is_, t)])
+    # the month is written in words, as the period selector names it
+    since = t("section.changes_month", month=t(f"month_name.{previous.first:%m}"), year=previous.first.year)
     return Report(
         "fleet_posture", t("report.fleet_posture.title"), t("report.fleet_posture.description"), ctx.header(),
         [Section("posture", t("section.posture"),
                  [t("column.instance"), t("column.address"), t("column.labels"), t("column.days_measured"),
                   *names.values()], rows, t("note.posture")),
-         Section("changes", t("section.changes", previous=previous.label),
+         Section("changes", t("section.changes", previous=since),
                  [t("column.instance"), t("column.dimension"), t("column.was"), t("column.is"),
                   t("column.direction")], changes, t("note.changes"))], ctx.lang)
