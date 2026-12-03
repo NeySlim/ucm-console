@@ -110,3 +110,18 @@ def test_password_change_hashes_outside_any_transaction(auth, monkeypatch):
     assert b.put("/api/v1/account/password", json=body, headers={"X-Fresh-Code": auth.fresh(secret)}
                  ).status_code == 200
     assert open_at_hash == [("verify_password", 0), ("verify_password", 0), ("hash_password", 0)]
+
+
+def test_password_change_of_an_account_gone_during_the_hash(auth, monkeypatch):
+    # no route removes an operator today: the account is made to vanish between the two transactions
+    from ucm_console.auth import passwords, store
+
+    _, secret = auth.operator("dana", role="fleet_viewer")
+    b = auth.browser()
+    auth.sign_in(b, "dana", secret)
+    real_verify, real_by_id, hashed = passwords.verify_password, store.by_id, []
+    monkeypatch.setattr(passwords, "verify_password", lambda *a, **k: (hashed.append(1), real_verify(*a, **k))[1])
+    monkeypatch.setattr(store, "by_id", lambda conn, ident: None if hashed else real_by_id(conn, ident))
+    body = {"current_password": PASSWORD, "new_password": "a brand new passphrase"}
+    resp = b.put("/api/v1/account/password", json=body, headers={"X-Fresh-Code": auth.fresh(secret)})
+    assert hashed and resp.status_code == 401 and resp.get_json()["error"]["code"] == "unauthenticated"

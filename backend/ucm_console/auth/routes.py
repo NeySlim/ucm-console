@@ -356,8 +356,13 @@ def change_password():
     new_hash = passwords.hash_password(new) if good else None
     with store.transaction() as conn:
         row = store.by_id(conn, g.operator.id)
-        lockout.serialise(conn, row["username"], address)
-        if not good:
+        if row is not None:
+            lockout.serialise(conn, row["username"], address)
+        if row is None:
+            # the account went away during the hash: nothing to change, no failure to count
+            lockout.withdraw_failure(conn, pending)
+            outcome = "gone"
+        elif not good:
             # the code is already spent: a wrong current password counts as a failed sign-in
             if not lockout.has_failure(conn, pending):
                 lockout.record_failure(conn, row["username"], address)
@@ -382,6 +387,8 @@ def change_password():
         return error("refused", "The current password is not correct.", 400)
     if outcome == "changed":
         return error("changed", "The password changed meanwhile. Try again.", 409)
+    if outcome == "gone":
+        return error("unauthenticated", "Sign in first.", 401)
     return ok({"other_sessions_closed": closed, "csrf_token": _csrf()})
 
 
