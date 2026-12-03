@@ -150,7 +150,7 @@ The setting `posture.legacy_warning` (boolean, off by default) flags UCM 3.1 to 
 
 | Route | Role | Code | Answer |
 |---|---|---|---|
-| `GET /aggregates` | any | | `from`, `to` and `aggregates`, one row per instance and UTC day that had a poll, oldest first. `?from=` and `?to=` are `YYYY-MM-DD` (the last 30 days by default, at most 396 days apart; else 400 `invalid_day` or `invalid_range`); `?instance=<id>` keeps one instance (404 when unknown or out of scope); `?scope=<label>` only narrows it |
+| `GET /aggregates` | any | | `from`, `to` and `aggregates`, one row per instance and UTC day that had a poll, oldest first. `?from=` and `?to=` are `YYYY-MM-DD` (the last 30 days by default, at most 396 days apart; else 400 `invalid_day` or `invalid_range`); `?instance=<id>` keeps one instance (400 `invalid_instance` when not a number, 404 when unknown or out of scope); `?scope=<label>` only narrows it |
 
 A row is `instance_id`, `day`, `polls` (instances asked; a poll whose key could not be unsealed is not one), `answers`, `version` (at the last poll of the day), `on_current_version`, `backup_age_hours` (the oldest seen that day), `backup_in_objective` (`false` once out of it that day), `objective_hours`, and `verdicts` (the worst of the day for each dimension). A figure that was not read is `null`. A day without a poll has no row.
 

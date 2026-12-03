@@ -30,6 +30,10 @@ def test_range_query(auth, filled):
     for bad in ("from=2027-01-12&to=2027-01-11", "from=yesterday", "to=2027-13-40", "from=2025-01-01&to=2027-01-13"):
         assert admin.browser.get(f"/api/v1/aggregates?{bad}").status_code == 400, bad
     assert admin.browser.get("/api/v1/aggregates?instance=999").status_code == 404
+    # only ASCII digits name an instance
+    for bad in ("%C2%B2", "%D9%A2", "abc", "-1"):
+        resp = admin.browser.get(f"/api/v1/aggregates?instance={bad}")
+        assert (resp.status_code, resp.get_json()["error"]["code"]) == (400, "invalid_instance"), bad
 
 
 def test_scope_hides_other_instances(auth, filled):

@@ -36,7 +36,8 @@ def list_alerts():
     raw = request.args.get("days", str(DEFAULT_DAYS))
     if state not in ("open", "all"):
         return error("invalid_state", "state is open or all.", 400)
-    if not raw.isdigit() or not 1 <= int(raw) <= MAX_DAYS:
+    # ASCII only: str.isdigit() admits superscripts, which int() refuses
+    if not (raw.isascii() and raw.isdigit()) or not 1 <= int(raw) <= MAX_DAYS:
         return error("invalid_days", f"days is a number from 1 to {MAX_DAYS}.", 400)
     now = clock.now()
     with db.engine().connect() as conn:

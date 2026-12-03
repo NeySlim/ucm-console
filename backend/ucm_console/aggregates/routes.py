@@ -35,11 +35,14 @@ def aggregates():
     if start > end or (datetime.date.fromisoformat(end) - datetime.date.fromisoformat(start)).days > KEEP_DAYS:
         return error("invalid_range", f"from is not after to, and the range is at most {KEEP_DAYS} days.", 400)
     wanted = request.args.get("instance")
+    # ASCII only: str.isdigit() admits superscripts, which int() refuses
+    if wanted is not None and not (wanted.isascii() and wanted.isdigit()):
+        return error("invalid_instance", "instance is the number of an instance.", 400)
     with db.engine().connect() as conn:
         ids = instances_in_view(g.operator, request.args.get("scope"), conn)
         if wanted is not None:
             # a hidden instance answers like an unknown one
-            if not wanted.isdigit() or int(wanted) not in ids:
+            if int(wanted) not in ids:
                 return error("not_found", "Not found.", 404)
             ids = [int(wanted)]
         columns = ["polls", "answers", *FIGURES, *COLUMNS.values()]
