@@ -155,6 +155,23 @@ def test_key_of_another_instance_is_refused(admin, fake_instance):
                                         "known": data["instance_id"], "reported": "e" * 32}
 
 
+def test_key_without_a_usable_id_keeps_the_known_one(admin, fake_instance):
+    data = admin.added(fake_instance)
+    known = data["instance_id"]
+    assert known
+    # no id, or one that cannot be learnt: the identity is unconfirmed, not another instance's
+    for reported in (None, "", "a" * 65):
+        fake_instance.respond(set={"instance_id": reported})
+        resp = admin.browser.put(f"/api/v1/instances/{data['id']}/key", json={"api_key": fake_instance.api_key},
+                                 headers=admin.code())
+        assert resp.status_code == 200, resp.get_json()
+        assert _row(admin.env.app, data["id"])["instance_id"] == known
+    fake_instance.respond()
+    resp = admin.browser.put(f"/api/v1/instances/{data['id']}/key", json={"api_key": fake_instance.api_key},
+                             headers=admin.code())
+    assert resp.status_code == 200 and resp.get_json()["data"]["instance_id"] == known
+
+
 def test_a_missing_fingerprint_leaves_the_code_unspent(admin, fake_instance, second_instance):
     data = admin.added(fake_instance)
     second_instance.respond()

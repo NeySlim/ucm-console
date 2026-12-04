@@ -278,9 +278,11 @@ def replace_key(instance_id):
         if not reading.verdict.accepted:
             raise enroll.refusal_of(reading.verdict)
         reported = reading.state["instance_id"]
-        if before["instance_id"] and reported != before["instance_id"]:
+        if before["instance_id"] and reported is not None and reported != before["instance_id"]:
             raise EnrollError("identity_changed", "This key belongs to another instance than the one known.", 409,
                               known=before["instance_id"], reported=reported)
+        # no usable id reported: the identity is unconfirmed, the known one is kept, never erased by NULL
+        reported = reported if reported is not None else before["instance_id"]
         values = enroll.key_columns(api_key, reading)
         with _transaction() as conn:
             found = store.duplicate(conn, instance_id=reported, other_than=instance_id)
