@@ -1,3 +1,3 @@
 # Vulnerabilities the image scan accepts for now: `<id> <expiry YYYY-MM-DD> <reason>`.
 # Only a critical vulnerability with a fix fails the scan; an entry here stops counting on its expiry date and
-# the scan then fails again. Review the file with each change of the Dockerfile. None at this time.
+# the scan then fails again; no entry may run past 90 days after the day of the scan. Review the file with each change of the Dockerfile. None at this time.

@@ -1,5 +1,5 @@
 # Published UCM images the bench plays in CI, by digest: `<tag> sha256:<64 hex>`.
-# `3.5` is also what the plan's `dev` instance runs when no development image is given.
+# The newest tag (3.5 today) is what the plan's `dev` instance runs when no development image is given.
 # Update a line with: docker buildx imagetools inspect neyslim/ultimate-ca-manager:<tag>
 3.0 sha256:a2953896fea4a7c65d5794d21dd57008af00219f653f0024f15ddbec0dea7b28
 3.1 sha256:be9041d49d52371ca88e7c415907ac39509ee32047cbd5427082d933fc3613e0
