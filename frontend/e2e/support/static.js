@@ -88,9 +88,21 @@ export function postureOverview(scope) {
     queue,
     matrix: rows,
     horizon: [30, 90, 365].map((days) => ({ days, entries: 0 })),
-    versions: { current: { stable: { version: '3.5', source: 'announced', instance_id: null, name: null } },
-      distribution: [{ version: '3.5', instances: rows.filter((r) => r.dimensions.version.verdict === 'ok').length }] },
+    versions: { current: { stable: { version: '3.5', source: 'announced', instance_id: null, name: null } }, ...versionCounts(rows) },
   }
+}
+
+// the versions read at the last poll (a version not judged runs none read), the others apart; 3.5 is current
+function versionCounts(rows) {
+  const counts = new Map()
+  for (const r of rows) {
+    const { verdict, params } = r.dimensions.version
+    const version = verdict === 'unread' ? null : params.version ?? '3.5'
+    counts.set(version, (counts.get(version) ?? 0) + 1)
+  }
+  const distribution = [...counts].map(([version, instances]) => ({ version, instances }))
+  const read = rows.length - (counts.get(null) ?? 0)
+  return { distribution, on_current: counts.get('3.5') ?? 0, read, unread: rows.length - read }
 }
 
 /** GET /api/v1/instances/<id>/state of the instance `id` of the whole fleet: read a minute ago, answered when it is up. */
@@ -124,7 +136,8 @@ export function postureVersions(scope) {
     instance_id, name, version: version.params.version ?? null, channel: version.params.version ? 'stable' : null, verdict: version.verdict,
     code: version.code, params: version.params, package: null, database: null,
   }))
-  return { current: overview.versions.current, flagged: [], versions, distribution: overview.versions.distribution }
+  const { current, ...counts } = overview.versions
+  return { current, flagged: [], versions, ...counts }
 }
 
 /** GET /api/v1/reports of `role` and a preview with its head only (the fleet mode checks the figures). */

@@ -39,7 +39,8 @@ test('tiles, queue and matrix match the simulated fleet', async ({ browser, base
       await expect(tile(page, 'Authorities')).toHaveText(cas.read ? String(cas.active) : '–', { timeout: 2000 })
       const backupsRead = dims.backup.ok + dims.backup.watch + dims.backup.action
       await expect(tile(page, 'Backups within objective')).toHaveText(`${dims.backup.ok} / ${backupsRead}`, { timeout: 2000 })
-      await expect(tile(page, 'On the current release')).toHaveText(`${dims.version.ok} / 12`, { timeout: 2000 })
+      // one figure over the versions read at the last poll, served for the tile and the Versions card alike
+      await expect(tile(page, 'On the current release')).toHaveText(`${overview.versions.on_current} / ${overview.versions.read}`, { timeout: 2000 })
       expect((await matrixNames(page)).sort()).toEqual(overview.matrix.map((r) => r.name).sort())
       // one line per cause: every line of the server is held by one, under its instance
       const keys = await causes(page).evaluateAll((items) => items.map((i) => i.dataset.cause))
@@ -87,7 +88,8 @@ test('changing the scope changes every figure', async ({ browser, baseURL }) => 
     // the scope choices come from the session route as the console serves them
     await opened(page)
     await expect(page.locator('.matrix a.nm')).toHaveCount(12)
-    await expect(tile(page, 'On the current release')).toContainText('/ 12')
+    const whole = await api(page, '/posture/overview')
+    await expect(tile(page, 'On the current release')).toContainText(`/ ${whole.versions.read}`)
     const before = await page.locator('.tiles .v').allTextContents()
 
     const asked = page.waitForRequest((r) => r.url().includes('/api/v1/posture/overview') && new URL(r.url()).searchParams.get('scope') === 'client:a')
@@ -97,7 +99,7 @@ test('changing the scope changes every figure', async ({ browser, baseURL }) => 
     const scoped = await api(page, '/posture/overview?scope=client:a')
     await expect(page.locator('.matrix a.nm')).toHaveCount(2)
     expect((await matrixNames(page)).sort()).toEqual(['Client A', 'Client A, recovery site'])
-    await expect(tile(page, 'On the current release')).toContainText('/ 2')
+    await expect(tile(page, 'On the current release')).toContainText(`/ ${scoped.versions.read}`)
     const read = scoped.tiles.by_dimension.backup
     await expect(tile(page, 'Backups within objective')).toHaveText(`${read.ok} / ${read.ok + read.watch + read.action}`)
     await expect(tile(page, 'Instances answering')).toContainText('/ 2')
@@ -124,7 +126,8 @@ test('an operator scoped to a label sees no other instance name', async ({ brows
   try {
     await opened(page)
     await expect(page.locator('.matrix a.nm')).toHaveCount(2)
-    await expect(tile(page, 'On the current release')).toContainText('/ 2')
+    const mine = await api(page, '/posture/overview')
+    await expect(tile(page, 'On the current release')).toContainText(`/ ${mine.versions.read}`)
     await expect(page.locator('.hz-dot[href]').first()).toBeAttached()
     // nowhere on the page: text, titles and accessible names included
     const html = await page.content()

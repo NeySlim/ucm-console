@@ -82,6 +82,20 @@ function ReadAge({ state, now }) {
   return <span className={old ? 't-bad' : 'muted'}>{durationText(t, secondsSince(at, now))}</span>
 }
 
+/** The version the instance gave; one not read at the last poll is marked as kept, never shown as fresh. */
+function VersionCell({ x }) {
+  const { t } = useTranslation()
+  const version = versionOf(dataOf(x.state), x)
+  if (!version) return <span className="mono" data-version>–</span>
+  const kept = x.state?.fresh !== true
+  return (
+    <span className={kept ? 'mono muted' : 'mono'} data-version data-kept={kept ? '' : undefined} title={kept ? t('instances:list.versionKept') : undefined}>
+      {bounded(version, 40)}
+      {kept ? <><Icon name="clock" /><span className="sr-only">{t('instances:list.versionKept')}</span></> : null}
+    </span>
+  )
+}
+
 /** Instances: the inventory of the scope, grouped by environment, by client or flat. */
 export default function List() {
   const { t } = useTranslation()
@@ -160,7 +174,7 @@ export default function List() {
         ),
       },
       { key: 'state', label: t('instances:col.state'), render: (x) => <StatePill state={x.state?.state ?? 'unknown'} /> },
-      { key: 'version', label: t('instances:col.version'), render: (x) => <span className="mono">{bounded(versionOf(dataOf(x.state), x) ?? '–', 40)}</span> },
+      { key: 'version', label: t('instances:col.version'), render: (x) => <VersionCell x={x} /> },
       { key: 'mode', label: t('instances:col.mode'), className: 'nw', render: (x) => (dataOf(x.state) ? modeText(t, dataOf(x.state), x) : '–') },
       { key: 'package', label: t('instances:col.package'), render: (x) => familyText(t, familyOf(dataOf(x.state))) ?? '–' },
       { key: 'database', label: t('instances:col.database'), className: 'nw', render: (x) => databaseText(dataOf(x.state)) ?? '–' },

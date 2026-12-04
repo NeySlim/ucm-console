@@ -42,7 +42,7 @@ function sourceText(t, current) {
   return current.name ? t('posture:versions.sourceRunning', { name: current.name }) : t('posture:versions.sourceRunningHidden')
 }
 
-/** Instances per version, newest first, the current one marked; an instance not read has no version. */
+/** Instances per version read at the last poll, newest first, the current one marked; the others apart. */
 function Distribution({ distribution, current }) {
   const { t } = useTranslation()
   const known = distribution.filter((d) => d.version).sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))

@@ -11,7 +11,7 @@ The Overview ("Fleet posture") is the page the console opens on. It answers one 
 - **Instances answering**: instances that answered the collector, out of the instances in scope; "to look at" counts the others.
 - **Authorities**: the active CAs of the instances read at the last poll, how many instances have a CA expiring within 90 days (UCM's own threshold), or else how many to watch.
 - **Backups within objective**: instances whose newest archive is within the backup objective of their labels.
-- **On the current release**: instances running the current release of their update channel, which the tile names.
+- **On the current release**: of the instances whose version the last poll read, those running a current release, which the tile names; the instances not read are counted apart ("Current release: 3.5 · 2 not read"), as on the Versions card.
 
 Each tile opens the fleet view of its subject.
 
@@ -21,7 +21,7 @@ One line per cause, not per instance, sorted by urgency, then by age: a changed 
 
 ### Expiry horizon and versions
 
-The horizon places each expiry of the next twelve months on its row (authorities, console keys, instance TLS certificates); a mark names the object, its instance and its date, on hover and to the keyboard, and opens the instance. The versions card shows how many instances run each version, the current one marked.
+The horizon places each expiry of the next twelve months on its row (authorities, console keys, instance TLS certificates); a mark names the object, its instance and its date, on hover and to the keyboard, and opens the instance. The versions card shows how many instances run each version read at the last poll, the current one marked; the instances not read are apart.
 
 ### Posture by instance
 
@@ -37,7 +37,7 @@ The inventory: what is enrolled, where it runs and how the console reaches it. O
 
 - **Instance**: its name, which opens the instance page, and its address.
 - **State**: the state the collector last recorded (see [ADMIN_GUIDE.md](ADMIN_GUIDE.md#instance-states)).
-- **Version**, **Mode** (single node, or HA with the number of nodes and how many are late), **Package** and **Database**: what the instance reported at its last answer. A stopped node is a clean stop: it is counted neither in the nodes nor among the late ones.
+- **Version**, **Mode** (single node, or HA with the number of nodes and how many are late), **Package** and **Database**: what the instance reported at its last answer. A version not read at the last poll is greyed with a clock: it is kept from an earlier answer and counts in no version figure. A stopped node is a clean stop: it is counted neither in the nodes nor among the late ones.
 - **Labels**: grouped by environment, the `env` label is the group and is not repeated.
 - **Posture**: the worst verdict of the instance's posture dimensions (hover it for its meaning). The dimensions are described in [POSTURE.md](POSTURE.md).
 - **Read**: how long ago the instance last answered. It turns red when the instance no longer answers or when that answer is old: what the row shows is then from that answer.
@@ -93,7 +93,7 @@ The table gives, per instance, its verdict (Within objective, Late, Failed, Not 
 
 Versions and drift shows which UCM release runs where. Releases in the fleet draws the instances per version and marks the current release; "Current release" names it per update channel, and its tooltip says where it comes from: the highest release an instance announced as available, otherwise the highest release running. The instance it comes from is named only when it lies inside your scope. The current release is information only: nothing on the page starts from it.
 
-The table gives, per instance, the version it runs, its verdict against the current release of its channel, its package (DEB, RPM, container) and its database. An instance too old to be read (UCM 3.0) is "Too old".
+The table gives, per instance, the version its last poll read (none when it was not read), its verdict against the current release of its channel, its package (DEB, RPM, container) and its database. An instance too old to be read (UCM 3.0) is "Too old".
 
 Settings drift from a label's baseline is not read by this version.
 

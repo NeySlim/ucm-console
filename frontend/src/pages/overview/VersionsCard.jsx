@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { VERDICT_LABEL } from '../../components/Verdict.jsx'
 
-// newest first; a version the console could not read (null) comes last
+// newest first; the instances whose last poll read no version (null) come last, apart
 function order(a, b) {
   if (a.version == null) return 1
   if (b.version == null) return -1
@@ -15,7 +15,7 @@ function order(a, b) {
   return 0
 }
 
-/** "Instances by version": the server's distribution of the scope, the current release marked. */
+/** "Instances by version": the server's distribution of the versions read at the last poll, the current marked. */
 export default function VersionsCard({ versions }) {
   const { t } = useTranslation()
   const rows = (Array.isArray(versions?.distribution) ? versions.distribution : []).filter((d) => d && d.instances > 0).sort(order)

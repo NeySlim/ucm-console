@@ -49,18 +49,24 @@ def _tally(verdicts):
 
 
 def _version(read):
-    """The version of the kept answer, else the one the inventory keeps (as Instances shows it); None if neither."""
-    data = read.state.get("data") if isinstance(read.state.get("data"), dict) else {}
-    version = data.get("version") if isinstance(data.get("version"), str) else read.known_version
+    """The version the last poll read; None when it read none (never the enrolment's nor a kept answer's)."""
+    data = read.state.get("data") if read.state.get("fresh") is True else None
+    version = data.get("version") if isinstance(data, dict) else None
     return version if isinstance(version, str) and version.strip() else None
 
 
-def _distribution(reads):
+def _distribution(reads, current):
+    """Instances per version read at the last poll, the others apart (None); one figure on the current release
+    and its denominator, so the tile and the card count the same instances."""
     counts = {}
     for r in reads:
         version = _version(r)
         counts[version] = counts.get(version, 0) + 1
-    return [{"version": v, "instances": n} for v, n in sorted(counts.items(), key=lambda i: (i[0] is None, i[0] or ""))]
+    currents = {c["version"] for c in current.values()}
+    return {"distribution": [{"version": v, "instances": n}
+                             for v, n in sorted(counts.items(), key=lambda i: (i[0] is None, i[0] or ""))],
+            "on_current": sum(n for v, n in counts.items() if v is not None and v.strip() in currents),
+            "read": sum(n for v, n in counts.items() if v is not None), "unread": counts.get(None, 0)}
 
 
 def _text(value):
@@ -104,7 +110,7 @@ def overview():
                     "dimensions": _dimensions(r)} for r in reads],
         "horizon": [{"days": days, "entries": sum(1 for e in expiries if expiry.within(e, now, days))}
                     for days in EXPIRY_HORIZONS],
-        "versions": {"current": current, "distribution": _distribution(reads)},
+        "versions": {"current": current, **_distribution(reads, current)},
     })
 
 
@@ -181,7 +187,7 @@ def versions_view():
                      "channel": data.get("update_channel"), "verdict": judged["verdict"], "code": judged["code"],
                      "params": judged["params"], "package": _package(data), "database": _database(data)})
     return ok({"current": current, "flagged": [f for f in flagged if f["instance_id"] in in_view],
-               "versions": rows, "distribution": _distribution(reads)})
+               "versions": rows, **_distribution(reads, current)})
 
 
 # --- objectives --------------------------------------------------------------------------------------------

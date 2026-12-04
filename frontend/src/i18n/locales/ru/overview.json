@@ -28,6 +28,10 @@
     "objectivePerLabel": "Цель задана для каждой метки",
     "release": "На текущем выпуске",
     "currentRelease": "Текущий выпуск: {{version}}",
+    "currentReleaseUnread_one": "Текущий выпуск: {{version}} · не прочитано: {{count}}",
+    "currentReleaseUnread_few": "Текущий выпуск: {{version}} · не прочитано: {{count}}",
+    "currentReleaseUnread_many": "Текущий выпуск: {{version}} · не прочитано: {{count}}",
+    "currentReleaseUnread_other": "Текущий выпуск: {{version}} · не прочитано: {{count}}",
     "of": "/ {{count}}"
   },
   "queue": {

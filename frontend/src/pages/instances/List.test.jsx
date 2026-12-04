@@ -67,6 +67,17 @@ describe('List', () => {
     expect(screen.getAllByText('env:production')).toHaveLength(2)
   })
 
+  it('marks a version kept from an earlier answer', async () => {
+    show()
+    await screen.findByRole('heading', { level: 2, name: '5 instances' })
+    const cell = (name) => screen.getByText(name, { selector: '[data-instance]' }).closest('tr').querySelector('[data-version]')
+    // Client A presents another certificate: its version is the last one read, never a fresh one
+    expect(cell('Client A')).toHaveAttribute('data-kept')
+    expect(cell('Client A')).toHaveTextContent('3.5Kept from an earlier poll: not read at the last one')
+    expect(cell('Production PKI')).not.toHaveAttribute('data-kept')
+    expect(cell('Production PKI')).toHaveTextContent(/^3\.5$/)
+  })
+
   it('puts unlabelled instances under Other', async () => {
     show()
     await screen.findByText('Other · 2')

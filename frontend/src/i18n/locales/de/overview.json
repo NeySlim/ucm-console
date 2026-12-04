@@ -24,6 +24,8 @@
     "objectivePerLabel": "Ziel je Label festgelegt",
     "release": "Auf aktuellem Release",
     "currentRelease": "Aktuelles Release: {{version}}",
+    "currentReleaseUnread_one": "Aktuelles Release: {{version}} · {{count}} nicht gelesen",
+    "currentReleaseUnread_other": "Aktuelles Release: {{version}} · {{count}} nicht gelesen",
     "of": "/ {{count}}"
   },
   "queue": {

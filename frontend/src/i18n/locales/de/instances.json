@@ -11,7 +11,8 @@
     "byClient": "Nach Kunde",
     "flat": "Flach",
     "other": "Sonstige",
-    "worstTip": "Schlechteste der sechs Lagedimensionen"
+    "worstTip": "Schlechteste der sechs Lagedimensionen",
+    "versionKept": "Aus einer früheren Abfrage übernommen: bei der letzten nicht gelesen"
   },
   "col": {
     "instance": "Instanz",

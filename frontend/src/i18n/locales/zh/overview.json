@@ -22,6 +22,7 @@
     "objectivePerLabel": "按标签设定目标",
     "release": "使用当前版本",
     "currentRelease": "当前版本：{{version}}",
+    "currentReleaseUnread_other": "当前版本：{{version}} · {{count}} 个未读取",
     "of": "/ {{count}}"
   },
   "queue": {

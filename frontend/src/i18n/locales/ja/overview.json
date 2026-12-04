@@ -22,6 +22,7 @@
     "objectivePerLabel": "目標はラベルごとに設定",
     "release": "最新リリース",
     "currentRelease": "最新リリース: {{version}}",
+    "currentReleaseUnread_other": "最新リリース: {{version}} · 未取得 {{count}} 件",
     "of": "/ {{count}}"
   },
   "queue": {

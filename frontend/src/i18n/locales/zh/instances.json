@@ -10,7 +10,8 @@
     "byClient": "按客户",
     "flat": "平铺",
     "other": "其他",
-    "worstTip": "六个态势维度中最差的一项"
+    "worstTip": "六个态势维度中最差的一项",
+    "versionKept": "沿用先前轮询的值：最近一次轮询未读取"
   },
   "col": {
     "instance": "实例",

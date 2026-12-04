@@ -7,7 +7,7 @@ const tileOf = (name) => screen.getByText(name).closest('.tile')
 
 describe('Tiles', () => {
   it('renders the four MVP tiles', () => {
-    renderWithSession(<Tiles tiles={OVERVIEW.tiles} answering={{ answering: 8, total: 12 }} current={OVERVIEW.versions.current} />)
+    renderWithSession(<Tiles tiles={OVERVIEW.tiles} answering={{ answering: 8, total: 12 }} versions={OVERVIEW.versions} />)
     const tiles = document.querySelectorAll('.tile')
     expect([...tiles].map((t) => t.querySelector('.k').textContent)).toEqual([
       'Instances answering', 'Authorities', 'Backups within objective', 'On the current release',
@@ -23,8 +23,9 @@ describe('Tiles', () => {
     // the Backups page's denominator: the instances whose backup was read (4 of 12 unread)
     expect(tileOf('Backups within objective').querySelector('.v')).toHaveTextContent('6 / 8')
     expect(within(tileOf('Backups within objective')).getByText('Objective set per label')).toBeInTheDocument()
-    expect(tileOf('On the current release').querySelector('.v')).toHaveTextContent('3 / 12')
-    expect(within(tileOf('On the current release')).getByText('Current release: 3.5')).toBeInTheDocument()
+    // the server's one figure over the versions read at the last poll; the two not read are said apart
+    expect(tileOf('On the current release').querySelector('.v')).toHaveTextContent('4 / 10')
+    expect(within(tileOf('On the current release')).getByText('Current release: 3.5 · 2 not read')).toBeInTheDocument()
     expect([...tiles].map((t) => t.getAttribute('href'))).toEqual(['/instances', '/expiry', '/backups', '/versions'])
     // 4 of 12 unread authorities: never "In order"
     expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'na')
@@ -32,7 +33,7 @@ describe('Tiles', () => {
 
   it('counts the instances with a CA within 90 days from the server', () => {
     const tiles = { ...OVERVIEW.tiles, by_dimension: { ...OVERVIEW.tiles.by_dimension, expiry: { ok: 9, watch: 0, action: 3, unread: 0 } } }
-    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 12, total: 12 }} current={{}} />)
+    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 12, total: 12 }} versions={{ current: {} }} />)
     expect(screen.getByText('3 instances with a CA expiring within 90 days')).toBeInTheDocument()
     expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'bad')
     expect(screen.getByText('All answer')).toBeInTheDocument()
@@ -40,14 +41,14 @@ describe('Tiles', () => {
 
   it('says none within 90 days only when every instance was read', () => {
     const tiles = { ...OVERVIEW.tiles, by_dimension: { ...OVERVIEW.tiles.by_dimension, expiry: { ok: 12, watch: 0, action: 0, unread: 0 } } }
-    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 12, total: 12 }} current={{}} />)
+    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 12, total: 12 }} versions={{ current: {} }} />)
     expect(within(tileOf('Authorities')).getByText('None expires within 90 days')).toBeInTheDocument()
     expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'ok')
   })
 
   it('a CA to watch beyond 90 days: amber glyph and a phrase that says so', () => {
     const tiles = { ...OVERVIEW.tiles, authorities: { active: 3, read: 2 }, by_dimension: { ...OVERVIEW.tiles.by_dimension, expiry: { ok: 0, watch: 2, action: 0, unread: 0 } } }
-    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 2, total: 2 }} current={{}} />)
+    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 2, total: 2 }} versions={{ current: {} }} />)
     expect(tileOf('Authorities').querySelector('.v').textContent.trim()).toBe('3')
     expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'warn')
     expect(within(tileOf('Authorities')).getByText('2 instances to watch')).toBeInTheDocument()
@@ -56,13 +57,19 @@ describe('Tiles', () => {
 
   it('no authority read: no figure, never in order', () => {
     const tiles = { ...OVERVIEW.tiles, authorities: { active: 0, read: 0 }, by_dimension: { ...OVERVIEW.tiles.by_dimension, expiry: { ok: 0, watch: 0, action: 0, unread: 2 } } }
-    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 0, total: 2 }} current={{}} />)
+    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 0, total: 2 }} versions={{ current: {} }} />)
     expect(tileOf('Authorities').querySelector('.v').textContent.trim()).toBe('–')
     expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'na')
   })
 
+  it('the release tile says the current release alone when every version was read', () => {
+    renderWithSession(<Tiles tiles={OVERVIEW.tiles} answering={{ answering: 2, total: 2 }} versions={{ ...OVERVIEW.versions, on_current: 2, read: 2, unread: 0 }} />)
+    expect(tileOf('On the current release').querySelector('.v')).toHaveTextContent('2 / 2')
+    expect(within(tileOf('On the current release')).getByText('Current release: 3.5')).toBeInTheDocument()
+  })
+
   it('does not render live certificates or campaign', () => {
-    renderWithSession(<Tiles tiles={OVERVIEW.tiles} answering={{ answering: 8, total: 12 }} current={OVERVIEW.versions.current} />)
+    renderWithSession(<Tiles tiles={OVERVIEW.tiles} answering={{ answering: 8, total: 12 }} versions={OVERVIEW.versions} />)
     expect(document.querySelectorAll('.tile')).toHaveLength(4)
     expect(screen.queryByText(/Live certificates/)).toBeNull()
     expect(screen.queryByText(/Campaign/)).toBeNull()

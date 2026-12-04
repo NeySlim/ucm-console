@@ -11,7 +11,8 @@
     "byClient": "Par client",
     "flat": "À plat",
     "other": "Autres",
-    "worstTip": "La pire des six dimensions de posture"
+    "worstTip": "La pire des six dimensions de posture",
+    "versionKept": "Gardée d’une lecture antérieure : non lue à la dernière"
   },
   "col": {
     "instance": "Instance",

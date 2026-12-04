@@ -13,17 +13,16 @@ function Figure({ value, of }) {
 
 /**
  * The four tiles of the MVP, every figure as the server gave it: `tiles` of GET /posture/overview, `answering`
- * (the collector's `instances` of the same scope) and the current versions.
+ * (the collector's `instances` of the same scope) and its `versions`.
  */
-export default function Tiles({ tiles, answering, current }) {
+export default function Tiles({ tiles, answering, versions }) {
   const { t } = useTranslation()
   const dims = tiles?.by_dimension || {}
-  const total = tiles?.instances ?? null
   const expiry = dims.expiry
   // over the instances whose backup was read, as on the Backups page
   const backup = dims.backup
   const version = dims.version
-  const releases = Object.values(current || {}).map((c) => c?.version).filter((v) => typeof v === 'string' && v)
+  const releases = Object.values(versions?.current || {}).map((c) => c?.version).filter((v) => typeof v === 'string' && v)
 
   let answerSub = null
   let answerVerdict = 'na'
@@ -43,6 +42,11 @@ export default function Tiles({ tiles, answering, current }) {
       : (expiry?.unread ?? 0) > 0 ? t('posture:phrase.notRead') : t('overview:tiles.noneWithin90')
   // active CAs of the fresh answers; none read is no figure, never zero
   const cas = tiles?.authorities?.read > 0 ? tiles.authorities.active : null
+  // the server's figure over the versions read at the last poll, as the Versions card counts them; the rest apart
+  const unread = Number.isFinite(versions?.unread) ? versions.unread : 0
+  const releaseSub = !releases.length ? null
+    : unread > 0 ? t('overview:tiles.currentReleaseUnread', { version: releases.join(', '), count: unread })
+      : t('overview:tiles.currentRelease', { version: releases.join(', ') })
   return (
     <div className="tiles">
       <Tile
@@ -68,8 +72,8 @@ export default function Tiles({ tiles, answering, current }) {
       />
       <Tile
         label={t('overview:tiles.release')}
-        value={<Figure value={version?.ok} of={total} />}
-        sub={releases.length ? t('overview:tiles.currentRelease', { version: releases.join(', ') }) : null}
+        value={<Figure value={versions?.on_current} of={versions?.read ?? null} />}
+        sub={releaseSub}
         verdict={worstOf(version)}
         to="/versions"
       />

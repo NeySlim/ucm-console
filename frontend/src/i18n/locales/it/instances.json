@@ -11,7 +11,8 @@
     "byClient": "Per cliente",
     "flat": "Elenco semplice",
     "other": "Altro",
-    "worstTip": "Il peggiore tra le sei dimensioni di postura"
+    "worstTip": "Il peggiore tra le sei dimensioni di postura",
+    "versionKept": "Conservata da un polling precedente: non letta all’ultimo"
   },
   "col": {
     "instance": "Istanza",

@@ -99,7 +99,7 @@ export default function Overview() {
   else {
     body = (
       <>
-        <Tiles tiles={data.tiles} answering={collector?.instances} current={data.versions?.current} />
+        <Tiles tiles={data.tiles} answering={collector?.instances} versions={data.versions} />
         <div className="grid g2">
           <Queue lines={data.queue} unread={Object.values(data.tiles?.by_dimension ?? {}).some((d) => d?.unread > 0)} now={now} onChanged={reload} />
           <div className="stack-v">

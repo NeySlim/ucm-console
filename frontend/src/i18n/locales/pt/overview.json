@@ -24,6 +24,8 @@
     "objectivePerLabel": "Objetivo definido por rótulo",
     "release": "Na versão atual",
     "currentRelease": "Versão atual: {{version}}",
+    "currentReleaseUnread_one": "Versão atual: {{version}} · {{count}} não lida",
+    "currentReleaseUnread_other": "Versão atual: {{version}} · {{count}} não lidas",
     "of": "/ {{count}}"
   },
   "queue": {

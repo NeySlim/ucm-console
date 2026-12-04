@@ -92,20 +92,47 @@ def test_no_leak_on_each_route(states, label, role):
         assert_no_leak(client, path, label=label, role=role)
 
 
-def test_versions_keep_the_version_last_read(auth, states):
-    """An instance without an answer now keeps the version its last answer or enrolment gave, as Instances shows it."""
+def test_versions_never_count_a_version_not_read_now(auth, states):
+    """An instance not read at its last poll counts under no version: neither its enrolment's nor a kept one."""
     from sqlalchemy import text
 
+    from tests.support.posture import put_state
     from ucm_console import db
     with db.engine_of(states).begin() as conn:
         conn.execute(text("UPDATE instances SET version = '3.0' WHERE id = 4"))
+    put_state(states, 5, state="down", answer=data(version="3.6"), answered=False)
     body = sign_in_admin(auth).browser.get("/api/v1/posture/versions").get_json()["data"]
     rows = {r["instance_id"]: r for r in body["versions"]}
-    assert rows[4]["version"] == "3.0"
-    # the verdict still says what was read: nothing now
+    assert rows[4]["version"] is None and rows[5]["version"] is None
     assert rows[4]["verdict"] == "unread"
-    assert {"version": "3.0", "instances": 1} in body["distribution"]
-    assert all(d["version"] is not None for d in body["distribution"])
+    assert body["distribution"] == [{"version": v, "instances": n} for v, n in (("3.3", 1), ("3.4", 1), ("3.5", 1),
+                                                                                (None, 2))]
+    assert (body["on_current"], body["read"], body["unread"]) == (0, 3, 2)
+
+
+def test_release_tile_and_versions_card_count_the_same_fresh_versions(auth, states):
+    """One figure on the current release and one denominator, served alike by the overview and Versions."""
+    from sqlalchemy import text
+
+    from tests.support.posture import put_state
+    from ucm_console import db
+    put_state(states, 1, answer=data(version="3.2", update_channel=None))
+    put_state(states, 2, answer=data(version="3.6"))
+    put_state(states, 5, state="unsupported", answer=data(version="3.6"))
+    with db.engine_of(states).begin() as conn:
+        conn.execute(text("UPDATE instances SET version = '3.0' WHERE id = 4"))
+    browser = sign_in_admin(auth).browser
+    overview = browser.get("/api/v1/posture/overview").get_json()["data"]["versions"]
+    page = browser.get("/api/v1/posture/versions").get_json()["data"]
+    codes = {r["instance_id"]: r["code"] for r in page["versions"]}
+    assert codes[1] == "version_no_reference" and codes[5] == "version_unsupported"
+    for body in (overview, page):
+        dist = body["distribution"]
+        currents = {c["version"] for c in body["current"].values()}
+        assert dist == [{"version": v, "instances": n} for v, n in (("3.2", 1), ("3.3", 1), ("3.6", 1), (None, 2))]
+        assert body["on_current"] == sum(d["instances"] for d in dist if d["version"] in currents) == 1
+        assert body["read"] == sum(d["instances"] for d in dist if d["version"] is not None) == 3
+        assert body["unread"] == sum(d["instances"] for d in dist if d["version"] is None) == 2
 
 
 def test_backups_and_versions_give_the_address(auth, states):

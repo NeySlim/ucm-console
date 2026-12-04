@@ -11,7 +11,8 @@
     "byClient": "By client",
     "flat": "Flat",
     "other": "Other",
-    "worstTip": "Worst of the six posture dimensions"
+    "worstTip": "Worst of the six posture dimensions",
+    "versionKept": "Kept from an earlier poll: not read at the last one"
   },
   "col": {
     "instance": "Instance",

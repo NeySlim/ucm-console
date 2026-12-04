@@ -24,6 +24,8 @@
     "objectivePerLabel": "Objectif fixé par étiquette",
     "release": "Sur la version courante",
     "currentRelease": "Version courante : {{version}}",
+    "currentReleaseUnread_one": "Version courante : {{version}} · {{count}} non lue",
+    "currentReleaseUnread_other": "Version courante : {{version}} · {{count}} non lues",
     "of": "/ {{count}}"
   },
   "queue": {
