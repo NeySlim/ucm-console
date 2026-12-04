@@ -12,7 +12,7 @@ import pathlib
 import re
 import sys
 
-# v<major>.<minor>[.<patch>][-alpha|-beta|-rc[N]]; anything with a suffix is a pre-release and never `latest`
+# v<major>.<minor>[.<patch>][-(alpha|beta|rc)[N]]; anything with a suffix is a pre-release and never `latest`
 TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:\.(0|[1-9][0-9]*))?(-(?:alpha|beta|rc)(?:[1-9][0-9]*)?)?")
 DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 IMAGE = re.compile(r"[a-z0-9]+(?:[._/-][a-z0-9]+)*")

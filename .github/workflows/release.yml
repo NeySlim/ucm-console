@@ -1,6 +1,6 @@
 name: Release
 
-# A pushed tag v<major>.<minor>[.<patch>][-alpha|-beta|-rc[N]] publishes the image and the GitHub release of that
+# A pushed tag v<major>.<minor>[.<patch>][-(alpha|beta|rc)[N]] publishes the image and the GitHub release of that
 # version; the rules of a tag (version, image tags, pre-release) are scripts/ci/release-tags.py.
 on:
   push:

@@ -511,5 +511,8 @@ def test_release_is_created_after_the_smoke_of_the_pushed_digests():
     assert all("CONSOLE_SMOKE_IMAGE" in env for _, env in smokes)
     assert "release-tags.py check" in " ".join(s.get("run", "") for s in jobs["prepare"]["steps"])
     assert "release-tags.py notes" in " ".join(s.get("run", "") for s in jobs["release"]["steps"])
+    tagging = [s for s in jobs["publish"]["steps"] if "imagetools create" in s.get("run", "")]
+    assert len(tagging) == 1 and tagging[0]["env"]["IMAGE_TAGS"] == "${{ needs.prepare.outputs.image_tags }}"
+    assert "latest" not in tagging[0]["run"]
     arches = {m["arch"] for m in jobs["build"]["strategy"]["matrix"]["include"]}
     assert arches == {"amd64", "arm64"} == {m["arch"] for m in jobs["smoke"]["strategy"]["matrix"]["include"]}

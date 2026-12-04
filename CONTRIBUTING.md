@@ -20,6 +20,8 @@ The CI jobs are thin wrappers around scripts you can run yourself, from the repo
 
 The `e2e`, `fleet-bench` and `image` jobs of `tests.yml` run the three scripts above, need no secret, push no image and stop after a time limit; none is retried. The `Nightly bench` workflow plays the bench again every night with the latest published UCM image on the `dev` instance, to show a break of the contract early; its failure blocks nothing.
 
+The `Release` workflow runs only for a pushed `v*` tag: it checks the tree carries that version and its notes in `docs/releases/`, builds the image for amd64 and arm64, smokes each pushed digest on SQLite and PostgreSQL, then tags the image (`latest` only for a version without suffix) and creates the GitHub release, a pre-release for a suffix.
+
 The `hygiene` job also runs `check-action-pins.sh`, `check-locks.sh`, `check-pg-list.sh`, `check-bench-images.sh` and `check-public-text.sh`, which you can run the same way. `check-action-pins.sh` wants every action pinned by its commit SHA and every container image by its sha256 digest, each with its version in a comment.
 
 ## Commit messages
