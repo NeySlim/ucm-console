@@ -3,6 +3,8 @@
 # invariants of the image. Every line `check: <name>: ok|FAILED`; exit 1 when one failed.
 # Everything created carries $CONSOLE_RUN_PREFIX (a random prefix when unset) and is removed at the exit.
 # No port is published: the console is reached from a control container on the run's network.
+# CONSOLE_IMAGE_EXPORT=<file> keeps a copy of the exported image tar there (default $CONSOLE_RUN_DIR/image.tar
+# when the run has a directory), for scripts/ci/scan-image.sh.
 # Usage: scripts/ci/image-smoke.sh [postgres]
 set -u
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -193,6 +195,8 @@ done
 # --- layers: names and contents of every layer of the exported image, and the history
 SAVE=$WORK/image.tar
 docker save -o "$SAVE" "$IMAGE" && mkdir "$WORK/export" && tar -xf "$SAVE" -C "$WORK/export"
+EXPORT=${CONSOLE_IMAGE_EXPORT:-${CONSOLE_RUN_DIR:+$CONSOLE_RUN_DIR/image.tar}}
+[ -z "$EXPORT" ] || cp "$SAVE" "$EXPORT"
 HISTORY=$(docker history --no-trunc --format '{{.CreatedBy}}' "$IMAGE")
 printf '%s\n' "$HISTORY" > "$WORK/history.txt"
 python3 -I - "$WORK/export" "$WORK/history.txt" "$KEY_VALUE" "$TEMP_PW" "$CONSOLE_DB_PASSWORD" <<'PY'

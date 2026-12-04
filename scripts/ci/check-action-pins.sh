@@ -22,6 +22,6 @@ while IFS= read -r file; do
     elif ! printf '%s' "$line" | grep -qE '#[[:space:]]*v?[0-9]+(\.[0-9]+)*'; then
       echo "$file: no version comment: $ref" >&2; status=1
     fi
-  done < <(grep -E '^[[:space:]]*-?[[:space:]]*(image:|container:[[:space:]]*[^[:space:]#])' "$file" || true)
+  done < <(grep -E '^[[:space:]]*-?[[:space:]]*(image:[[:space:]]*[^[:space:]#]|container:[[:space:]]*[^[:space:]#])' "$file" || true)
 done < <(find "$ROOT/.github" \( -name '*.yml' -o -name '*.yaml' \) -type f 2>/dev/null | sort)
 exit $status
