@@ -185,7 +185,7 @@ test('an operator scoped to a label cannot pick another label', async ({ browser
       return route.continue({ url: url.toString() })
     })
     await card(page, 'Expiry forecast').getByRole('button', { name: 'Expiry forecast', exact: true }).click()
-    await expect(page.locator('[data-card="preview"]').getByRole('alert')).toHaveText('This label is not in your scope: the console refused the report.')
+    await expect(page.locator('[data-card="preview"]').getByRole('alert')).toHaveText('No such label in your scope: the console refused the report.')
   } finally {
     await context.close()
   }
