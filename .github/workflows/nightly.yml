@@ -21,6 +21,10 @@ jobs:
         with:
           persist-credentials: false
 
+      # rootless BuildKit needs user namespaces, which the runner image restricts through AppArmor (throwaway runner)
+      - name: Allow user namespaces for rootless BuildKit
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Bench with the dev instance on the latest image
         shell: bash
         env:

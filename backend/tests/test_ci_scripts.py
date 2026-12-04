@@ -311,7 +311,8 @@ def test_new_jobs_call_the_ci_scripts_and_hold_no_secret():
     assert "scripts/ci/scan-image.sh" in " ".join(s.get("run", "") for s in jobs["image"]["steps"])
     assert "CONSOLE_E2E_MODE" in str(jobs["e2e"]) and "fleet" in str(jobs["e2e"])
     for job in ("fleet-bench", "latest-ucm"):
-        assert jobs[job]["steps"][1]["env"]["BENCH_REQUIRED"] == "1"
+        bench = next(s for s in jobs[job]["steps"] if "scripts/ci/bench.sh" in s.get("run", ""))
+        assert bench["env"]["BENCH_REQUIRED"] == "1"
     uploads = [s for s in jobs["e2e"]["steps"] if s.get("uses", "").startswith("actions/upload-artifact@")]
     assert [u["if"] for u in uploads] == ["failure()"]
     nightly_on = workflows["nightly.yml"].get("on", workflows["nightly.yml"].get(True))
@@ -395,3 +396,14 @@ def test_scan_refuses_an_exception_past_ninety_days(tmp_path):
     result, args = _scan(tmp_path / "b", _in_days(120))
     assert result.returncode != 0 and not args.exists()
     assert "more than 90 days after today" in result.stderr
+
+
+def test_bench_jobs_allow_user_namespaces_before_the_bench():
+    workflows = dict(_all_workflows())
+    for wf, job in (("tests.yml", "fleet-bench"), ("nightly.yml", "latest-ucm")):
+        steps = workflows[wf]["jobs"][job]["steps"]
+        runs = [s.get("run", "") for s in steps]
+        sysctl = next(i for i, r in enumerate(runs) if "kernel.apparmor_restrict_unprivileged_userns=0" in r)
+        bench = next(i for i, r in enumerate(runs) if "scripts/ci/bench.sh" in r)
+        assert sysctl < bench, job
+        assert runs[sysctl].startswith("sudo sysctl -w"), job
