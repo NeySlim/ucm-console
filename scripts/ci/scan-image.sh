@@ -12,24 +12,33 @@ TRIVY=aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6
 EXCEPTIONS=${CONSOLE_VULN_EXCEPTIONS:-$ROOT/scripts/ci/vuln-exceptions.txt}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-chmod 777 "$WORK"
+chmod 700 "$WORK"
 
 TODAY=$(date -u +%F)
 python3 -I - "$EXCEPTIONS" "$TODAY" "$WORK/ignore" <<'PY'
 import datetime, re, sys
 path, today, out = sys.argv[1:]
-limit = (datetime.date.fromisoformat(today) + datetime.timedelta(days=90)).isoformat()
+day = datetime.date.fromisoformat(today)
+limit = day + datetime.timedelta(days=90)
 live, bad = [], []
 for n, line in enumerate(open(path, encoding="utf-8"), 1):
     line = line.strip()
     if not line or line.startswith("#"):
         continue
     parts = line.split(None, 2)
+    expiry = None
+    if len(parts) == 3 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", parts[1]):
+        try:
+            expiry = datetime.date.fromisoformat(parts[1])
+        except ValueError:
+            pass
     if len(parts) < 3 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", parts[1]):
         bad.append(f"{path}:{n}: expected `<id> <expiry YYYY-MM-DD> <reason>`")
-    elif parts[1] > limit or not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])", parts[1]):
-        bad.append(f"{path}:{n}: the exception for {parts[0]} runs to {parts[1]}, more than 90 days after today ({today}) or not a date")
-    elif parts[1] < today:
+    elif expiry is None:
+        bad.append(f"{path}:{n}: the expiry {parts[1]} of {parts[0]} is not a date")
+    elif expiry > limit:
+        bad.append(f"{path}:{n}: the exception for {parts[0]} runs to {parts[1]}, more than 90 days after today ({today})")
+    elif expiry < day:
         bad.append(f"{path}:{n}: the exception for {parts[0]} expired on {parts[1]}")
     else:
         live.append(parts[0])

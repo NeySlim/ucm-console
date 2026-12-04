@@ -4,8 +4,9 @@
 # Usage: check-bench-images.sh [root]
 set -euo pipefail
 ROOT=${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}
-exec python3 -I - "$ROOT" <<'PY'
-import json, re, sys
+COMPOSE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../bench" && pwd)/compose.py"
+exec python3 -I - "$ROOT" "$COMPOSE" <<'PY'
+import importlib.util, json, re, sys
 
 root = sys.argv[1]
 errors = []
@@ -27,6 +28,13 @@ for line in lock_lines:
         lock[m.group(1)] = m.group(2)
 def ver(tag):
     return tuple(int(p) for p in tag.split(".")[:2])
+# the threshold of the recent generation is compose.py's, never a copy of it
+spec = importlib.util.spec_from_file_location("bench_compose", sys.argv[2])
+compose = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(compose)
+RECENT_FROM = compose.RECENT_FROM
+if lock and ver(max(lock, key=ver)) < RECENT_FROM:
+    errors.append(f"images.lock: the newest tag {max(lock, key=ver)} is older than {RECENT_FROM[0]}.{RECENT_FROM[1]}, which `dev` must run")
 tags = {i["name"]: i["image"] for i in plan["instances"]}
 for name, tag in tags.items():
     key = max(lock, key=ver) if tag == "dev" and lock else tag

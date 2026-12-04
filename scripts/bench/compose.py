@@ -35,7 +35,10 @@ def newest(lock):
     """The newest published tag of images.lock: what the `dev` instance runs when no image is given."""
     if not lock:
         raise PlanError("the dev instance needs an image or scripts/bench/images.lock")
-    return max(lock, key=lambda t: tuple(int(p) for p in t.split(".")))
+    best = max(lock, key=lambda t: tuple(int(p) for p in t.split(".")))
+    if tuple(int(p) for p in best.split(".")[:2]) < RECENT_FROM:
+        raise PlanError(f"the newest tag of images.lock ({best}) is older than the recent generation")
+    return best
 
 
 def generation(image):

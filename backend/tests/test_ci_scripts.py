@@ -265,6 +265,7 @@ def test_bench_images_of_the_repository_are_pinned():
     lambda: _lock_without("3.0"),
     lambda: _lock_without("3.4") + "3.4 sha256:abc\n",
     lambda: _lock_without("3.4") + "3.4 " + "b" * 64 + "\n",
+    lambda: _lock_without("3.5"),
 ])
 def test_bench_image_without_digest_is_caught(tmp_path, lock):
     result = run("check-bench-images.sh", str(_bench_tree(tmp_path, lock=lock())))
@@ -356,16 +357,20 @@ def test_a_job_named_image_is_not_taken_for_an_image(tmp_path):
 
 FAKE_SCAN_DOCKER = """#!/bin/sh
 printf '%s\\n' "$@" > "$FAKE_DOCKER_ARGS"
+for a in "$@"; do case $a in *:/work) stat -c %a "${a%:/work}" > "$FAKE_DOCKER_ARGS.mode";; esac; done
 exit 0
 """
 
 
-def _scan(tmp_path, expiry):
+def _scan(tmp_path, expiry, today=None):
     tmp_path.mkdir(exist_ok=True)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
     write(bin_dir / "docker", FAKE_SCAN_DOCKER)
     (bin_dir / "docker").chmod(0o755)
+    if today:
+        write(bin_dir / "date", f"#!/bin/sh\necho {today}\n")
+        (bin_dir / "date").chmod(0o755)
     tar = tmp_path / "image.tar"
     tar.write_bytes(b"")
     exceptions = tmp_path / "exceptions.txt"
@@ -389,12 +394,25 @@ def test_scan_container_runs_as_the_caller(tmp_path):
     assert lines[lines.index("--user") + 1] == f"{os.getuid()}:{os.getgid()}"
 
 
+def test_scan_work_directory_is_private(tmp_path):
+    result, args = _scan(tmp_path, _in_days(30))
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "args.txt.mode").read_text().strip() == "700"
+
+
 def test_scan_refuses_an_exception_past_ninety_days(tmp_path):
-    ok, _ = _scan(tmp_path / "a", _in_days(89))
+    # the day of the scan is fixed: a run across UTC midnight cannot turn 91 days into 90
+    ok, _ = _scan(tmp_path / "a", "2027-03-04", today="2026-12-04")
     assert ok.returncode == 0, ok.stderr
-    result, args = _scan(tmp_path / "b", _in_days(120))
+    result, args = _scan(tmp_path / "b", "2027-03-05", today="2026-12-04")
     assert result.returncode != 0 and not args.exists()
     assert "more than 90 days after today" in result.stderr
+
+
+def test_scan_refuses_an_impossible_date(tmp_path):
+    result, args = _scan(tmp_path, "2027-02-30", today="2026-12-04")
+    assert result.returncode != 0 and not args.exists()
+    assert "not a date" in result.stderr
 
 
 def test_bench_jobs_allow_user_namespaces_before_the_bench():

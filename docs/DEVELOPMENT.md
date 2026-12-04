@@ -111,10 +111,10 @@ The bench proves against real UCM instances what the tests with fake instances a
 | `stable` | 3.4, the latest stable release | SQLite | one node |
 | `pg` | 3.4 | PostgreSQL | one node |
 | `ha` | 3.4 | PostgreSQL | two nodes behind HAProxy |
-| `next` | 3.5, or a build of UCM's development branch | SQLite | one node |
+| `next` | the newest tag of the lock (3.5), or a build of UCM's development branch | SQLite | one node |
 | `legacy` | 3.0, not supported | SQLite | one node |
 
-`next` runs the image named by `CONSOLE_UCM_DEV_IMAGE` (a build of UCM's development branch), else the published 3.5. When a new stable release is out, its number goes into the plan.
+`next` runs the image named by `CONSOLE_UCM_DEV_IMAGE` (a build of UCM's development branch), else the newest tag of `scripts/bench/images.lock` (3.5 today). A new release is declared in the lock, with its digest; the lock's newest tag may not be older than 3.5.
 
 `scripts/bench/seed.py` then prepares each instance through its API: it signs in the initial administrator with the run's password, changes that password, creates a CA, turns the scheduled backup on and makes the keys of the tests (`read:instance`, the Instance management preset, one too wide, one without `read:instance`, one limited to a network the bench does not use, one that expires, which the script then ages in the instance's database because UCM's API takes no past expiry). Finally `backend/tests/bench/` runs in a test container of the run's network, with an in-process console that reaches the instances through the instance client, and the collector's own poll function, the one `python -m ucm_console collector` runs.
 

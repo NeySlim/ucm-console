@@ -12,7 +12,7 @@ DEV=${2:-}
 if [ -n "$DEV" ]; then
   # the version behind a moving tag: the OCI label of the image, else the VERSION file it ships
   ver=$(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.version"}}' "$DEV" 2>/dev/null </dev/null)
-  [ -n "$ver" ] || ver=$(docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --entrypoint cat "$DEV" /opt/ucm/VERSION 2>/dev/null </dev/null | head -n1)
+  [ -n "$ver" ] || ver=$(docker run --rm --pull never --network none --cap-drop ALL --security-opt no-new-privileges --entrypoint cat "$DEV" /opt/ucm/VERSION 2>/dev/null </dev/null | head -n1)
   ver=$(printf '%s' "$ver" | tr -cd 'A-Za-z0-9._+-')
   DEV="$DEV (UCM ${ver:-version unknown})"
 fi
@@ -32,6 +32,8 @@ print()
 print(f"Instances (name=image/database): {line.replace('dev/', dev + '/')}")
 print()
 print(f"Recent generation (UCM {'.'.join(map(str, compose.RECENT_FROM))} and later): played through the dev instance on {dev}.")
-print(f"Legacy generation ({', '.join(legacy)}) and the refused {', '.join(refused)}: played by their instances, "
-      "pulled by the digests of scripts/bench/images.lock.")
+text = f"Legacy generation ({', '.join(legacy)})"
+if refused:
+    text += f" and the refused {', '.join(refused)}"
+print(text + ": played by their instances, pulled by the digests of scripts/bench/images.lock.")
 PY
