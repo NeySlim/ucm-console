@@ -140,3 +140,16 @@ test('the roles matrix fits a phone: every role of every action is on screen', a
   await expect(page.locator('.role-matrix tbody tr').first()).toContainText('Fleet viewer', { useInnerText: true })
   await context.close()
 })
+
+test('with the inspector open at 1440, the operators table fits without scrolling', async ({ browser }, testInfo) => {
+  const admin = await enrolledOperator(testInfo.project.use.baseURL)
+  const { context, page } = await adminPage(browser, admin)
+  await inspect(page, admin.username)
+  const table = page.locator('.admin-split.open table.tbl')
+  await expect(table).toBeVisible()
+  const [wide, room] = await table.evaluate((t) => [t.scrollWidth, t.parentElement.clientWidth])
+  expect(wide).toBeLessThanOrEqual(room)
+  // the last columns are on screen beside the inspector
+  await expect(table.getByRole('columnheader', { name: 'Last sign-in' })).toBeInViewport()
+  await context.close()
+})

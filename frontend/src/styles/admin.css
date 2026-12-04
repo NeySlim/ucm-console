@@ -75,7 +75,8 @@ button.linkish.nm { font-weight: 600; }
 .note { margin-bottom: 14px; }
 .note .linkish { text-align: left; color: var(--text); }
 
-@media (min-width: 861px) { .admin-split.open .tbl :is(td, th) { white-space: nowrap; } }
+/* beside the inspector the table wraps its cells rather than scroll: every column stays in view */
+.admin-split.open .tbl :is(td, th) { white-space: normal; }
 @media (max-width: 1180px) { .admin-split.open { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 860px) {
   .admin-filters { padding: 10px 12px; }
