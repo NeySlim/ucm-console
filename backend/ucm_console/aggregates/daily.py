@@ -5,7 +5,6 @@ from sqlalchemy import text
 
 from .. import db, settings
 from ..collector import hooks, states
-from ..collector.poll import KEY_UNSEALABLE
 from ..collector.scheduler import BACKOFF_CAP, PERIOD
 from ..posture import hook as posture_hook
 from ..posture import reading
@@ -82,7 +81,7 @@ def _merge(old, polled_at, answered, figures, verdicts, timed=None):
 @hooks.after_poll
 def record_poll(instance, state, outcome):
     # an instance never asked (its key cannot be unsealed) is not an interrogation
-    if not outcome.answered and any(f.get("code") == KEY_UNSEALABLE for f in outcome.key_flags):
+    if outcome.unsealable:
         return
     now = polled = outcome.polled_at
     ident = instance["id"]

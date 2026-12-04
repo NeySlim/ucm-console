@@ -31,10 +31,12 @@ def admin(auth, fleet):
     return sign_in_admin(auth).browser
 
 
-def _poll(app, lease, ident, at, kind, flags=()):
+def _poll(app, lease, ident, at, kind, unsealable=False):
     state, answered, failed = KINDS[kind]
+    flags = ({"code": KEY_UNSEALABLE},) if unsealable else ()
     outcome = Outcome(ident, f"instance {ident}", state, state, "ok", answered, 0, "confirmed", key_flags=flags,
-                      polled_at=at, guard=functools.partial(lease.guard, token=lease.token), connection_failed=failed)
+                      polled_at=at, guard=functools.partial(lease.guard, token=lease.token), connection_failed=failed,
+                      unsealable=unsealable)
     daily.record_poll({"id": ident, "name": f"instance {ident}"}, state, outcome)
 
 
@@ -106,7 +108,7 @@ def test_nothing_without_a_poll_and_none_for_an_unsealable_key(admin, fleet):
     start = NOVEMBER_1 + DAY
     with fleet.app_context(), held(fleet) as lease:
         _poll(fleet, lease, 1, start, "up")
-        _poll(fleet, lease, 1, start + 600, "failing", flags=({"code": KEY_UNSEALABLE},))
+        _poll(fleet, lease, 1, start + 600, "failing", unsealable=True)
         # the same poll again counts nothing
         _poll(fleet, lease, 1, start + 600, "up")
         _poll(fleet, lease, 1, start + 600, "up")

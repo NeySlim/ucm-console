@@ -44,6 +44,8 @@ class Outcome:
     shared: dict = field(default_factory=dict, compare=False, repr=False)
     # no usable answer came back (what `down` counts), whatever state the poll left
     connection_failed: bool = False
+    # this poll could not unseal the key and asked nothing; the key_unsealable flag outlives a repair
+    unsealable: bool = False
 
     @property
     def changed(self):
@@ -198,7 +200,8 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
             return None
         outcome = Outcome(ident, row["name"], state, previous, cause, answered, failures, values["identity"], due,
                           tuple(json.loads(values["key_flags"])) if values["key_flags"] else (), polled_at=int(now),
-                          guard=functools.partial(lease.guard, token=token), connection_failed=connection_failed)
+                          guard=functools.partial(lease.guard, token=token), connection_failed=connection_failed,
+                          unsealable=not unsealed)
         hooks.run({"id": ident, "name": row["name"]}, state, outcome)
         return outcome
 
