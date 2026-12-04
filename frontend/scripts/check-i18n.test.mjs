@@ -9,11 +9,14 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const real = { localesDir: path.join(root, 'src/i18n/locales'), srcDir: path.join(root, 'src') }
 let work
 
-// A copy of the repository's strings and code, to break one thing at a time
+// A copy of the repository's code with English and French only, to break one thing at a time whatever languages exist
 function copy() {
   work = mkdtempSync(path.join(tmpdir(), 'check-i18n-'))
   const localesDir = path.join(work, 'src/i18n/locales')
   cpSync(real.srcDir, path.join(work, 'src'), { recursive: true })
+  for (const lang of readdirSync(localesDir)) {
+    if (!['en', 'fr'].includes(lang)) rmSync(path.join(localesDir, lang), { recursive: true })
+  }
   return { localesDir, srcDir: path.join(work, 'src') }
 }
 const edit = (file, fn) => writeFileSync(file, JSON.stringify(fn(JSON.parse(readFileSync(file, 'utf8'))), null, 2))
@@ -60,8 +63,8 @@ afterEach(() => {
 })
 
 describe('check-i18n', () => {
-  it('passes on the repository strings', () => {
-    expect(checkI18n(real)).toEqual([])
+  it('passes on the repository strings in the ten languages', () => {
+    expect(checkI18n({ ...real, required: LANGUAGES })).toEqual([])
   })
 
   it('fails on a missing French key', () => {
@@ -89,7 +92,7 @@ describe('check-i18n', () => {
   })
 
   it('asks for the ten languages with --all and says which are missing', () => {
-    const errors = checkI18n({ ...real, required: LANGUAGES })
+    const errors = checkI18n({ ...copy(), required: LANGUAGES })
     expect(errors).toEqual(LANGUAGES.filter((l) => !['en', 'fr'].includes(l)).map((l) => `no ${l} locale`))
   })
 
