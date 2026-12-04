@@ -270,12 +270,12 @@ The `action` of an entry is one of these codes, the same everywhere (filters, ex
 | `key_rotated` | `ok` | console key rotated (`cli`) |
 | `audit_verified` | `ok` | chain verified |
 | `audit_exported` | `ok` | log exported (`format`, and the `filter` of a CSV export) |
-| `instance_added` | `ok`, `refused`, `failed` | instance enrolled (`url`, `trust_mode`, `key_prefix`, `scopes`, `labels`, `warnings`), or refused (`reason`: a refusal code, `scopes` in excess) or failed on a diagnostic of the instance |
+| `instance_added` | `ok`, `refused`, `failed` | instance enrolled (`url`, `trust_mode`, `key_prefix`, `scopes`, `labels`, `warnings`, and `instance_id_ignored: true` when the declared `instance_id` was set aside), or refused (`reason`: a refusal code, `scopes` in excess) or failed on a diagnostic of the instance |
 | `instance_edited` | `ok` | name, labels, address or trust mode changed (`before` and `after`); `key_erased` and the erased `key_prefix` when the address or trust mode changed |
 | `instance_removed` | `ok`, `refused` | instance removed; `revocation` is `revoked`, `not_found`, `unreachable` or `no_key`, with `key_prefix`; refused (`reason`: `changed` or `not_found`) when another change came first after the key was revoked, with the same `revocation` |
 | `tls_trusted` | `ok` | certificate presented now confirmed (`fingerprint`, `public_key_before`, `public_key_after`) |
 | `identity_accepted` | `ok` | new `instance_id` accepted (`before` and `after`) |
-| `key_replaced` | `ok`, `refused`, `failed` | key of an instance pasted again (`key_prefix`, `previous_key_prefix`, `scopes`, `warnings`), or refused (`reason`) |
+| `key_replaced` | `ok`, `refused`, `failed` | key of an instance pasted again (`key_prefix`, `previous_key_prefix`, `scopes`, `warnings`, and `instance_id_ignored: true` when the declared `instance_id` was set aside), or refused (`reason`) |
 | `inventory_exported` | `ok` | inventory exported as CSV (`count`, `label`) |
 | `label_created`, `label_renamed`, `label_deleted` | `ok`, `refused` | label created, renamed (`before`, `after`, and `widened`: the operators, `operator_id` and `username`, whose scope named the new name and not the old one, and now reaches the instances of the label) or deleted; a deletion refused while a scope or an objective uses it |
 | `scope_changed` | `ok`, `refused` | scope of an operator changed (`before` and `after`) or refused (`reason`: `scope_empty`, `invalid_scope`) |
