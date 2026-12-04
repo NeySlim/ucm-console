@@ -24,9 +24,15 @@ def _share(available, unavailable):
     return available * 100 // measured if measured else None
 
 
+def _measured(available, unavailable):
+    """A share over a measured time that rounds to 0 instance-days (under a tenth) is not a figure of the month."""
+    return (available + unavailable) * 10 >= 86400
+
+
 def _availability(available, unavailable, t):
-    share = _share(available, unavailable)
-    return t("status.not_measured") if share is None else t("availability.value", value=share)
+    if not _measured(available, unavailable):
+        return t("status.not_measured")
+    return t("availability.value", value=_share(available, unavailable))
 
 
 def _instance_days(seconds, t):
@@ -36,8 +42,7 @@ def _instance_days(seconds, t):
 
 
 def _coverage(available, unavailable, days, t):
-    # a share over a measured time that rounds to 0 instance-days is not a figure of the month
-    if _share(available, unavailable) is None or (available + unavailable) * 10 < 86400:
+    if not _measured(available, unavailable):
         return t("status.not_measured")
     return t("availability.coverage", value=_share(available, unavailable),
              measured=_instance_days(available + unavailable, t), days=days)

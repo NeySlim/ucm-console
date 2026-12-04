@@ -193,3 +193,20 @@ def test_fleet_posture_head_counts_backup_and_release_days_as_their_reports(admi
     fr = header(preview(admin, "fleet_posture", "?lang=fr").get_json()["data"])
     assert fr["Jours sur la version courante"] == "13 sur 155 jours-instances (8 %) ; 1 non lu, 131 sans mesure"
 
+
+
+def test_availability_under_a_tenth_of_an_instance_day_is_not_measured(admin, fleet):
+    # alpha measured 8639 s (under a tenth of a day), bravo 8640 s: the column follows the head's threshold
+    day_row(fleet, 1, DECEMBER[0])
+    day_row(fleet, 2, DECEMBER[0])
+    from sqlalchemy import text
+
+    from ucm_console import db
+    with db.engine_of(fleet).begin() as conn:
+        conn.execute(text("UPDATE daily_aggregates SET available_seconds = 8639, unavailable_seconds = 0 "
+                          "WHERE instance_id = 1"))
+        conn.execute(text("UPDATE daily_aggregates SET available_seconds = 8000, unavailable_seconds = 640 "
+                          "WHERE instance_id = 2"))
+    posture = {r[0]: r for r in _rows(admin, "fleet_posture", "posture")}
+    assert posture["alpha-prod"][-1] == "Not measured"
+    assert posture["bravo-prod"][-1] == "92 %"
