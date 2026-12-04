@@ -7,7 +7,8 @@ import { totpState } from './support/fleet.js'
 import { freshAddress } from './support/real.js'
 
 // The alerts zone against the simulated fleet, in the six combinations of the grid: the page on its "Open" filter
-// (alerts-*, the mockup's name) and on "All, 30 days" (alerts-all-*). An administrator sees the whole fleet.
+// (alerts-*, the mockup's name) and on "All, 30 days" (alerts-all-*), which holds the alert enroll.py closed. An
+// administrator sees the whole fleet.
 // Project fleet-at-rest: played before any spec acknowledges an alert or changes an instance, so that two passes,
 // the page's clock stopped at one instant, give the same files.
 test.describe.configure({ mode: 'serial' })
@@ -20,12 +21,13 @@ const prepare = async (context) => {
 // the date zone: the top bar (freshness of the collector) and the foot of the rail (its last round)
 const mask = (page) => [page.locator('header.top'), page.locator('.rail-foot')]
 const ready = (page) => expect(page.locator('[data-card="alerts"] .tbl tbody tr').first()).toBeVisible()
+const readyAll = (page) => expect(page.locator('[data-card="alerts"] tbody [data-state="closed"]')).toHaveCount(1)
 const sha = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
 
 async function shoot(browser, testInfo, at) {
   const shots = {}
-  for (const [screen, url] of [['alerts', '/alerts'], ['alerts-all', '/alerts?state=all']]) {
-    const files = await shootGrid(browser, testInfo, { screen, url, prepare, ready, mask, at })
+  for (const [screen, url, isReady] of [['alerts', '/alerts', ready], ['alerts-all', '/alerts?state=all', readyAll]]) {
+    const files = await shootGrid(browser, testInfo, { screen, url, prepare, ready: isReady, mask, at })
     expect(files.map((f) => path.basename(f))).toEqual(GRID.map((c) => shotName(screen, c)))
     for (const f of files) shots[path.basename(f)] = sha(f)
   }

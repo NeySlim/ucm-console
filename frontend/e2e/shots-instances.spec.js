@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
-import { contextFor, GRID, noHorizontalOverflow, shootGrid, shotDir, shotName, watchErrors } from './support/shots.js'
+import { alertsCount, contextFor, GRID, noHorizontalOverflow, shootGrid, shotDir, shotName, watchErrors } from './support/shots.js'
 import { fleet, fleetData, totpState } from './support/fleet.js'
 import { freshAddress } from './support/real.js'
 
@@ -11,6 +11,7 @@ import { freshAddress } from './support/real.js'
 
 const PAIR = GRID.filter((c) => !c.phone && c.theme === 'atelier')
 let state
+const mask = (page) => [alertsCount(page)]
 
 async function prepare(context) {
   await context.addCookies(state.cookies)
@@ -31,7 +32,7 @@ async function shootSome(browser, testInfo, combos, { screen, url, ready }) {
     await page.evaluate(() => document.fonts.ready)
     await noHorizontalOverflow(page, name)
     const file = path.join(shotDir(testInfo), name)
-    await page.screenshot({ path: file, fullPage: true, animations: 'disabled', caret: 'hide' })
+    await page.screenshot({ path: file, fullPage: true, animations: 'disabled', caret: 'hide', mask: [alertsCount(page)] })
     expect(errors, `${name}: console errors`).toEqual([])
     files.push(file)
     await context.close()
@@ -64,14 +65,14 @@ test.beforeEach(async ({ baseURL }) => {
 
 test('instances list, three groupings', async ({ browser }, testInfo) => {
   test.setTimeout(300000)
-  await shootGrid(browser, testInfo, { screen: 'instances', url: '/instances', prepare, ready: listReady })
+  await shootGrid(browser, testInfo, { screen: 'instances', url: '/instances', prepare, ready: listReady, mask })
   await shootSome(browser, testInfo, PAIR, { screen: 'instances-client', url: '/instances?group=client', ready: listReady })
   await shootSome(browser, testInfo, PAIR, { screen: 'instances-flat', url: '/instances?group=flat', ready: listReady })
 })
 
 test('instance in order', async ({ browser }, testInfo) => {
   test.setTimeout(600000)
-  await shootGrid(browser, testInfo, { screen: 'instance-branch', url: `/instances/${fleet().ids.branch}`, prepare, ready: instanceReady('up') })
+  await shootGrid(browser, testInfo, { screen: 'instance-branch', url: `/instances/${fleet().ids.branch}`, prepare, ready: instanceReady('up'), mask })
 })
 
 test('cluster with a late node, changed certificate, unreachable instance', async ({ browser }, testInfo) => {

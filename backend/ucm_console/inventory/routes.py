@@ -165,7 +165,8 @@ def add_instance():
                 audit_sink.record("instance_added", "ok", instance={"id": ident, "name": name}, details={
                     "url": url, "trust_mode": trust.mode, "key_prefix": values["key_prefix"],
                     "scopes": list(reading.verdict.held), "labels": tags,
-                    "warnings": [w["code"] for w in warnings]}, conn=conn)
+                    "warnings": [w["code"] for w in warnings],
+                    **({"instance_id_ignored": True} if reading.id_ignored else {})}, conn=conn)
         except IntegrityError:
             raise EnrollError("duplicate", "This instance is already in the console.", 409) from None
     except EnrollError as exc:
@@ -278,9 +279,11 @@ def replace_key(instance_id):
         if not reading.verdict.accepted:
             raise enroll.refusal_of(reading.verdict)
         reported = reading.state["instance_id"]
-        if before["instance_id"] and reported != before["instance_id"]:
+        if before["instance_id"] and reported is not None and reported != before["instance_id"]:
             raise EnrollError("identity_changed", "This key belongs to another instance than the one known.", 409,
                               known=before["instance_id"], reported=reported)
+        # no usable id reported: the identity is unconfirmed, the known one is kept, never erased by NULL
+        reported = reported if reported is not None else before["instance_id"]
         values = enroll.key_columns(api_key, reading)
         with _transaction() as conn:
             found = store.duplicate(conn, instance_id=reported, other_than=instance_id)

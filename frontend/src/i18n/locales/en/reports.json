@@ -44,7 +44,7 @@
     "withoutMeasure": "Days without a measure"
   },
   "refused": {
-    "scope": "This label is not in your scope: the console refused the report.",
+    "scope": "No such label in your scope: the console refused the report.",
     "role": "This report is for console administrators: the console refused it.",
     "other": "The console refused this report."
   }

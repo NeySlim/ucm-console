@@ -141,3 +141,17 @@ def test_ucm_without_the_state_route_is_refused_with_no_route(admin, fake_instan
     assert resp.status_code == 502
     assert resp.get_json()["error"]["code"] == "noRoute"
     assert [(m, p) for m, p, _ in _authorized(fake_instance)] == [("GET", "/api/v2/system/instance")]
+
+
+def test_a_declared_id_set_aside_is_said_in_the_audit(admin, fake_instance, second_instance):
+    # an id the instance declares but the console cannot learn is not stored, and the entry says so
+    fake_instance.respond(set={"instance_id": "a" * 65})
+    data = admin.added(fake_instance)
+    assert data["instance_id"] is None
+    entry = journal.entries(admin.env.app)[-1]
+    assert (entry["action"], entry["result"]) == ("instance_added", "ok")
+    assert entry["details"]["instance_id_ignored"] is True
+    # no id declared, or a usable one: nothing set aside
+    second_instance.respond(set={"instance_id": None})
+    admin.added(second_instance, url="https://b.instance.test", name="other")
+    assert "instance_id_ignored" not in journal.entries(admin.env.app)[-1]["details"]

@@ -89,7 +89,7 @@ export async function inspect(page, username) {
 }
 
 /** Like shootGrid of support/shots.js, for some combinations of the grid only. */
-export async function shootSome(browser, testInfo, combos, { screen, url, prepare, ready }) {
+export async function shootSome(browser, testInfo, combos, { screen, url, prepare, ready, mask }) {
   const files = []
   for (const c of combos) {
     const name = shotName(screen, c)
@@ -102,7 +102,7 @@ export async function shootSome(browser, testInfo, combos, { screen, url, prepar
     await page.evaluate(() => document.fonts.ready)
     await noHorizontalOverflow(page, name)
     const file = path.join(shotDir(testInfo), name)
-    await page.screenshot({ path: file, fullPage: true })
+    await page.screenshot({ path: file, fullPage: true, mask: mask ? mask(page) : [] })
     expect(errors, `${name}: console errors`).toEqual([])
     files.push(file)
     await context.close()

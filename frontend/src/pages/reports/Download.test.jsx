@@ -80,7 +80,7 @@ describe('Download', () => {
     const pdf = within(await card('Backup evidence')).getByRole('button', { name: 'Download PDF' })
     fireEvent.click(pdf)
     const alert = await within(await card('Backup evidence')).findByRole('alert')
-    expect(alert).toHaveTextContent('This label is not in your scope: the console refused the report.')
+    expect(alert).toHaveTextContent('No such label in your scope: the console refused the report.')
     expect(saved).toEqual([])
     expect(pdf).toBeEnabled()
   })
@@ -99,7 +99,7 @@ describe('Download', () => {
       expect(found).not.toBeNull()
       return found
     })
-    expect(await within(preview).findByRole('alert')).toHaveTextContent('This label is not in your scope: the console refused the report.')
+    expect(await within(preview).findByRole('alert')).toHaveTextContent('No such label in your scope: the console refused the report.')
     // a role refused on an open report (policy) is not said to be the administrators'
     fireEvent.click(within(await card('Fleet posture')).getByRole('button', { name: 'Download CSV' }))
     expect(await within(await card('Fleet posture')).findByRole('alert')).toHaveTextContent('The console refused this report.')
