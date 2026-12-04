@@ -36,7 +36,8 @@ def _instance_days(seconds, t):
 
 
 def _coverage(available, unavailable, days, t):
-    if _share(available, unavailable) is None:
+    # a share over a measured time that rounds to 0 instance-days is not a figure of the month
+    if _share(available, unavailable) is None or (available + unavailable) * 10 < 86400:
         return t("status.not_measured")
     return t("availability.coverage", value=_share(available, unavailable),
              measured=_instance_days(available + unavailable, t), days=days)

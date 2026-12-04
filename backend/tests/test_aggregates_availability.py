@@ -79,6 +79,15 @@ def test_a_refusal_counts_neither_way(admin, fleet):
     assert section(body, "posture")["rows"][0][-1] == "100 %"
 
 
+def test_under_a_tenth_of_an_instance_day_is_not_measured(admin, fleet):
+    # ten minutes measured: never "100 % over 0 of 150 instance-days"
+    start = NOVEMBER_1 + DAY
+    _run(fleet, 1, [(start, 600, start + 600, "up")])
+    assert _seconds(fleet, 1) == (600, 0, 0)
+    body = preview(admin, "fleet_posture", "?period=2026-11").get_json()["data"]
+    assert header(body)["Availability over the month"] == "Not measured"
+
+
 def test_one_second_down_is_not_a_hundred_percent(admin, fleet):
     start = NOVEMBER_1 + DAY
     last = start + 47 * 1800
