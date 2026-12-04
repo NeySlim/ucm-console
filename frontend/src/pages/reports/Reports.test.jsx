@@ -87,14 +87,20 @@ describe('Reports', () => {
     const period = await screen.findByRole('combobox', { name: 'Period' })
     expect(period).toHaveValue('2026-11')
     expect(within(period).getByRole('option', { selected: true })).toHaveTextContent('November 2026')
-    // the month under way is the newest one offered, 2000-01 the oldest
+    // the month under way and the 13 months the daily aggregates keep, newest first
     const options = within(period).getAllByRole('option').map((o) => o.value)
     expect(options[0]).toBe('2026-12')
-    expect(options.at(-1)).toBe('2000-01')
+    expect(options.at(-1)).toBe('2025-11')
+    expect(options).toHaveLength(14)
     await waitFor(() => expect(api.previews()).toHaveLength(1))
     expect(api.previews()[0].query).toEqual({ period: '2026-11', lang: 'en', scope: 'client:a' })
     fireEvent.change(period, { target: { value: '2026-10' } })
     await waitFor(() => expect(api.previews().at(-1).query.period).toBe('2026-10'))
+  })
+
+  it('a period asked beyond the months kept falls back to the default', async () => {
+    open({ role: 'fleet_operator', path: '/reports?nature=fleet_posture&period=2020-01' })
+    expect(await screen.findByRole('combobox', { name: 'Period' })).toHaveValue('2026-11')
   })
 
   it('default period is the previous calendar month: by the browser when the server gives none', async () => {

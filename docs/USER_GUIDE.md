@@ -107,7 +107,7 @@ The number beside Alerts in the rail counts the alerts of the scope that are ope
 
 ## Reports
 
-Reports produces evidence for someone who does not sign in to the console, always for one scope: the scope chosen at the top of the rail, never wider than your own. Each card is a report, with **PDF** and **CSV** buttons: Fleet posture, Expiry forecast, Backup evidence, Release currency and, for a `console_admin` only, Console activity. **Period** picks a calendar month from January 2000 to the month under way; the previous month is chosen by default. The buttons of Overview and Expiry open the page with their report chosen.
+Reports produces evidence for someone who does not sign in to the console, always for one scope: the scope chosen at the top of the rail, never wider than your own. Each card is a report, with **PDF** and **CSV** buttons: Fleet posture, Expiry forecast, Backup evidence, Release currency and, for a `console_admin` only, Console activity. **Period** picks a calendar month among the month under way and the 13 months the console keeps before it; the previous month is chosen by default. The buttons of Overview and Expiry open the page with their report chosen.
 
 Preview shows what the chosen report will say: its scope, month and number of instances, then figures read from the same tables as the file, so the preview and the file give the same numbers for the same choices. A day without a measure is counted as such ("Days without a measure"), never as a good day; a scope without instance says so. Console activity shows the result of the audit chain check the report makes.
 

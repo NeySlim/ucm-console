@@ -1,5 +1,6 @@
-// The period of a report is a calendar month, `YYYY-MM`, from 2000-01 to the month under way.
-export const FIRST_MONTH = '2000-01'
+// The period of a report is a calendar month, `YYYY-MM`: the month under way and the 13 months the daily
+// aggregates keep before it (the server accepts older ones, where they hold no measure).
+export const MONTHS_KEPT = 13
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/
 
 const parse = (value) => {
@@ -20,11 +21,11 @@ export function defaultPeriod(catalogue, now) {
   return parse(catalogue?.default_period) ? catalogue.default_period : previousMonth(now)
 }
 
-/** Every month that may be asked, newest first: the month under way back to 2000-01. */
+/** Every month that may be asked, newest first: the month under way and the 13 kept before it. */
 export function months(defaultMonth) {
   const out = []
   let at = next(parse(defaultMonth))
-  while (label(at) >= FIRST_MONTH) {
+  for (let i = 0; i <= MONTHS_KEPT; i += 1) {
     out.push(label(at))
     at = before(at)
   }
@@ -34,9 +35,7 @@ export function months(defaultMonth) {
 /** `asked` when it is a month that may be asked, else the default. */
 export function chosenPeriod(asked, defaultMonth) {
   const found = parse(asked)
-  if (!found) return defaultMonth
-  const value = label(found)
-  return value >= FIRST_MONTH && value <= label(next(parse(defaultMonth))) ? value : defaultMonth
+  return found && months(defaultMonth).includes(label(found)) ? label(found) : defaultMonth
 }
 
 /** "November 2026", "novembre 2026": the month in the interface's language. */
