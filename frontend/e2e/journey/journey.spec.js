@@ -237,16 +237,22 @@ test('a backup run on the instance moves it within objective', async () => {
     const at = await row().locator('time[datetime]').first().getAttribute('datetime', { timeout: 3000 }).catch(() => null)
     return at ? Date.parse(at) : 0
   }
-  await page.goto('/backups')
-  await expect(row()).toBeVisible()
-  // the seed's schedule may already have put the instance within its objective: only a newer archive proves the run
+  // a fresh read first: the instance's own schedule may have run since the console last read it
+  await pollUntil('stable', async () => {
+    await page.goto('/backups')
+    await expect(row()).toBeVisible({ timeout: 3000 })
+  })
   const before = await newest()
   test.info().annotations.push({ type: 'newest archive before the run', description: String(before) })
+  const ran = Date.now()
   await backupRun('stable')
+  // only an archive written by this run counts: newer than the one read before, and not older than the call
   await pollUntil('stable', async () => {
     await page.goto('/backups')
     await expect(row().getByRole('cell').nth(1)).toHaveText('Within objective', { timeout: 3000 })
-    expect(await newest(), 'the newest archive is newer than before the run').toBeGreaterThan(before)
+    const at = await newest()
+    expect(at, 'the newest archive is newer than before the run').toBeGreaterThan(before)
+    expect(at, 'the newest archive was written after the run began').toBeGreaterThanOrEqual(ran - 2000)
   })
 })
 
