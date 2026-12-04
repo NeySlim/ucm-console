@@ -124,3 +124,11 @@ test('the shell opens without scope or collector', async ({ page }) => {
   await expect(page.locator('.rail-foot')).toBeVisible()
   expect(errors).toEqual([])
 })
+
+test('the report sheet is written in the ink of the mockup, not pure black', async ({ page }) => {
+  await staticApi(page)
+  await page.goto('/reports')
+  const sheet = page.locator('.doc').first()
+  await expect(sheet).toBeVisible()
+  expect(await sheet.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(19, 37, 59)')
+})

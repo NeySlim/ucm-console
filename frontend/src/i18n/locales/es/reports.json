@@ -35,7 +35,8 @@
     "title": "Vista previa",
     "scopeLine_one": "Perímetro {{scope}} · {{period}} · {{count}} instancia",
     "scopeLine_other": "Perímetro {{scope}} · {{period}} · {{count}} instancias",
-    "generated": "Generado por UCM Console {{version}} a partir de los estados leídos en cada instancia."
+    "generated": "Generado por UCM Console {{version}} a partir de los estados leídos en cada instancia.",
+    "generatedActivity": "Generado por UCM Console {{version}} a partir de su registro de auditoría."
   },
   "measure": {
     "nearestAuthority": "Vencimiento de autoridad más próximo",

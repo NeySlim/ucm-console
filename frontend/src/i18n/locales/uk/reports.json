@@ -37,7 +37,8 @@
     "scopeLine_few": "Периметр {{scope}} · {{period}} · {{count}} екземпляри",
     "scopeLine_many": "Периметр {{scope}} · {{period}} · {{count}} екземплярів",
     "scopeLine_other": "Периметр {{scope}} · {{period}} · {{count}} екземпляра",
-    "generated": "Сформовано UCM Console {{version}} зі станів, зчитаних на кожному екземплярі."
+    "generated": "Сформовано UCM Console {{version}} зі станів, зчитаних на кожному екземплярі.",
+    "generatedActivity": "Створено UCM Console {{version}} на основі її журналу аудиту."
   },
   "measure": {
     "nearestAuthority": "Найближчий строк дії ЦС",

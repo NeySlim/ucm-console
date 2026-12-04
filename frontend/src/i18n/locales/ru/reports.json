@@ -37,7 +37,8 @@
     "scopeLine_few": "Область {{scope}} · {{period}} · {{count}} экземпляра",
     "scopeLine_many": "Область {{scope}} · {{period}} · {{count}} экземпляров",
     "scopeLine_other": "Область {{scope}} · {{period}} · {{count}} экземпляра",
-    "generated": "Создано UCM Console {{version}} по состояниям, прочитанным на каждом экземпляре."
+    "generated": "Создано UCM Console {{version}} по состояниям, прочитанным на каждом экземпляре.",
+    "generatedActivity": "Создано UCM Console {{version}} на основе её журнала аудита."
   },
   "measure": {
     "nearestAuthority": "Ближайший срок ЦС",

@@ -229,7 +229,8 @@ a.nm:hover { color: var(--accent); }
 .seg a { display: flex; align-items: center; min-height: 30px; padding: 0 10px; font-size: 12px; border-right: 1px solid var(--line); white-space: nowrap; color: var(--muted); }
 .seg a:last-child { border-right: 0; }
 .seg a.on { background: var(--selected); color: var(--accent); font-weight: 500; }
-.doc { background: var(--paper); color: var(--ink); border-radius: 4px; padding: 22px 24px; font-size: 12px; line-height: 1.6; box-shadow: 0 1px 0 var(--line), 0 8px 24px color-mix(in srgb, var(--shade) 20%, transparent); }
+/* a printed sheet: the mockup's dark blue ink on paper in every theme (UCM's --ink is pure black) */
+.doc { --ink: #13253b; background: var(--paper); color: var(--ink); border-radius: 4px; padding: 22px 24px; font-size: 12px; line-height: 1.6; box-shadow: 0 1px 0 var(--line), 0 8px 24px color-mix(in srgb, var(--shade) 20%, transparent); }
 .doc h4 { margin: 0 0 2px; font-size: 16px; }
 .doc hr { border: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, var(--paper)); margin: 10px 0; }
 .doc table { width: 100%; border-collapse: collapse; }

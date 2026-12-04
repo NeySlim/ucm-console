@@ -35,7 +35,8 @@
     "title": "Vorschau",
     "scopeLine_one": "Geltungsbereich {{scope}} · {{period}} · {{count}} Instanz",
     "scopeLine_other": "Geltungsbereich {{scope}} · {{period}} · {{count}} Instanzen",
-    "generated": "Erstellt von UCM Console {{version}} aus den auf jeder Instanz gelesenen Zuständen."
+    "generated": "Erstellt von UCM Console {{version}} aus den auf jeder Instanz gelesenen Zuständen.",
+    "generatedActivity": "Erstellt von UCM Console {{version}} aus ihrem Audit-Protokoll."
   },
   "measure": {
     "nearestAuthority": "Nächster CA-Ablauf",

@@ -35,7 +35,8 @@
     "title": "Aperçu",
     "scopeLine_one": "Périmètre {{scope}} · {{period}} · {{count}} instance",
     "scopeLine_other": "Périmètre {{scope}} · {{period}} · {{count}} instances",
-    "generated": "Produit par UCM Console {{version}} à partir des états lus sur chaque instance."
+    "generated": "Produit par UCM Console {{version}} à partir des états lus sur chaque instance.",
+    "generatedActivity": "Produit par UCM Console {{version}} à partir de son journal d’audit."
   },
   "measure": {
     "nearestAuthority": "Échéance d’AC la plus proche",

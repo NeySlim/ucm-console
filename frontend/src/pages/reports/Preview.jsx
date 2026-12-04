@@ -70,10 +70,11 @@ export default function Preview({ nature, period, scopeText, state, onRetry }) {
             </tbody>
           </table>
         )}
-        {nature !== 'console_activity' && version ? (
+        {version ? (
           <>
             <hr />
-            <div className="rp-foot">{t('reports:preview.generated', { version })}</div>
+            {/* console activity reads no instance state: its foot names the audit log instead */}
+            <div className="rp-foot">{t(nature === 'console_activity' ? 'reports:preview.generatedActivity' : 'reports:preview.generated', { version })}</div>
           </>
         ) : null}
       </div>

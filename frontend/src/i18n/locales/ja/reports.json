@@ -34,7 +34,8 @@
   "preview": {
     "title": "プレビュー",
     "scopeLine_other": "スコープ {{scope}} · {{period}} · {{count}} 件のインスタンス",
-    "generated": "UCM Console {{version}} が、各インスタンスから取得した状態をもとに生成しました。"
+    "generated": "UCM Console {{version}} が、各インスタンスから取得した状態をもとに生成しました。",
+    "generatedActivity": "UCM Console {{version}} が監査ログから生成。"
   },
   "measure": {
     "nearestAuthority": "最も近い認証局の有効期限",

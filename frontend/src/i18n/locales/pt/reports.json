@@ -35,7 +35,8 @@
     "title": "Pré-visualização",
     "scopeLine_one": "Escopo {{scope}} · {{period}} · {{count}} instância",
     "scopeLine_other": "Escopo {{scope}} · {{period}} · {{count}} instâncias",
-    "generated": "Gerado pelo UCM Console {{version}} a partir dos estados lidos em cada instância."
+    "generated": "Gerado pelo UCM Console {{version}} a partir dos estados lidos em cada instância.",
+    "generatedActivity": "Gerado pela UCM Console {{version}} a partir do seu registo de auditoria."
   },
   "measure": {
     "nearestAuthority": "Expiração da autoridade mais próxima",

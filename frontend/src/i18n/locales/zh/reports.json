@@ -34,7 +34,8 @@
   "preview": {
     "title": "预览",
     "scopeLine_other": "范围 {{scope}} · {{period}} · {{count}} 个实例",
-    "generated": "由 UCM Console {{version}} 根据各实例读取的状态生成。"
+    "generated": "由 UCM Console {{version}} 根据各实例读取的状态生成。",
+    "generatedActivity": "由 UCM Console {{version}} 根据其审计日志生成。"
   },
   "measure": {
     "nearestAuthority": "最近的证书颁发机构到期",

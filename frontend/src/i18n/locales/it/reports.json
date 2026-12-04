@@ -35,7 +35,8 @@
     "title": "Anteprima",
     "scopeLine_one": "Ambito {{scope}} · {{period}} · {{count}} istanza",
     "scopeLine_other": "Ambito {{scope}} · {{period}} · {{count}} istanze",
-    "generated": "Generato da UCM Console {{version}} a partire dagli stati letti su ogni istanza."
+    "generated": "Generato da UCM Console {{version}} a partire dagli stati letti su ogni istanza.",
+    "generatedActivity": "Generato da UCM Console {{version}} a partire dal suo registro di audit."
   },
   "measure": {
     "nearestAuthority": "Scadenza dell'autorità più vicina",
