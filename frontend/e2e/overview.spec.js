@@ -75,7 +75,7 @@ test('tiles, queue and matrix match the simulated fleet', async ({ browser, base
     for (const id of ['branch', 'prod']) {
       const name = fleetData().instances.find((e) => e.id === id).name
       const row = page.getByRole('table', { name: 'What expires, soonest first' }).locator('tbody tr').filter({ has: page.getByRole('link', { name, exact: true }) })
-      await expect(row.filter({ hasText: 'A CA expires in' })).toHaveCount(1)
+      await expect(row.filter({ hasText: 'Nearest authority expiry' })).toHaveCount(1)
     }
   } finally {
     await context.close()
