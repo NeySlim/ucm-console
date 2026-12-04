@@ -143,6 +143,19 @@ describe('Audit log', () => {
     expect(actionLabel(i18n.getFixedT('en'), 'report_generated', {})).toBe('Generated a report')
   })
 
+  it('outcome on a tinted pill, target as a chip, the instance one leading to it', async () => {
+    await open()
+    const cellsOf = (rank) => within(screen.getAllByRole('row')[5 - rank]).getAllByRole('cell')
+    expect(cellsOf(4)[4].querySelector('.pill')).toHaveClass('s-ok')
+    expect(cellsOf(2)[4].querySelector('.pill')).toHaveClass('s-warn')
+    expect(cellsOf(3)[4].querySelector('.pill')).toHaveClass('s-bad')
+    expect(within(cellsOf(3)[3]).getByRole('link', { name: 'Lab cluster' })).toHaveAttribute('href', '/instances/7')
+    expect(cellsOf(3)[3].querySelector('a.chip')).not.toBeNull()
+    expect(cellsOf(4)[3].querySelector('.chip')).toHaveTextContent('sortega')
+    // no target: no empty chip
+    expect(cellsOf(1)[3].querySelector('.chip')).toBeNull()
+  })
+
   it('an entry of the log shows the words of its action', async () => {
     const api = fakeApi((c) => {
       if (c.path === '/operators') return ok([])

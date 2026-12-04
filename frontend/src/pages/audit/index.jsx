@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { API_ROOT, api } from '../../api/client.js'
 import Card from '../../components/Card.jsx'
@@ -14,15 +15,16 @@ import '../../styles/admin.css'
 
 const PER_PAGE = 50
 const quiet = { scope: false }
+// tinted pills, as the mockup's
 const OUTCOMES = {
-  ok: ['t-ok', 'check', 'audit:audit.ok'],
-  failed: ['t-warn', 'alert', 'audit:audit.failed'],
-  refused: ['t-bad', 'x', 'audit:audit.refused'],
+  ok: ['s-ok', 'check', 'audit:audit.ok'],
+  failed: ['s-warn', 'alert', 'audit:audit.failed'],
+  refused: ['s-bad', 'x', 'audit:audit.refused'],
 }
 
 function Outcome({ result }) {
   const { t } = useTranslation()
-  const [tone, icon, key] = OUTCOMES[result] || ['t-na', 'minus', null]
+  const [tone, icon, key] = OUTCOMES[result] || ['s-na', 'minus', null]
   return (
     <span className={`pill ${tone}`}>
       <Icon name={icon} />
@@ -40,6 +42,24 @@ function targetOf(entry, names) {
   if (typeof d.username === 'string') return d.username
   if (d.operator_id !== undefined && d.operator_id !== null) return names.get(String(d.operator_id)) ?? `#${d.operator_id}`
   return ''
+}
+
+/** The target as a chip, as the mockup's; an instance's leads to its page. */
+function Target({ entry, names }) {
+  const text = targetOf(entry, names)
+  if (!text) return null
+  if (entry.instance_id) {
+    return (
+      <Link className="chip" to={`/instances/${entry.instance_id}`}>
+        <b>{text}</b>
+      </Link>
+    )
+  }
+  return (
+    <span className="chip">
+      <b>{text}</b>
+    </span>
+  )
 }
 
 /** Audit log: read only. Filters, the chain's verification, the export, and one entry's detail as text. */
@@ -119,7 +139,7 @@ export default function Audit() {
         </button>
       ),
     },
-    { key: 'target', label: t('audit:audit.colTarget'), render: (e) => targetOf(e, names) },
+    { key: 'target', label: t('audit:audit.colTarget'), render: (e) => <Target entry={e} names={names} /> },
     { key: 'result', label: t('audit:audit.colOutcome'), render: (e) => <Outcome result={e.result} /> },
     { key: 'address', label: t('audit:audit.colAddress'), render: (e) => <span className="mono">{e.address || ''}</span> },
   ]
