@@ -71,6 +71,11 @@ function Filters({ view, live }) {
   )
 }
 
+// action required, then needs attention, then closed (in order now); the server's date order within each
+const RANK = { action: 0, watch: 1 }
+const rankOf = (a) => (a.state === 'closed' ? 2 : RANK[a.severity] ?? 1)
+const byVerdict = (alerts) => [...alerts].sort((a, b) => rankOf(a) - rankOf(b))
+
 /** Alerts: one per cause, open, acknowledged by an operator, or closed by itself; nothing is sent at present. */
 export default function Alerts() {
   const { t } = useTranslation()
@@ -82,7 +87,7 @@ export default function Alerts() {
   const [notice, setNotice] = useState(null)
   const now = useNow(60000)
   const mayAcknowledge = ACKNOWLEDGES.has(operator?.role)
-  const alerts = state.status === 'ready' ? state.alerts : []
+  const alerts = state.status === 'ready' ? byVerdict(state.alerts) : []
   const live = state.status === 'ready' ? alerts.filter((a) => a.state !== 'closed').length : null
   // the queue "To handle" holds the parameters of the titles: without it some live alerts are titled generically
   const short = state.status === 'ready' && !state.queueRead && alerts.some((a) => a.state !== 'closed' && shortened(a, null))

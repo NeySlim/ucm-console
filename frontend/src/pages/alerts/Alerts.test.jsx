@@ -162,6 +162,17 @@ describe('Alerts', () => {
     expect(document.querySelectorAll('[data-glyph="check"]')).toHaveLength(1)
   })
 
+  it('sorted by verdict, then by date: action first, closed last', async () => {
+    // the server's order is the opening date, newest first: a newer watch and closed alert above an older action
+    const newer = alert({ id: 5, instance_id: 7, name: 'Client B', dimension: 'link', nature: 'key_expires_soon', severity: 'watch', opened_at: ago(10) })
+    const gone = alert({ id: 6, instance_id: 8, name: 'Staging', dimension: 'availability', nature: 'maintenance', severity: 'action', state: 'closed', opened_at: ago(5), closed_at: ago(1) })
+    const older = alert({ id: 7, opened_at: ago(3 * 1440) })
+    vi.stubGlobal('fetch', server({ alerts: [gone, newer, KEY, older] }).fetch)
+    renderWithSession(<Alerts />, { path: '/alerts?state=all', session: sessionOf('fleet_viewer') })
+    await rows()
+    expect([...document.querySelectorAll('[data-alert]')].map((e) => Number(e.dataset.alert))).toEqual([7, 5, 3, 6])
+  })
+
   it('titles a cause whose parameters are gone by its dimension and severity', async () => {
     const gone = alert({ id: 9, nature: 'key_expires_soon', severity: 'watch', state: 'closed', closed_at: ago(30) })
     vi.stubGlobal('fetch', server({ alerts: [gone], queue: QUEUE }).fetch)
