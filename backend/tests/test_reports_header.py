@@ -66,3 +66,18 @@ def test_console_version_has_one_source(auth, filled, monkeypatch):
     monkeypatch.setattr(ucm_console, "__version__", "9.9.9-test")
     admin = sign_in_admin(auth)
     assert header(preview(admin.browser, "fleet_posture").get_json()["data"])["Console version"] == "9.9.9-test"
+
+
+@pytest.mark.parametrize("ids, lang, expected", [
+    ((1,), "en", "1 selected instance"), ((1, 3), "en", "2 selected instances"),
+    ((1,), "fr", "1 instance choisie"), ((1, 3), "fr", "2 instances choisies")])
+def test_a_list_of_instances_is_counted_in_words(auth, filled, ids, lang, expected):
+    from ucm_console import db, rbac
+
+    oid, secret = auth.operator("ivy", role="fleet_viewer")
+    with db.engine_of(auth.app).begin() as conn:
+        rbac.write_scope(conn, oid, rbac.Scope("instances", ids))
+    browser = auth.browser("10.0.0.8")
+    auth.sign_in(browser, "ivy", secret)
+    body = preview(browser, "fleet_posture", f"?lang={lang}").get_json()["data"]
+    assert body["header"][0]["value"] == expected

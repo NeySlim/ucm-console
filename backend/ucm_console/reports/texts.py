@@ -50,10 +50,18 @@ def resolve(requested=None, accept=None):
     return FALLBACK
 
 
+def plural(lang, count):
+    """The CLDR form of a count: French takes the singular for 0 and 1, English for 1 only."""
+    return "one" if count == 1 or (lang == "fr" and count == 0) else "other"
+
+
 def translator(lang):
     own, fallback = _load(lang), _load(FALLBACK)
 
     def t(key, **params):
+        # a key written in plural forms (key_one, key_other) is chosen by its count
+        if isinstance(params.get("count"), int) and f"{key}_other" in fallback:
+            key = f"{key}_{plural(lang if f'{key}_other' in own else FALLBACK, params['count'])}"
         text = own.get(key, fallback.get(key))
         if text is None:
             if STRICT:
