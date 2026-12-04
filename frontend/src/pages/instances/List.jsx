@@ -87,8 +87,8 @@ function VersionCell({ x }) {
   const { t } = useTranslation()
   const version = versionOf(dataOf(x.state), x)
   if (!version) return <span className="mono" data-version>–</span>
-  // kept only when an earlier answer exists: never read, or no state, leaves the enrolment's version unmarked
-  const kept = dataOf(x.state) != null && x.state.fresh !== true
+  // kept only when an answer exists without a fresh version: never read, or no state, leaves the enrolment's version unmarked
+  const kept = dataOf(x.state) != null && (x.state.fresh !== true || typeof dataOf(x.state).version !== 'string')
   return (
     <span className={kept ? 'mono muted' : 'mono'} data-version data-kept={kept ? '' : undefined} title={kept ? t('instances:list.versionKept') : undefined}>
       {bounded(version, 40)}

@@ -94,6 +94,16 @@ describe('List', () => {
     expect(cell('Client A')).toHaveAttribute('data-kept')
   })
 
+  it('marks the enrolment version when a fresh answer names no version', async () => {
+    const routes = fleetRoutes()
+    routes['GET /instances/3/state'] = ok(stateView('up', { data: { mode: 'single' }, fresh: true }))
+    show(routes)
+    await screen.findByRole('heading', { level: 2, name: '5 instances' })
+    const cell = (name) => screen.getByText(name, { selector: '[data-instance]' }).closest('tr').querySelector('[data-version]')
+    expect(cell('Lab cluster')).toHaveAttribute('data-kept')
+    expect(cell('Production PKI')).not.toHaveAttribute('data-kept')
+  })
+
   it('puts unlabelled instances under Other', async () => {
     show()
     await screen.findByText('Other · 2')
