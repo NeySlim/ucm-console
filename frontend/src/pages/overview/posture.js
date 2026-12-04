@@ -197,11 +197,12 @@ export function cause(t, line, now = Date.now()) {
     case 'key_no_network':
       return { ...base, detail: t('posture:cause.keyNoNetworkDetail'), action: act('open', instancePage(line, 'console-link')) }
     case 'tls_expires_soon':
+      return { ...base, detail: t('posture:cause.tlsExpiresDetail'), action: act('open', instancePage(line, 'console-link')) }
     case 'legacy_instance':
       return { ...base, action: act('open', instancePage(line, 'console-link')) }
     case 'down': {
       const d = duration(t, secondsSince(p.since ?? line.since, now))
-      return { title: d ? t('posture:cause.unreachable', { duration: d }) : t('common:state.down'), detail: null, action: act('diagnose', instancePage(line)) }
+      return { title: d ? t('posture:cause.unreachable', { duration: d }) : t('common:state.down'), detail: t('posture:cause.unreachableDetail'), action: act('diagnose', instancePage(line)) }
     }
     case 'safe_mode': {
       const d = duration(t, secondsSince(p.since ?? line.since, now))
@@ -210,11 +211,12 @@ export function cause(t, line, now = Date.now()) {
     case 'degraded':
       return { title: t('posture:cause.degraded'), detail: null, action: act('diagnose', instancePage(line)) }
     case 'maintenance':
-      return { title: t('posture:cause.maintenance'), detail: null, action: act('open', instancePage(line)) }
+      return { title: t('posture:cause.maintenance'), detail: t('posture:cause.maintenanceDetail'), action: act('open', instancePage(line)) }
     case 'nodes_not_answering':
       return { ...base, detail: t('posture:cause.nodesDetail'), action: act('nodes', instancePage(line, 'nodes')) }
     case 'ca_expiring_critical':
     case 'ca_expiring_warning':
+      return { ...base, detail: t('posture:cause.caExpiresDetail'), action: act('expiry', '/expiry') }
     case 'no_valid_ca':
       return { ...base, action: act('expiry', '/expiry') }
     case 'backup_failed':

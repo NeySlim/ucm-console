@@ -56,6 +56,16 @@ describe('Queue', () => {
     expect(within(row).getByRole('link', { name: action })).toHaveAttribute('href', href)
   })
 
+  it.each([
+    ['ca_expiring_critical', { dimension: 'expiry', params: { days: 21, cas_expiring: 1 } }, /Renew it on its instance before then/],
+    ['down', { params: { since: '2026-12-03T18:19:00+00:00' } }, /The figures shown for it are those of its last answer/],
+    ['maintenance', { verdict: 'watch' }, /It still answers: its figures are current/],
+    ['tls_expires_soon', { dimension: 'link', verdict: 'watch', params: { days: 33 } }, /Renew it on the instance before then/],
+  ])('a cause says what to do in a second phrase: %s', (nature, extra, detail) => {
+    renderWithSession(<Queue lines={[line(nature, extra)]} now={NOW} />, viewer)
+    expect(document.querySelector('.queue li[data-cause] .d')).toHaveTextContent(detail)
+  })
+
   it('opens the certificate review in place for an administrator', () => {
     renderWithSession(<Queue lines={[line('link_tls_mismatch', { dimension: 'link' })]} now={NOW} />)
     const row = document.querySelector('.queue li[data-cause]')
