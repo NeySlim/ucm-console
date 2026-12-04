@@ -14,7 +14,8 @@ describe('History', () => {
     expect(card.querySelector('table')).toBeNull()
     const rows = [...card.querySelectorAll('li')]
     expect(rows).toHaveLength(2)
-    expect(within(rows[0]).getByRole('img', { name: 'Action required' })).toBeInTheDocument()
+    // the glyph's accessible name is the state reached, not a verdict
+    expect(within(rows[0]).getByRole('img', { name: 'Unreachable' })).toBeInTheDocument()
     expect(within(rows[0]).getByText('Up → Unreachable')).toBeInTheDocument()
     expect(rows[0].lastElementChild).toHaveTextContent('26 min ago')
     // the cause reads as a phrase, never the raw code
@@ -22,7 +23,7 @@ describe('History', () => {
     expect(within(rows[0]).queryByText('timeout')).toBeNull()
     expect(within(rows[1]).getByText('Answered, all checks pass')).toBeInTheDocument()
     expect(within(rows[1]).getByText('First poll pending → Up')).toBeInTheDocument()
-    expect(within(rows[1]).getByRole('img', { name: 'In order' })).toBeInTheDocument()
+    expect(within(rows[1]).getByRole('img', { name: 'Up' })).toBeInTheDocument()
 
     document.body.innerHTML = ''
     render(<History history={{ retention_days: 30, transitions: [{ at: iso(60), from: 'up', to: 'degraded', cause: 'nodeLate' }, { at: iso(120), from: 'up', to: 'down', cause: 'somethingNew' }] }} now={NOW} />)

@@ -54,7 +54,7 @@ export default function History({ history, now }) {
             const [tone, to] = stateOf(r.to)
             return (
               <li key={`${r.at}:${i}`} data-to={r.to}>
-                <VerdictMark value={tone} />
+                <VerdictMark value={tone} label={t(to)} />
                 <div>
                   <div>{r.from ? t('instances:history.change', { from: t(stateOf(r.from)[1]), to: t(to) }) : t(to)}</div>
                   <div className="d"><Cause code={r.cause} to={r.to} /></div>
