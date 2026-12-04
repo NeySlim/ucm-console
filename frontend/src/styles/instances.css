@@ -23,9 +23,3 @@
 .inst-history li { align-items: center; }
 .inst-history .nw { white-space: nowrap; font-size: 12px; }
 .inst-history .d { margin-top: 2px; overflow-wrap: anywhere; }
-
-@media (max-width: 860px) {
-  .card > header .seg { width: 100%; }
-  .card > header .seg a { flex: 1; justify-content: center; }
-  .card > header .r:has(.seg) { width: 100%; margin-left: 0; }
-}

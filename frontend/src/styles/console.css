@@ -252,7 +252,8 @@ a.nm:hover { color: var(--accent); }
 .dlg > header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .dlg > header h2 { font-size: 16px; font-weight: 600; flex: 1; }
 .dlg .body { padding: 16px; line-height: 1.6; }
-.dlg > footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
+/* the buttons stay in view while a long dialog scrolls */
+.dlg > footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--panel); }
 .toasts { position: fixed; z-index: 90; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; width: min(380px, calc(100vw - 32px)); }
 .toast { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--control); border-radius: 5px; box-shadow: var(--menu-shadow); font-size: 13px; line-height: 1.5; }
 .toast.t-ok { border-left-color: var(--good); }

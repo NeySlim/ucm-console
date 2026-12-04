@@ -132,3 +132,28 @@ test('the report sheet is written in the ink of the mockup, not pure black', asy
   await expect(sheet).toBeVisible()
   expect(await sheet.evaluate((e) => getComputedStyle(e).color)).toBe('rgb(19, 37, 59)')
 })
+
+test('phone: the grouping control keeps its width beside the title, as the mockup', async ({ browser }) => {
+  const context = await browser.newContext(PHONE)
+  await staticApi(context)
+  const page = await context.newPage()
+  await page.goto('/instances')
+  const seg = page.locator('.card > header .seg').first()
+  await expect(seg).toBeVisible()
+  const [segWidth, headWidth] = await seg.evaluate((s) => [s.getBoundingClientRect().width, s.closest('header').clientWidth])
+  expect(segWidth).toBeLessThan(headWidth * 0.8)
+  await context.close()
+})
+
+test('phone: the add wizard keeps its buttons in view while its content scrolls', async ({ browser }) => {
+  const context = await browser.newContext({ ...PHONE, viewport: { width: 390, height: 420 } })
+  await staticApi(context)
+  const page = await context.newPage()
+  await page.goto('/instances/add')
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  const scrolls = await dialog.evaluate((d) => d.scrollHeight > d.clientHeight)
+  expect(scrolls).toBe(true)
+  await expect(dialog.locator('footer')).toBeInViewport({ ratio: 1 })
+  await context.close()
+})
