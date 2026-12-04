@@ -100,7 +100,12 @@ function figuresOfCsv(nature, text) {
   const [first, last] = field('Period').match(/\d{4}-\d{2}-\d{2}/g).map((d) => Date.parse(`${d}T00:00:00Z`))
   const whole = Number(field('Instances')) * ((last - first) / 86400000 + 1)
   const changes = tables.find((t) => t[0][0].startsWith('Changes since'))
-  return [[columns[3], `${fig(sum(rows, 3))} / ${fig(whole)}`], ['Days without a measure', fig(whole - sum(rows, 3))], [changes[0][0], fig(changes.length - 2)]]
+  // the file writes the date and the instance of the nearest end, the preview the date alone
+  const nearest = field('Nearest authority expiry')
+  const day = /\d{4}-\d{2}-\d{2}/.exec(nearest)
+  const dated = day ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day[0]}T00:00:00Z`)) : nearest
+  return [['Availability over the month', field('Availability over the month')], ['Authorities', field('Authorities')], ['Nearest authority expiry', dated],
+    [columns[3], `${fig(sum(rows, 3))} / ${fig(whole)}`], ['Days without a measure', fig(whole - sum(rows, 3))], [changes[0][0], fig(changes.length - 2)]]
 }
 
 const previewLines = (page) => preview(page).locator('tr').evaluateAll((rows) => rows.map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent)))
@@ -144,9 +149,11 @@ test('the CSV holds the same figures as the preview', async ({ browser }, testIn
       const shown = await previewLines(page)
       const saved = await download(page, name, 'CSV', testInfo)
       const expected = figuresOfCsv(nature, readFileSync(saved.path, 'utf8'))
-      expect(shown, nature).toEqual(expected)
+      // the collector polls on: the availability of the file, produced a moment later, may have moved on
+      const moving = (lines) => lines.map(([label, value]) => (label === 'Availability over the month' ? [label, /^(\d+ % over [\d.]+ of \d+ instance-days|Not measured)$/.test(value)] : [label, value]))
+      expect(moving(shown), nature).toEqual(moving(expected))
       // the collector measured today: some day of the month under way has a measure
-      const whole = shown.find(([label]) => label !== 'Backup objective applied')[1].split(' / ')[1]
+      const whole = shown.find(([, value]) => / \/ /.test(value))[1].split(' / ')[1]
       expect(shown.find(([label]) => label === 'Days without a measure')[1], nature).not.toBe(whole)
     }
   } finally {

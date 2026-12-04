@@ -37,12 +37,16 @@ export function previewOf(nature, { instances = 2, noMeasure = false } = {}) {
   const two = instances > 0
   const views = {
     fleet_posture: () => ({
-      header: head(instances),
+      header: head(instances, [
+        { label: 'Availability over the month', value: two ? '99 % over 51 of 60 instance-days' : 'Not measured' },
+        { label: 'Authorities', value: `${two ? 3 : 0} active, on ${instances} of ${instances} instances read` },
+        { label: 'Nearest authority expiry', value: two ? '2027-07-01 on Client A, recovery site' : 'No authority read' },
+      ]),
       sections: [
         section('posture', 'Posture at the end of the period',
-          ['Instance', 'Address', 'Labels', 'Days measured', 'Availability', 'Expiry', 'Backup', 'Version', 'Compliance', 'Console link'],
-          two ? [['Client A', 'https://a.example', 'client:a', noMeasure ? 0 : 30, 'In order', 'In order', 'In order', 'In order', 'In order', 'In order'],
-            ['Client A, recovery site', 'https://dr.example', 'client:a', noMeasure ? 0 : 21, 'To watch', 'In order', 'In order', 'In order', 'In order', 'In order']] : []),
+          ['Instance', 'Address', 'Labels', 'Days measured', 'Availability', 'Expiry', 'Backup', 'Version', 'Compliance', 'Console link', 'Availability over the month'],
+          two ? [['Client A', 'https://a.example', 'client:a', noMeasure ? 0 : 30, 'In order', 'In order', 'In order', 'In order', 'In order', 'In order', '100 %'],
+            ['Client A, recovery site', 'https://dr.example', 'client:a', noMeasure ? 0 : 21, 'To watch', 'In order', 'In order', 'In order', 'In order', 'In order', '97 %']] : []),
         section('changes', 'Changes since October 2026', ['Instance', 'Dimension', 'Was', 'Is', 'Change'],
           two && !noMeasure ? [['Client A, recovery site', 'Backup', 'In order', 'To watch', 'Worse']] : []),
       ],

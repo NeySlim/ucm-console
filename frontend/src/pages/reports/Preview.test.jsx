@@ -30,7 +30,10 @@ const doc = async () => {
 const measures = (root) => [...root.querySelectorAll('tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent))
 
 const EXPECTED = {
-  fleet_posture: ['Fleet posture report', [['Days measured', '51 / 60'], ['Days without a measure', '9'], ['Changes since October 2026', '1']]],
+  fleet_posture: ['Fleet posture report', [
+    ['Availability over the month', '99 % over 51 of 60 instance-days'], ['Authorities', '3 active, on 2 of 2 instances read'],
+    ['Nearest authority expiry', '1 July 2027'],
+    ['Days measured', '51 / 60'], ['Days without a measure', '9'], ['Changes since October 2026', '1']]],
   expiry_forecast: ['Expiry forecast report', [['Nearest authority expiry', '1 July 2027'], ['Already expired', '1'], ['Expiries within 12 months', '4']]],
   backup_evidence: ['Backup evidence report', [
     ['Backup objective applied', '168 h by default'], ['Days with a backup within objective', '51 / 60'],
@@ -62,6 +65,35 @@ describe('Preview', () => {
     expect(measures(root)[0]).toEqual(['Échéance d’AC la plus proche', '1er juillet 2027'])
   })
 
+  it('fleet posture shows the lines the server wrote in its head, the nearest expiry as a date', async () => {
+    await i18n.changeLanguage('fr')
+    open('fleet_posture', {
+      preview: (n) => {
+        const view = previewOf(n)
+        view.header.splice(6, 3, { label: 'Disponibilité sur le mois', value: '90 % sur 30 des 60 jours-instances' },
+          { label: 'Autorités de certification', value: '3 actives, sur 2 des 2 instances lues' },
+          { label: 'Échéance d’AC la plus proche', value: '2027-07-01 sur Client A' })
+        return [200, { data: view }]
+      },
+    })
+    const root = await doc()
+    expect(measures(root).slice(0, 3)).toEqual([['Disponibilité sur le mois', '90 % sur 30 des 60 jours-instances'],
+      ['Autorités de certification', '3 actives, sur 2 des 2 instances lues'], ['Échéance d’AC la plus proche', '1er juillet 2027']])
+    expect(root).not.toHaveTextContent('Client A, recovery')
+  })
+
+  it('fleet posture without an authority read says so as the file does', async () => {
+    open('fleet_posture', {
+      preview: (n) => {
+        const view = previewOf(n)
+        view.header[8].value = 'No authority read'
+        return [200, { data: view }]
+      },
+    })
+    const root = await doc()
+    expect(measures(root)[2]).toEqual(['Nearest authority expiry', 'No authority read'])
+  })
+
   it('counts the expiries as the file\'s table lists them, past ones included', async () => {
     open('expiry_forecast')
     const root = await doc()
@@ -79,7 +111,7 @@ describe('Preview', () => {
   it('says days without a measure: fleet posture counts the days no poll was kept', async () => {
     open('fleet_posture', { preview: (n) => [200, { data: previewOf(n, { noMeasure: true }) }] })
     const root = await doc()
-    expect(measures(root)).toEqual([['Days measured', '0 / 60'], ['Days without a measure', '60'], ['Changes since October 2026', '0']])
+    expect(measures(root).slice(3)).toEqual([['Days measured', '0 / 60'], ['Days without a measure', '60'], ['Changes since October 2026', '0']])
   })
 
   it('says days without a measure: a table the preview cut short gives no sum', async () => {
