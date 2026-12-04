@@ -32,8 +32,8 @@ chmod 700 "$OUT" 2>/dev/null
 IMG=$P-tests:run
 CIMG=$P-console:run
 JIMG=$P-journey:run
-NODE_IMAGE=node:24.22.3-trixie-slim
-BUILDKIT_IMAGE=moby/buildkit:v0.35.1-rootless
+NODE_IMAGE=node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4
+BUILDKIT_IMAGE=moby/buildkit:v0.35.1-rootless@sha256:7d02292556e66feea6d2d89b7ec143503b57e4f59a4efc6b7ece8547e4d3e5be
 NET=$P-net
 CHANNEL_PID=
 
@@ -116,7 +116,7 @@ say "building the test image"
 # one named, labelled container committed as the image: a Dockerfile build would leave unnamed intermediate
 # containers outside the prefix (legacy builder), and BuildKit is not on every host
 docker run --name "$P-build" --label "$LABEL" --security-opt no-new-privileges --memory 4g \
-  -e PIP_NO_CACHE_DIR=1 -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$CTX/req:/req:ro" python:3.13-trixie sh -ec '
+  -e PIP_NO_CACHE_DIR=1 -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$CTX/req:/req:ro" python:3.13-trixie@sha256:ecbe213fb818d557fd19db4078244339e2e2e52874f9c81052d3094ea114d797 sh -ec '
     cd /req; python -m venv /opt/venv
     if [ -f requirements-dev.lock ]; then /opt/venv/bin/pip install -q --require-hashes -r requirements-dev.lock
     else /opt/venv/bin/pip install -q -r requirements-dev.txt; fi
@@ -279,7 +279,11 @@ run_journey() {
 
 # --- the tests
 FIN=0
-if [ "$WANT_JOURNEY" = 1 ]; then run_journey; FIN=$?; fi
+if [ "$WANT_JOURNEY" = 1 ]; then
+  run_journey; FIN=$?
+  # the journey stops instances: the tests start from all of them running, whatever the journey's outcome
+  dc up -d --wait --wait-timeout 600 >"$W/restart.log" 2>&1 || { scrub < "$W/restart.log" | tail -n 15; echo "bench: the instances did not come back after the journey" >&2; exit 2; }
+fi
 RC=0
 if [ $# -eq 0 ] || [ ${#PYTESTS[@]} -gt 0 ]; then
   TESTS=()
