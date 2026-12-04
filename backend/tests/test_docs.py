@@ -246,9 +246,15 @@ def _words(text_):
     for token in re.findall(r"[A-Za-z0-9][A-Za-z0-9_.-]*", text_):
         token = token.lower().strip(".-")
         parts = token.split(".")
-        # a name and each of its domain suffixes: `a.b.example.com` is also `example.com`
+        # a name, each of its domain suffixes (`a.b.example.com` is also `example.com`),
+        # and each segment between dots and dashes (`host.lan` and `ucm-host-2` hold `host`)
         yield token
         yield from (".".join(parts[i:]) for i in range(1, len(parts)))
+        yield from re.split(r"[.-]", token)
+
+
+def _holds_internal_name(body, forbidden=_FORBIDDEN):
+    return any(_digest(word) in forbidden for word in set(_words(body)))
 
 
 def test_no_em_dash_and_no_internal_host():
@@ -256,9 +262,18 @@ def test_no_em_dash_and_no_internal_host():
     for path in PUBLIC:
         body = _read(path)
         found += [f"{_rel(path)}: {text_!r}" for text_ in _FORBIDDEN_TEXT if text_ in body]
-        if any(_digest(word) in _FORBIDDEN for word in set(_words(body))):
+        if _holds_internal_name(body):
             found.append(f"{_rel(path)}: a name kept inside the project")
     assert found == []
+
+
+def test_internal_name_is_found_inside_a_longer_name():
+    # a made-up name stands for the real ones, which never appear in the repository
+    forbidden = {_digest("hiddenhost")}
+    for body in ("on hiddenhost.lan", "run ucm-hiddenhost-2", "see a.hiddenhost-b.example.com", "Hiddenhost."):
+        assert _holds_internal_name(body, forbidden), body
+    for body in ("hiddenhosts", "the hidden host", "hidden-host.lan"):
+        assert not _holds_internal_name(body, forbidden), body
 
 
 _DOC_NETWORKS = tuple(ipaddress.ip_network(n) for n in (
