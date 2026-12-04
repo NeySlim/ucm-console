@@ -7,7 +7,7 @@
   "loadErrorCause": "控制台对 {{request}} 应答 {{status}}。",
   "retry": "重试",
   "emptyTitle": "尚无实例",
-  "emptyText": "在 UCM 实例上创建仅含 read:instance 的 API 密钥（如果控制台要启动备份和更新，则使用“实例管理”预设），然后在此添加。",
+  "emptyText": "在 UCM 实例上创建仅含 read:instance 的 API 密钥（如果控制台要启动备份和更新，则使用“实例管理（集中控制台）”预设），然后在此添加。",
   "emptyViewerTitle": "您的范围内没有实例",
   "emptyViewerText": "请联系控制台管理员扩大您的范围。",
   "tiles": {

@@ -55,4 +55,24 @@ describe('i18n', () => {
     })
     expect(twice.map(([code]) => code)).toEqual([])
   })
+  it('French says cluster and portée, and every language names the key preset as UCM does', () => {
+    const flat = (obj, prefix = '') => Object.entries(obj).flatMap(([k, v]) => (v && typeof v === 'object' ? flat(v, `${prefix}${k}.`) : [[`${prefix}${k}`, v]]))
+    const texts = (lang) => Object.entries(resources[lang]).flatMap(([ns, zone]) => flat(zone).map(([key, text]) => [`${ns}:${key}`, text.replace(/\{\{\w+\}\}/g, '')]))
+    const fr = texts('fr')
+    expect(fr.filter(([, text]) => /grappe|scope/i.test(text)).map(([key]) => key)).toEqual([])
+    expect(i18n.getFixedT('fr')('instances:mode.single')).toBe('Nœud unique')
+    expect(i18n.getFixedT('fr')('instances:nodes.single', { node: 'n1' })).toBe('Cette instance tourne sur un nœud unique : n1.')
+    // the preset as UCM's own interface names it in the same language
+    const PRESET = {
+      en: 'Instance management (fleet console)', fr: 'Gestion d’instance (console de parc)', de: 'Instanzverwaltung (Flottenkonsole)',
+      es: 'Gestión de instancia (consola de flota)', it: 'Gestione dell’istanza (console di flotta)', ja: 'インスタンス管理（フリートコンソール）',
+      pt: 'Gestão da instância (consola de frota)', ru: 'Управление экземпляром (консоль парка)', uk: 'Керування екземпляром (консоль парку)',
+      zh: '实例管理（集中控制台）',
+    }
+    for (const [lang, name] of Object.entries(PRESET)) {
+      for (const key of ['enroll:add.howTo', 'enroll:add.howToNoAddress', 'overview:emptyText', 'instances:fleet.emptyText', 'enroll:diag.keyTooWide', 'enroll:diag.keyMissingScope']) {
+        expect(i18n.getFixedT(lang)(key, { address: 'x' }), `${lang} ${key}`).toContain(name)
+      }
+    }
+  })
 })

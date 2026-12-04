@@ -59,7 +59,7 @@ describe('Overview', () => {
     const third = show()
     expect(await screen.findByText('No instance yet')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Add an instance' }).length).toBeGreaterThan(0)
-    expect(screen.getByText('Create an API key on a UCM instance with read:instance alone, or with the Instance management preset if the console starts backups and updates, then add it here.')).toBeInTheDocument()
+    expect(screen.getByText('Create an API key on a UCM instance with read:instance alone, or with the Instance management (fleet console) preset if the console starts backups and updates, then add it here.')).toBeInTheDocument()
     expect(document.querySelector('.tiles')).toBeNull()
     third.unmount()
     show(sessionOf('fleet_viewer'))

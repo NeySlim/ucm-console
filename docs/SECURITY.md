@@ -108,14 +108,14 @@ The console holds one UCM API key per instance, sealed under the console key lik
 
 ### What the key can do
 
-A key must hold `read:instance`, and a key that holds any scope outside the admitted ones is refused when it is added or replaced, wildcards included, because a key copied out of the console would carry it. The key is read again every hour: a scope it gained since is flagged, and the key is kept until an administrator replaces it. Create the key with `read:instance` alone, or with the Instance management preset if the console starts backups and updates; that preset carries `read:settings`, which the console flags with a warning.
+A key must hold `read:instance`, and a key that holds any scope outside the admitted ones is refused when it is added or replaced, wildcards included, because a key copied out of the console would carry it. The key is read again every hour: a scope it gained since is flagged, and the key is kept until an administrator replaces it. Create the key with `read:instance` alone, or with the Instance management (fleet console) preset if the console starts backups and updates; that preset carries `read:settings`, which the console flags with a warning.
 
 | Scope | At enrolment | What it allows on the instance |
 |---|---|---|
 | `read:instance` | required, the only one this version uses | reading the state of the instance |
 | `write:backups` | admitted, not used by this version | starting a backup and following its job |
 | `write:updates` | admitted, not used by this version | installing an update: on UCM 3.5 and later only the one the instance's update channel offers; on 3.1 to 3.4 also a pre-release, a development build or the next major version |
-| `read:settings` | admitted with a warning, not used by this version | reading the settings, webhook addresses and notification recipients included, and the status and statistics of the database, its address without the password included; UCM's Instance management preset still carries it |
+| `read:settings` | admitted with a warning, not used by this version | reading the settings, webhook addresses and notification recipients included, and the status and statistics of the database, its address without the password included; UCM's Instance management (fleet console) preset still carries it |
 | `admin:settings`, `write:settings` | refused | changing the settings; on UCM 3.1 to 3.4 a database switch copies the whole database to an address of the caller's choice |
 | `read:apikeys`, `write:apikeys` | refused | listing, creating and revoking the other keys of the account |
 | `admin:system` | refused | downloading and restoring backup archives, and the rest of the instance's administration |

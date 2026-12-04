@@ -7,7 +7,7 @@
   "loadErrorCause": "コンソールは {{request}} に対して {{status}} を返しました。",
   "retry": "再試行",
   "emptyTitle": "インスタンスがありません",
-  "emptyText": "UCM インスタンスで、read:instance のみの API キー、またはコンソールがバックアップとアップデートを開始する場合は「インスタンス管理」プリセットの API キーを作成し、ここに追加してください。",
+  "emptyText": "UCM インスタンスで、read:instance のみの API キー、またはコンソールがバックアップとアップデートを開始する場合は「インスタンス管理（フリートコンソール）」プリセットの API キーを作成し、ここに追加してください。",
   "emptyViewerTitle": "スコープ内にインスタンスがありません",
   "emptyViewerText": "コンソール管理者にスコープの拡大を依頼してください。",
   "tiles": {

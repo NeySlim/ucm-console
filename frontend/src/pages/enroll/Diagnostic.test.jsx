@@ -31,7 +31,7 @@ const CASES = [
   ['tooLarge', failure(502, 'tooLarge', { params: { size: 1048576 } }), 'The answer is larger than 1 MiB and was refused.'],
   ['invalid', failure(502, 'invalid'), 'The answer does not match the state contract.'],
   ['forbiddenAddress', failure(400, 'forbiddenAddress', { params: { address: '127.0.0.1' } }), 'This address is refused: loopback, link-local and cloud metadata addresses are not allowed.'],
-  ['keyTooWide', failure(400, 'keyTooWide', { scopes: ['write:apikeys', 'admin:*'] }), 'This key carries more than the console needs (write:apikeys, admin:*). Create a key with read:instance alone, or with the Instance management preset if the console starts backups and updates.'],
+  ['keyTooWide', failure(400, 'keyTooWide', { scopes: ['write:apikeys', 'admin:*'] }), 'This key carries more than the console needs (write:apikeys, admin:*). Create a key with read:instance alone, or with the Instance management (fleet console) preset if the console starts backups and updates.'],
   ['keyNotFound', failure(400, 'keyNotFound'), 'The key could not be found among its owner’s keys. Paste the full key as the instance showed it.'],
   ['duplicate', failure(409, 'duplicate', { instance: { id: 3, name: 'Production PKI', url: 'https://pki.example.com' } }), 'This instance is already in the console as Production PKI (https://pki.example.com).'],
 ]
@@ -39,7 +39,7 @@ const CASES = [
 describe('Diagnostic', () => {
   it('a missing scope gives the advice of a key too wide', () => {
     render(<Diagnostic issue={issueOf(failure(400, 'keyMissingScope', { scopes: ['read:instance'] }), CONTEXT)} />)
-    expect(screen.getByRole('alert')).toHaveTextContent('This key lacks read:instance, which the console needs. Create a key with read:instance alone, or with the Instance management preset if the console starts backups and updates.')
+    expect(screen.getByRole('alert')).toHaveTextContent('This key lacks read:instance, which the console needs. Create a key with read:instance alone, or with the Instance management (fleet console) preset if the console starts backups and updates.')
   })
 
   it('lists the 21 texts of the screens', () => {

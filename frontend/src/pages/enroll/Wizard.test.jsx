@@ -194,7 +194,7 @@ describe('Add wizard', () => {
   it('without a console address the advice names no address, never the page host', async () => {
     const { fetch } = open({ 'GET /settings': [200, { data: { 'console.address': '' } }] })
     await waitFor(() => expect(fetch.calls.some((c) => c.path === '/settings')).toBe(true))
-    const howTo = 'On the instance, open My account, API keys, and create a key with read:instance alone, or with the Instance management preset if the console starts backups and updates. Restrict it to the console’s address and give it an expiry.'
+    const howTo = 'On the instance, open My account, API keys, and create a key with read:instance alone, or with the Instance management (fleet console) preset if the console starts backups and updates. Restrict it to the console’s address and give it an expiry.'
     expect((await screen.findByText(howTo)).textContent).toBe(howTo)
     expect(screen.queryByText(new RegExp(window.location.hostname || 'localhost'))).toBeNull()
     const field = await toKey()
