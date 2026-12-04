@@ -14,6 +14,9 @@ export const GRID = [
 export const DESKTOP = { viewport: { width: 1440, height: 900 } }
 export const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
 
+// the rail's count of open alerts: specs of the fleet open and close alerts in an order that varies
+export const alertsCount = (page) => page.locator('a[href="/alerts"] .cnt')
+
 export const shotName = (screen, c) => `${screen}-${c.theme}-${c.mode}-${c.lang}${c.phone ? '-390' : ''}.png`
 export const shotDir = (testInfo) => path.join(testInfo.project.outputDir, 'shots')
 

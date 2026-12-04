@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { GRID, shootGrid } from './support/shots.js'
+import { GRID, alertsCount, shootGrid } from './support/shots.js'
 import { shootSome } from './support/admin.js'
 import { totpState } from './support/fleet.js'
 import { freshAddress } from './support/real.js'
@@ -14,7 +14,7 @@ const prepare = async (context) => {
   await context.setExtraHTTPHeaders({ 'X-Forwarded-For': freshAddress() })
 }
 // the date zone: the top bar (freshness of the collector) and the foot of the rail (its last round)
-const mask = (page) => [page.locator('header.top'), page.locator('.rail-foot')]
+const mask = (page) => [page.locator('header.top'), page.locator('.rail-foot'), alertsCount(page)]
 const rows = (count) => (page) => expect(page.locator('.tbl tbody tr')).toHaveCount(count)
 
 test.beforeAll(async ({ baseURL }) => {
@@ -41,6 +41,7 @@ test('backup objectives', async ({ browser }, testInfo) => {
     url: '/admin/objectives',
     prepare,
     ready: (page) => expect(page.getByRole('spinbutton').first()).toBeVisible(),
+    mask: (page) => [alertsCount(page)],
   })
   expect(files).toHaveLength(2)
 })
