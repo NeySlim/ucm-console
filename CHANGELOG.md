@@ -4,6 +4,8 @@ All notable changes to UCM Console are listed here.
 
 ## [Unreleased]
 
+## [0.1-beta] - 2026-12-04
+
 ### Added
 
 - The ten languages of UCM in the interface and the reports (en, fr, de, es, it, ja, pt, ru, uk, zh): a language is offered, in the menu and for `lang` and `Accept-Language`, only when it has every string English has; `npm run check:i18n` checks keys, parameters and the plural forms of each language.

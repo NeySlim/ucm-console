@@ -8,7 +8,7 @@ from . import crypto, db, http, policy, settings
 from .config import load_config
 
 # the console's version; frontend/package.json carries the same, which the interface prints (a test holds them equal)
-__version__ = "0.1.0-dev"
+__version__ = "0.1.0-beta"
 
 # each lot fills its own package and its `bp`; the factory never changes for them
 SUBPACKAGES = (
