@@ -357,6 +357,7 @@ def test_a_job_named_image_is_not_taken_for_an_image(tmp_path):
 
 FAKE_SCAN_DOCKER = """#!/bin/sh
 printf '%s\\n' "$@" > "$FAKE_DOCKER_ARGS"
+for a in "$@"; do case $a in *:/work) stat -c %a "${a%:/work}" > "$FAKE_DOCKER_ARGS.mode";; esac; done
 exit 0
 """
 
@@ -391,6 +392,12 @@ def test_scan_container_runs_as_the_caller(tmp_path):
     assert result.returncode == 0, result.stderr
     lines = args.read_text().splitlines()
     assert lines[lines.index("--user") + 1] == f"{os.getuid()}:{os.getgid()}"
+
+
+def test_scan_work_directory_is_private(tmp_path):
+    result, args = _scan(tmp_path, _in_days(30))
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "args.txt.mode").read_text().strip() == "700"
 
 
 def test_scan_refuses_an_exception_past_ninety_days(tmp_path):

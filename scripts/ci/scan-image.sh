@@ -12,7 +12,7 @@ TRIVY=aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6
 EXCEPTIONS=${CONSOLE_VULN_EXCEPTIONS:-$ROOT/scripts/ci/vuln-exceptions.txt}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-chmod 777 "$WORK"
+chmod 700 "$WORK"
 
 TODAY=$(date -u +%F)
 python3 -I - "$EXCEPTIONS" "$TODAY" "$WORK/ignore" <<'PY'
