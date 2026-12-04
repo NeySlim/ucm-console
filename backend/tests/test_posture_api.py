@@ -108,6 +108,19 @@ def test_versions_keep_the_version_last_read(auth, states):
     assert all(d["version"] is not None for d in body["distribution"])
 
 
+def test_backups_and_versions_give_the_address(auth, states):
+    """Each row names its instance and its address, as Instances does."""
+    from sqlalchemy import text
+
+    from ucm_console import db
+    with db.engine_of(states).connect() as conn:
+        urls = dict(conn.execute(text("SELECT id, url FROM instances")).all())
+    browser = sign_in_admin(auth).browser
+    for path in ("/api/v1/posture/backups", "/api/v1/posture/versions"):
+        rows = browser.get(path).get_json()["data"]["backups" if "backups" in path else "versions"]
+        assert {r["instance_id"]: r["url"] for r in rows} == urls, path
+
+
 def test_backups_count_each_code(auth, states):
     # 1 failed, 2 and 3 in order, 4 never answered, 5 without a schedule
     from tests.support.posture import put_state

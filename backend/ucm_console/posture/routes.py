@@ -154,7 +154,7 @@ def backups():
         judged = r.posture["dimensions"]["backup"]
         data = r.state.get("data") if r.state.get("fresh") and isinstance(r.state.get("data"), dict) else {}
         block = data.get("backup") if isinstance(data.get("backup"), dict) else {}
-        rows.append({"instance_id": r.id, "name": r.name, "verdict": judged["verdict"], "code": judged["code"],
+        rows.append({"instance_id": r.id, "name": r.name, "url": r.url, "verdict": judged["verdict"], "code": judged["code"],
                      "params": judged["params"], "scheduled": block.get("scheduled"),
                      "last_archive_at": block.get("last_archive_at"), "last_outcome": block.get("last_outcome"),
                      "objective": {"backup_max_age_hours": r.objective["hours"], "label": r.objective["label"]}})
@@ -177,7 +177,7 @@ def versions_view():
     for r in reads:
         judged = r.posture["dimensions"]["version"]
         data = r.state.get("data") if isinstance(r.state.get("data"), dict) else {}
-        rows.append({"instance_id": r.id, "name": r.name, "version": _version(r),
+        rows.append({"instance_id": r.id, "name": r.name, "url": r.url, "version": _version(r),
                      "channel": data.get("update_channel"), "verdict": judged["verdict"], "code": judged["code"],
                      "params": judged["params"], "package": _package(data), "database": _database(data)})
     return ok({"current": current, "flagged": [f for f in flagged if f["instance_id"] in in_view],

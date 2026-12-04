@@ -9,6 +9,7 @@ import Tile from '../../components/Tile.jsx'
 import Verdict from '../../components/Verdict.jsx'
 import { toneOf, useScopedGet } from '../expiry/shared.js'
 import { hoursText } from './hours.js'
+import { hostOf } from '../enroll/format.js'
 import '../../styles/views.css'
 
 // the verdict's word in this table: a failed run and a missing schedule are both an action
@@ -76,9 +77,12 @@ export default function Backups() {
       key: 'instance',
       label: t('posture:backups.colInstance'),
       render: (r) => (
-        <Link className="nm" to={`/instances/${r.instance_id}`}>
-          {r.name}
-        </Link>
+        <>
+          <Link className="nm" to={`/instances/${r.instance_id}`}>
+            {r.name}
+          </Link>
+          <span className="sub">{hostOf(r.url)}</span>
+        </>
       ),
     },
     { key: 'verdict', label: t('posture:backups.colVerdict'), render: (r) => <Verdict value={toneOf(r.verdict)}>{verdictText(t, r)}</Verdict> },

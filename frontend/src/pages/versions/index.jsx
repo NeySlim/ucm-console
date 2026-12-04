@@ -8,6 +8,7 @@ import Verdict from '../../components/Verdict.jsx'
 import { toneOf, useScopedGet } from '../expiry/shared.js'
 import { familyText } from '../instances/data.js'
 import { phrase } from '../overview/posture.js'
+import { hostOf } from '../enroll/format.js'
 import '../../styles/views.css'
 
 const ENGINES = { sqlite: 'SQLite', postgresql: 'PostgreSQL', postgres: 'PostgreSQL', mysql: 'MySQL', mariadb: 'MariaDB' }
@@ -94,9 +95,12 @@ export default function Versions() {
       key: 'instance',
       label: t('posture:versions.colInstance'),
       render: (r) => (
-        <Link className="nm" to={`/instances/${r.instance_id}`}>
-          {r.name}
-        </Link>
+        <>
+          <Link className="nm" to={`/instances/${r.instance_id}`}>
+            {r.name}
+          </Link>
+          <span className="sub">{hostOf(r.url)}</span>
+        </>
       ),
     },
     { key: 'version', label: t('posture:versions.colVersion'), render: (r) => <span className="mono">{r.version ?? '–'}</span> },

@@ -48,6 +48,13 @@ describe('Backups', () => {
     expect(document.querySelectorAll('.tiles .tile')).toHaveLength(4)
   })
 
+  it('names each instance with its address, as Instances does', async () => {
+    vi.stubGlobal('fetch', server([{ ...ROWS[0], url: 'https://pki.example.com:8443' }], { by_verdict: { ok: 1, watch: 0, action: 0, unread: 0 }, by_code: { backup_ok: 1 } }).fetch)
+    renderWithSession(<Backups />, { path: '/backups' })
+    await rowOf('Production PKI')
+    expect(screen.getByText('pki.example.com:8443')).toHaveClass('sub')
+  })
+
   it('none failed and none unscheduled say so', async () => {
     vi.stubGlobal('fetch', server([ROWS[0]], { by_verdict: { ok: 1, watch: 0, action: 0, unread: 0 }, by_code: { backup_ok: 1 } }).fetch)
     renderWithSession(<Backups />, { path: '/backups' })
