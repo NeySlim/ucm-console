@@ -9,7 +9,7 @@ The Overview ("Fleet posture") is the page the console opens on. It answers one 
 ### Tiles
 
 - **Instances answering**: instances that answered the collector, out of the instances in scope; "to look at" counts the others.
-- **Authorities**: instances whose certificate authorities are in order, and how many have a CA expiring within 90 days (UCM's own threshold).
+- **Authorities**: the active CAs of the instances read at the last poll, how many instances have a CA expiring within 90 days (UCM's own threshold), or else how many to watch.
 - **Backups within objective**: instances whose newest archive is within the backup objective of their labels.
 - **On the current release**: instances running the current release of their update channel, which the tile names.
 
