@@ -261,7 +261,6 @@ def test_bench_images_of_the_repository_are_pinned():
 
 @pytest.mark.parametrize("lock", [
     lambda: _lock_without("3.4"),
-    lambda: _lock_without("3.5"),
     lambda: _lock_without("3.1"),
     lambda: _lock_without("3.0"),
     lambda: _lock_without("3.4") + "3.4 sha256:abc\n",
@@ -414,3 +413,11 @@ def test_e2e_job_installs_chromium_with_its_system_libraries():
     runs = [s.get("run", "") for s in steps]
     install = next(i for i, r in enumerate(runs) if "playwright install --with-deps chromium" in r)
     assert install < next(i for i, r in enumerate(runs) if "scripts/ci/e2e.sh" in r)
+
+
+def test_dev_instance_follows_the_newest_tag_of_the_lock(tmp_path):
+    # a newer tag in the lock needs no change of the checker; a lock without any tag leaves `dev` unpinned
+    lock = _lock_without("3.5") + "3.6 sha256:" + "e" * 64 + "\n"
+    assert run("check-bench-images.sh", str(_bench_tree(tmp_path / "a", lock=lock))).returncode == 0
+    result = run("check-bench-images.sh", str(_bench_tree(tmp_path / "b", lock="# empty\n")))
+    assert result.returncode != 0 and "instance next: image dev has no digest" in result.stderr

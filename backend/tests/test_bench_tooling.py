@@ -132,10 +132,21 @@ def test_compose_of_the_plan_publishes_nothing_and_keeps_secrets_aside(tmp_path)
     assert targets["ha"] == "ha-1 ha-2" and targets["ha-2"] == "ha-2" and targets["stable"] == "stable"
 
 
-def test_dev_falls_back_to_the_published_3_5(tmp_path):
+def test_dev_falls_back_to_the_newest_tag_of_the_lock(tmp_path):
     compose = _compose_module()
-    doc = compose.build(compose.load(REPO / "scripts/bench/plan.json"), str(tmp_path), "p", "l=v")
-    assert doc["services"]["next"]["image"] == "neyslim/ultimate-ca-manager:3.5"
+    plan = compose.load(REPO / "scripts/bench/plan.json")
+    lock = compose.read_lock(REPO / "scripts/bench/images.lock")
+    newest = max(lock, key=lambda t: tuple(map(int, t.split("."))))
+    for sub in "abc":
+        (tmp_path / sub).mkdir()
+    doc = compose.build(plan, str(tmp_path / "a"), "p", "l=v", None, lock)
+    assert doc["services"]["next"]["image"] == f"neyslim/ultimate-ca-manager:{newest}@{lock[newest]}"
+    # a newer tag in the lock moves the dev instance with it, 3.10 after 3.9
+    newer = {**lock, "3.10": "sha256:" + "c" * 64, "3.9": "sha256:" + "d" * 64}
+    doc = compose.build(plan, str(tmp_path / "b"), "p", "l=v", None, newer)
+    assert doc["services"]["next"]["image"].endswith(":3.10@sha256:" + "c" * 64)
+    with pytest.raises(compose.PlanError, match="dev instance"):
+        compose.build(plan, str(tmp_path / "c"), "p", "l=v")
 
 
 FAKE_DOCKER = """#!/bin/sh
@@ -190,7 +201,8 @@ def test_bench_requires_its_tests_unless_told_otherwise(tmp_path, given, expecte
 def test_plan_names_the_journey_and_refuses_another_file(tmp_path):
     compose = _compose_module()
     plan = json.loads((REPO / "scripts/bench/plan.json").read_text())
-    compose.build(compose.load(REPO / "scripts/bench/plan.json"), str(tmp_path), "p", "l=v")
+    compose.build(compose.load(REPO / "scripts/bench/plan.json"), str(tmp_path), "p", "l=v", None,
+                  compose.read_lock(REPO / "scripts/bench/images.lock"))
     assert (tmp_path / "journey.txt").read_text().strip() == "e2e/journey/journey.spec.js"
     for bad in ("../e2e/x.spec.js", "e2e/x.js", "tests/bench/test_x.py", 3):
         path = tmp_path / "bad.json"
@@ -231,3 +243,45 @@ def test_published_images_are_pulled_by_the_digest_of_the_lock(tmp_path):
     (tmp_path / "dev").mkdir()
     doc = compose.build(compose.load(REPO / "scripts/bench/plan.json"), str(tmp_path / "dev"), "ucm-v3-cb-lock", "k=v", "local/dev:x", lock)
     assert doc["services"]["next"]["image"] == "local/dev:x"
+
+
+def test_bench_script_pulls_by_the_digests_of_the_lock_and_always_pulls_latest(tmp_path):
+    lock = _compose_module().read_lock(REPO / "scripts/bench/images.lock")
+    calls = _play_bench_script(tmp_path, CONSOLE_UCM_DEV_IMAGE="neyslim/ultimate-ca-manager:latest")
+    asked = {c[-1] for c in calls if c[:2] == ["image", "inspect"]}
+    # the plan is read through compose.py's main: the published tags carry the lock's digests
+    assert f"neyslim/ultimate-ca-manager:3.4@{lock['3.4']}" in asked
+    # the fake docker finds every image, so a pull is the moving tag alone
+    assert [c[-1] for c in calls if c[0] == "pull"] == ["neyslim/ultimate-ca-manager:latest"]
+
+
+def _summary(tmp_path, *args, label="", version=""):
+    tmp_path.mkdir(exist_ok=True)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "docker").write_text('#!/bin/sh\nif [ "$1" = run ]; then echo "$FAKE_VERSION"; else echo "$FAKE_LABEL"; fi\n')
+    (bin_dir / "docker").chmod(0o755)
+    log = tmp_path / "bench.log"
+    log.write_text("[00:00:00] bench: prefix p; instances: old=3.1/sqlite, next=dev/sqlite, legacy=3.0/sqlite\n")
+    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "FAKE_LABEL": label, "FAKE_VERSION": version}
+    result = subprocess.run(["bash", str(REPO / "scripts/ci/bench-summary.sh"), str(log), *args],
+                            env=env, capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    return result.stdout
+
+
+def test_summary_names_the_generations_of_the_plan_and_the_lock(tmp_path):
+    compose = _compose_module()
+    lock = compose.read_lock(REPO / "scripts/bench/images.lock")
+    newest = max(lock, key=lambda t: tuple(map(int, t.split("."))))
+    out = _summary(tmp_path)
+    assert f"on {newest} (published image)" in out and f"next={newest} (published image)/sqlite" in out
+    assert "Legacy generation (3.1, 3.4) and the refused 3.0" in out
+
+
+def test_summary_names_the_version_behind_latest(tmp_path):
+    out = _summary(tmp_path / "a", "neyslim/ultimate-ca-manager:latest", label="3.9.2")
+    assert "neyslim/ultimate-ca-manager:latest (UCM 3.9.2)" in out
+    out = _summary(tmp_path / "b", "neyslim/ultimate-ca-manager:latest", version="3.9.3")
+    assert "(UCM 3.9.3)" in out
+    assert "(UCM version unknown)" in _summary(tmp_path / "c", "neyslim/ultimate-ca-manager:latest")

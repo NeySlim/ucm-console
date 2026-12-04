@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every image tag of the bench plan has a digest in scripts/bench/images.lock (`dev` runs the 3.5 line), the oldest
+# Every image tag of the bench plan has a digest in scripts/bench/images.lock (`dev` runs the newest one), the oldest
 # instance outside `legacy` is the minimum docs/COMPATIBILITY.md announces, and `legacy` is older than it.
 # Usage: check-bench-images.sh [root]
 set -euo pipefail
@@ -29,7 +29,7 @@ def ver(tag):
     return tuple(int(p) for p in tag.split(".")[:2])
 tags = {i["name"]: i["image"] for i in plan["instances"]}
 for name, tag in tags.items():
-    key = "3.5" if tag == "dev" else tag
+    key = max(lock, key=ver) if tag == "dev" and lock else tag
     if key not in lock:
         errors.append(f"instance {name}: image {tag} has no digest in images.lock")
 row = re.search(r"^\|\s*(\d+\.\d+) to \d+\.\d+\s*\|\s*yes\s*\|", doc, re.M)

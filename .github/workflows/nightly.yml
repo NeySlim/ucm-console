@@ -34,4 +34,4 @@ jobs:
 
       - name: Versions played
         if: always()
-        run: bash scripts/ci/bench-summary.sh "$RUNNER_TEMP/bench.log" "the latest published image" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci/bench-summary.sh "$RUNNER_TEMP/bench.log" neyslim/ultimate-ca-manager:latest | tee -a "$GITHUB_STEP_SUMMARY"

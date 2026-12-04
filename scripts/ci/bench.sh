@@ -4,7 +4,7 @@
 # network, while it serves the command channel (stop, kill, start, new-cert). Runs on the host, never in a container.
 # Everything carries $CONSOLE_RUN_PREFIX (a random prefix when unset) and $CONSOLE_RUN_LABEL, nothing is published,
 # the network is internal, no container gets the Docker socket, and everything is removed at the exit.
-# Images: the published tags of the plan; `dev` is $CONSOLE_UCM_DEV_IMAGE when given, else the published 3.5; published tags are pulled by the digest of scripts/bench/images.lock.
+# Images: the published tags of the plan; `dev` is $CONSOLE_UCM_DEV_IMAGE when given, else the newest published tag of the lock; published tags are pulled by the digest of scripts/bench/images.lock.
 # The plan's journey (a Playwright spec, e2e/journey) runs first, in a browser container of the same network, against
 # the console built from this tree's Dockerfile; `tests/journey.py` asks for it alone. BENCH_JOURNEY_COLLECTOR=off
 # starts that console without its collector (the journey then fails, which is its proof).
@@ -104,7 +104,8 @@ print(", ".join("%s=%s/%s%s" % (k, v["image"], v["database"], "/HA" if v["balanc
 # --- images: the plan's (pulled when missing), and the test image built from the locks of the tree
 while read -r image; do
   [ -n "$image" ] || continue
-  docker image inspect "$image" >/dev/null 2>&1 && continue
+  # a moving tag (latest) is always pulled: a copy kept from an earlier run is not what is published now
+  case $image in *:latest) ;; *) docker image inspect "$image" >/dev/null 2>&1 && continue;; esac
   say "pulling $image"
   docker pull -q "$image" </dev/null >/dev/null || { echo "bench: $image cannot be pulled (dev: set CONSOLE_UCM_DEV_IMAGE)" >&2; exit 2; }
 done < "$W/images.txt"
