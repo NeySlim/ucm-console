@@ -1,0 +1,38 @@
+{
+  "title": "Alertas",
+  "lead": "Um alerta por causa, encerrado automaticamente quando a instância indica que a causa desapareceu.",
+  "filters": "Alertas exibidos",
+  "filter": {
+    "open": "Abertos",
+    "openCount": "Abertos · {{count}}",
+    "all": "Todos, 30 dias"
+  },
+  "card": "Alertas",
+  "col": {
+    "alert": "Alerta",
+    "instance": "Instância",
+    "since": "Desde",
+    "state": "Estado",
+    "by": "Por",
+    "action": "Ação"
+  },
+  "state": {
+    "open": "Aberto",
+    "acknowledged": "Reconhecido",
+    "closed": "Encerrado automaticamente"
+  },
+  "closedTitle": "Causa desaparecida: {{title}}",
+  "acknowledge": "Reconhecer",
+  "foot": "Um alerta traz a instância, o estado e a hora. Nunca uma linha de log, um sujeito ou qualquer coisa que uma instância tenha respondido.",
+  "emptyOpen": "Nenhum alerta aberto",
+  "emptyOpenText": "Um alerta é aberto quando três consultas seguidas veem uma causa da fila “A tratar” e é encerrado automaticamente quando três consultas seguidas deixam de vê-la. Uma alteração do certificado TLS ou da identidade abre o alerta já na primeira consulta: o console então para de consultar a instância até que um administrador confirme.",
+  "emptyAll": "Nenhum alerta nos últimos 30 dias",
+  "loadError": "Não foi possível ler os alertas.",
+  "shortened": "Alguns títulos estão abreviados: não foi possível ler a fila “A tratar”.",
+  "retry": "Tentar novamente",
+  "ackClosed": "Este alerta foi encerrado automaticamente nesse meio tempo.",
+  "ackFailed": "O alerta não foi reconhecido. Tente novamente.",
+  "count_one": "{{count}} alerta não reconhecido",
+  "countNotRead": "Contagem de alertas não lida",
+  "count_other": "{{count}} alertas não reconhecidos"
+}

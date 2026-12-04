@@ -1,0 +1,51 @@
+{
+  "title": "Report",
+  "lead": "Evidenze per chi non accede qui: un revisore, un cliente, un responsabile della sicurezza. Sempre per un solo ambito, mai più ampio del ruolo di chi lo richiede.",
+  "period": "Periodo",
+  "downloadPdf": "Scarica PDF",
+  "downloadCsv": "Scarica CSV",
+  "nature": {
+    "fleet_posture": {
+      "title": "Postura del parco",
+      "description": "Le sette dimensioni per ogni istanza di un ambito, con ciò che è cambiato rispetto al report precedente.",
+      "preview": "Report di postura del parco"
+    },
+    "expiry_forecast": {
+      "title": "Previsione delle scadenze",
+      "description": "Ciò che scade nei prossimi 12 mesi e chi lo rinnova.",
+      "preview": "Report di previsione delle scadenze"
+    },
+    "backup_evidence": {
+      "title": "Evidenze dei backup",
+      "description": "Età dell'archivio più recente rispetto all'obiettivo, giorno per giorno.",
+      "preview": "Report delle evidenze dei backup"
+    },
+    "release_currency": {
+      "title": "Aggiornamento delle versioni",
+      "description": "Tempo trascorso da ogni istanza dietro la versione corrente.",
+      "preview": "Report di aggiornamento delle versioni"
+    },
+    "console_activity": {
+      "title": "Attività della console",
+      "description": "Chi ha fatto cosa dalla console, con la catena del log di audit verificata.",
+      "preview": "Report di attività della console"
+    }
+  },
+  "preview": {
+    "title": "Anteprima",
+    "scopeLine_one": "Ambito {{scope}} · {{period}} · {{count}} istanza",
+    "scopeLine_other": "Ambito {{scope}} · {{period}} · {{count}} istanze",
+    "generated": "Generato da UCM Console {{version}} a partire dagli stati letti su ogni istanza."
+  },
+  "measure": {
+    "nearestAuthority": "Scadenza dell'autorità più vicina",
+    "backupInObjective": "Giorni con un backup nell'obiettivo",
+    "currentRelease": "Giorni sulla versione corrente",
+    "withoutMeasure": "Giorni senza misura"
+  },
+  "refused": {
+    "scope": "Nessuna etichetta di questo tipo nel tuo ambito: la console ha rifiutato il report.",
+    "role": "Questo report è riservato agli amministratori della console: la console l'ha rifiutato.",
+    "other": "La console ha rifiutato questo report."
+  }
+}

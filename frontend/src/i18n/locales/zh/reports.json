@@ -1,0 +1,50 @@
+{
+  "title": "报告",
+  "lead": "提供给不在此登录的人的凭证：审计员、客户、安全负责人。始终针对一个范围，绝不超出申请人角色的权限。",
+  "period": "期间",
+  "downloadPdf": "下载 PDF",
+  "downloadCsv": "下载 CSV",
+  "nature": {
+    "fleet_posture": {
+      "title": "实例群态势",
+      "description": "一个范围内每个实例的七个维度，以及自上一份报告以来的变化。",
+      "preview": "实例群态势报告"
+    },
+    "expiry_forecast": {
+      "title": "到期预测",
+      "description": "未来 12 个月内到期的项目及其续期方。",
+      "preview": "到期预测报告"
+    },
+    "backup_evidence": {
+      "title": "备份凭证",
+      "description": "最新归档的时长与目标的对比，逐日列出。",
+      "preview": "备份凭证报告"
+    },
+    "release_currency": {
+      "title": "版本时效",
+      "description": "各实例落后于当前版本的时间。",
+      "preview": "版本时效报告"
+    },
+    "console_activity": {
+      "title": "控制台活动",
+      "description": "谁在控制台做了什么，并验证审计日志的链。",
+      "preview": "控制台活动报告"
+    }
+  },
+  "preview": {
+    "title": "预览",
+    "scopeLine_other": "范围 {{scope}} · {{period}} · {{count}} 个实例",
+    "generated": "由 UCM Console {{version}} 根据各实例读取的状态生成。"
+  },
+  "measure": {
+    "nearestAuthority": "最近的证书颁发机构到期",
+    "backupInObjective": "备份达标的天数",
+    "currentRelease": "使用当前版本的天数",
+    "withoutMeasure": "无测量的天数"
+  },
+  "refused": {
+    "scope": "您的范围内没有此标签：控制台拒绝了该报告。",
+    "role": "此报告仅供控制台管理员使用：控制台拒绝了该报告。",
+    "other": "控制台拒绝了此报告。"
+  }
+}

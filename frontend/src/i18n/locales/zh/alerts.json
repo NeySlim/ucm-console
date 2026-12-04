@@ -1,0 +1,37 @@
+{
+  "title": "告警",
+  "lead": "每个原因一条告警，当实例表明原因已消除时自动关闭。",
+  "filters": "显示的告警",
+  "filter": {
+    "open": "未关闭",
+    "openCount": "未关闭 · {{count}}",
+    "all": "全部，30 天"
+  },
+  "card": "告警",
+  "col": {
+    "alert": "告警",
+    "instance": "实例",
+    "since": "起始",
+    "state": "状态",
+    "by": "处理人",
+    "action": "操作"
+  },
+  "state": {
+    "open": "未关闭",
+    "acknowledged": "已确认",
+    "closed": "已自动关闭"
+  },
+  "closedTitle": "原因已消除：{{title}}",
+  "acknowledge": "确认",
+  "foot": "告警只包含实例、状态和时间，绝不包含日志行、主体或实例应答的任何内容。",
+  "emptyOpen": "没有未关闭的告警",
+  "emptyOpenText": "当连续三次轮询都发现“待处理”队列中的某个原因时，告警即打开；当连续三次轮询都不再发现该原因时，告警自动关闭。TLS 证书或身份变更会在首次轮询时打开告警：此后控制台停止轮询该实例，直到管理员确认。",
+  "emptyAll": "最近 30 天没有告警",
+  "loadError": "无法读取告警。",
+  "shortened": "部分标题已缩短：无法读取“待处理”队列。",
+  "retry": "重试",
+  "ackClosed": "此告警已在此期间自动关闭。",
+  "ackFailed": "告警未能确认。请重试。",
+  "count_other": "{{count}} 条告警未确认",
+  "countNotRead": "未读取告警数量"
+}

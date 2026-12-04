@@ -1,0 +1,50 @@
+{
+  "title": "レポート",
+  "lead": "ここにサインインしない人向けのエビデンスです: 監査人、クライアント、セキュリティ担当者。常に 1 つのスコープが対象で、依頼者のロールを超える範囲にはなりません。",
+  "period": "期間",
+  "downloadPdf": "PDF をダウンロード",
+  "downloadCsv": "CSV をダウンロード",
+  "nature": {
+    "fleet_posture": {
+      "title": "フリートのポスチャ",
+      "description": "スコープ内の全インスタンスについての 7 項目と、前回のレポートからの変更点。",
+      "preview": "フリートポスチャレポート"
+    },
+    "expiry_forecast": {
+      "title": "有効期限の予測",
+      "description": "今後 12 か月に期限切れとなるものと、その更新担当。",
+      "preview": "有効期限予測レポート"
+    },
+    "backup_evidence": {
+      "title": "バックアップのエビデンス",
+      "description": "最新アーカイブの経過時間を目標と照らし、日ごとに示します。",
+      "preview": "バックアップエビデンスレポート"
+    },
+    "release_currency": {
+      "title": "リリースの鮮度",
+      "description": "各インスタンスが最新リリースより遅れていた期間。",
+      "preview": "リリース鮮度レポート"
+    },
+    "console_activity": {
+      "title": "コンソールのアクティビティ",
+      "description": "コンソールから誰が何を行ったか。監査ログのチェーンの検証付き。",
+      "preview": "コンソールアクティビティレポート"
+    }
+  },
+  "preview": {
+    "title": "プレビュー",
+    "scopeLine_other": "スコープ {{scope}} · {{period}} · {{count}} 件のインスタンス",
+    "generated": "UCM Console {{version}} が、各インスタンスから取得した状態をもとに生成しました。"
+  },
+  "measure": {
+    "nearestAuthority": "最も近い認証局の有効期限",
+    "backupInObjective": "目標内にバックアップがあった日数",
+    "currentRelease": "最新リリースだった日数",
+    "withoutMeasure": "測定のない日数"
+  },
+  "refused": {
+    "scope": "スコープ内にそのラベルはありません。コンソールはレポートを拒否しました。",
+    "role": "このレポートはコンソール管理者向けです。コンソールは拒否しました。",
+    "other": "コンソールはこのレポートを拒否しました。"
+  }
+}

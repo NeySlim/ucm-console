@@ -1,0 +1,180 @@
+{
+  "list": {
+    "title": "Instâncias",
+    "lead": "O inventário: o que está cadastrado, onde roda e como o console o alcança.",
+    "export": "Exportar",
+    "add": "Adicionar uma instância",
+    "count_one": "{{count}} instância",
+    "count_other": "{{count}} instâncias",
+    "grouping": "Agrupamento",
+    "byEnv": "Por ambiente",
+    "byClient": "Por cliente",
+    "flat": "Lista simples",
+    "other": "Outros",
+    "worstTip": "A pior das seis dimensões de postura"
+  },
+  "col": {
+    "instance": "Instância",
+    "state": "Estado",
+    "version": "Versão",
+    "mode": "Modo",
+    "package": "Pacote",
+    "database": "Banco de dados",
+    "labels": "Rótulos",
+    "posture": "Postura",
+    "read": "Leitura"
+  },
+  "mode": {
+    "single": "Nó único",
+    "ha": "HA, {{count}} nós",
+    "haUnread": "HA"
+  },
+  "family": {
+    "deb": "DEB",
+    "rpmEl": "RPM ({{el}})",
+    "container": "Contêiner"
+  },
+  "env": {
+    "production": "Produção",
+    "staging": "Homologação",
+    "lab": "Laboratório",
+    "edge": "Borda"
+  },
+  "duration": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
+    "days": "{{n}} d"
+  },
+  "fleet": {
+    "haLate": "HA, {{count}} nós, {{late}} atrasados",
+    "emptyTitle": "Nenhuma instância ainda",
+    "emptyText": "Crie uma chave de API em uma instância UCM com o preset Gerenciamento de instâncias e adicione-a aqui.",
+    "emptyViewerTitle": "Nenhuma instância no seu escopo",
+    "emptyViewerText": "Peça a um administrador do console para ampliar o seu escopo.",
+    "noMatchTitle": "Nenhuma instância corresponde",
+    "noMatchText": "Altere a busca ou os filtros.",
+    "reset": "Limpar os filtros",
+    "loading": "Carregando a frota…",
+    "loadError": "Não foi possível ler a frota",
+    "loadErrorCause": "O console respondeu {{status}} a {{request}}.",
+    "retry": "Tentar novamente"
+  },
+  "inst": {
+    "pollNow": "Consultar agora",
+    "polling": "Consultando…",
+    "pollLimited": "Esta instância foi consultada há menos de {{seconds}} s. Tente novamente em instantes.",
+    "pollSuspended": "A consulta está suspensa até que um administrador do console confirme esta instância.",
+    "pollFailed": "O console não conseguiu solicitar uma consulta. Tente novamente.",
+    "openUi": "Abrir a sua interface",
+    "more": "Mais ações para {{name}}",
+    "edit": "Editar",
+    "remove": "Remover do console",
+    "loadError": "Não foi possível ler esta instância",
+    "notFound": "Esta instância não está no seu escopo ou não existe mais.",
+    "nothingRead": "Nada lido ainda: a primeira consulta está pendente.",
+    "keptValues": "Os valores abaixo vêm da última consulta bem-sucedida, {{ago}}.",
+    "lastPoll": "Última consulta {{ago}}",
+    "lastPollBy": "Última consulta {{ago}}, respondida por {{node}}"
+  },
+  "cert": {
+    "title": "A instância apresenta outro certificado TLS.",
+    "text": "Nada autenticado é enviado até que um operador compare a impressão digital com o administrador da instância e a confirme.",
+    "age": "Os números abaixo têm {{age}}.",
+    "review": "Examinar"
+  },
+  "posture": {
+    "title": "Postura",
+    "foot": "As mesmas seis dimensões das visões da frota, somente para esta instância."
+  },
+  "identity": {
+    "title": "Identidade",
+    "version": "Versão",
+    "stableChannel": "canal estável",
+    "installation": "Instalação",
+    "mode": "Modo",
+    "database": "Banco de dados",
+    "fips": "Modo FIPS",
+    "fipsActive": "Solicitado e ativo",
+    "fipsOff": "Desativado",
+    "instanceId": "ID da instância"
+  },
+  "link": {
+    "title": "Vínculo com o console",
+    "key": "Chave",
+    "scopes": "Escopos da chave",
+    "expires": "A chave expira",
+    "sources": "Endereços de origem",
+    "trust": "Confiança TLS",
+    "trustPinned": "Chave fixada (SHA-256)",
+    "trustCa": "CA fornecida",
+    "trustSystem": "CAs do sistema",
+    "secrets": "Segredos guardados",
+    "secretsText": "Somente esta chave, criptografada. Nenhuma chave de CA, nenhum arquivo, nenhuma senha.",
+    "keyNoNetwork": "Qualquer endereço. Restrinja a chave ao endereço do console na instância.",
+    "keyNoExpiry": "Nunca. Defina uma expiração na instância.",
+    "replaceKey": "Substituir a chave"
+  },
+  "nodes": {
+    "title": "Nós do cluster",
+    "lead": "Lido na rota de estado da instância, através do seu balanceador de carga. Iniciar ou parar um nó exige o agente do host.",
+    "colNode": "Nó",
+    "colRole": "Função",
+    "colHeartbeat": "Último heartbeat",
+    "colPackage": "Instalação",
+    "leader": "Líder",
+    "follower": "Seguidor",
+    "current": "Atual",
+    "late": "Atrasado",
+    "stopped": "Parado",
+    "answered": "respondeu à última consulta",
+    "single": "Esta instância roda em um único nó: {{node}}."
+  },
+  "checks": {
+    "title": "Verificações de prontidão",
+    "lead": "Como a instância as informa no seu estado.",
+    "database": "Banco de dados",
+    "scheduler": "Agendador",
+    "disk": "Espaço em disco",
+    "keys": "Armazenamento de chaves",
+    "ok": "OK"
+  },
+  "history": {
+    "title": "Últimos 30 dias",
+    "empty": "Nenhuma alteração em 30 dias.",
+    "colWhen": "Quando",
+    "colFrom": "De",
+    "colTo": "Para",
+    "colCause": "Causa",
+    "cause": {
+      "ok": "Respondeu, todas as verificações passam",
+      "healthDegraded": "Informou estar degradada",
+      "nodeLate": "Um nó parou de responder",
+      "maintenance": "Manutenção em andamento",
+      "identityChanged": "Informou outra identidade",
+      "keyMissingScope": "A chave não tem um escopo de que o console precisa",
+      "down": "Sem resposta",
+      "timeout": "Sem resposta a tempo",
+      "connect": "Falha de conexão",
+      "tlsUntrusted": "Certificado não confiável",
+      "tlsMismatch": "A chave fixada não corresponde mais",
+      "401": "Chave recusada (401)",
+      "403network": "Endereço do console não permitido para a chave (403)",
+      "403allowlist": "Endereço do console recusado pela lista de acesso (403)",
+      "503": "Respondeu em modo de segurança (503)",
+      "redirect": "Respondeu com um redirecionamento",
+      "noRoute": "Sem rota de estado (requer UCM 3.1)",
+      "keyNotFound": "Chave não encontrada",
+      "schema": "Esquema de estado que este console não lê",
+      "tooLarge": "Resposta grande demais",
+      "invalid": "Resposta fora do contrato de estado",
+      "invalid403": "Requisição recusada (403)",
+      "forbiddenAddress": "Endereço da instância recusado pelo console",
+      "other": "Outra causa ({{code}})"
+    }
+  },
+  "notRead": "Não lido.",
+  "copy": "Copiar {{what}}",
+  "copied": "{{what}} copiado",
+  "copyFailed": "O navegador recusou a cópia. Selecione o texto."
+}

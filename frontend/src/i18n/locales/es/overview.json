@@ -1,0 +1,55 @@
+{
+  "title": "Postura de la flota",
+  "lead": "Lo que requiere una decisión en las instancias que supervisa, antes del detalle de cada una.",
+  "report": "Informe de postura",
+  "loading": "Cargando la flota…",
+  "loadError": "No se pudo leer la flota",
+  "loadErrorCause": "La consola respondió {{status}} a {{request}}.",
+  "retry": "Reintentar",
+  "emptyTitle": "Aún no hay instancias",
+  "emptyText": "Cree una clave de API en una instancia UCM con el ajuste preestablecido Gestión de instancias y añádala aquí.",
+  "emptyViewerTitle": "Ninguna instancia en su perímetro",
+  "emptyViewerText": "Pida a un administrador de la consola que amplíe su perímetro.",
+  "tiles": {
+    "answering": "Instancias que responden",
+    "allAnswer": "Todas responden",
+    "toLookAt": "{{count}} por revisar",
+    "authorities": "Autoridades",
+    "ca90_one": "{{count}} instancia con una CA que vence en 90 días",
+    "ca90_other": "{{count}} instancias con una CA que vence en 90 días",
+    "noneWithin90": "Ninguna vence en 90 días",
+    "backups": "Copias dentro del objetivo",
+    "objectivePerLabel": "Objetivo definido por etiqueta",
+    "release": "En la versión actual",
+    "currentRelease": "Versión actual: {{version}}",
+    "of": "/ {{count}}"
+  },
+  "queue": {
+    "title": "Por atender",
+    "for": "desde hace {{age}}",
+    "empty": "Nada que atender en este perímetro",
+    "foot": "Ordenado por urgencia y después por antigüedad. Una línea por causa, no por instancia."
+  },
+  "horizon": {
+    "title": "Horizonte de vencimientos, 12 meses",
+    "all": "Todos los vencimientos",
+    "today": "hoy",
+    "plusDays": "+{{count}} d",
+    "hover": "Pase el cursor sobre una marca para ver el objeto y su instancia.",
+    "mark": "{{object}} · {{instance}} · {{when}}"
+  },
+  "versions": {
+    "title": "Versiones",
+    "drift": "Versiones y desviaciones",
+    "byVersion": "Instancias por versión",
+    "count_one": "{{count}} instancia",
+    "count_other": "{{count}} instancias",
+    "current": "actual"
+  },
+  "matrix": {
+    "title": "Postura por instancia",
+    "instance": "Instancia",
+    "hint": "Cada celda abre la vista de flota correspondiente",
+    "cell": "{{dimension}}: {{phrase}}"
+  }
+}

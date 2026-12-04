@@ -1,0 +1,179 @@
+{
+  "list": {
+    "title": "インスタンス",
+    "lead": "インベントリ: 登録済みのもの、稼働場所、コンソールからの到達方法。",
+    "export": "エクスポート",
+    "add": "インスタンスを追加",
+    "count_other": "{{count}} 件のインスタンス",
+    "grouping": "グループ化",
+    "byEnv": "環境別",
+    "byClient": "クライアント別",
+    "flat": "フラット",
+    "other": "その他",
+    "worstTip": "6 つのポスチャ項目のうち最も悪いもの"
+  },
+  "col": {
+    "instance": "インスタンス",
+    "state": "状態",
+    "version": "バージョン",
+    "mode": "モード",
+    "package": "パッケージ",
+    "database": "データベース",
+    "labels": "ラベル",
+    "posture": "ポスチャ",
+    "read": "取得"
+  },
+  "mode": {
+    "single": "シングルノード",
+    "ha": "HA、{{count}} ノード",
+    "haUnread": "HA"
+  },
+  "family": {
+    "deb": "DEB",
+    "rpmEl": "RPM ({{el}})",
+    "container": "コンテナー"
+  },
+  "env": {
+    "production": "本番",
+    "staging": "ステージング",
+    "lab": "ラボ",
+    "edge": "エッジ"
+  },
+  "duration": {
+    "seconds": "{{n}} 秒",
+    "minutes": "{{n}} 分",
+    "hours": "{{n}} 時間",
+    "days": "{{n}} 日"
+  },
+  "fleet": {
+    "haLate": "HA、{{count}} ノード、{{late}} 遅延",
+    "emptyTitle": "インスタンスがありません",
+    "emptyText": "UCM インスタンスで「インスタンス管理」プリセットの API キーを作成し、ここに追加してください。",
+    "emptyViewerTitle": "スコープ内にインスタンスがありません",
+    "emptyViewerText": "コンソール管理者にスコープの拡大を依頼してください。",
+    "noMatchTitle": "一致するインスタンスはありません",
+    "noMatchText": "検索条件またはフィルターを変更してください。",
+    "reset": "フィルターをリセット",
+    "loading": "フリートを読み込み中…",
+    "loadError": "フリートを読み取れませんでした",
+    "loadErrorCause": "コンソールは {{request}} に対して {{status}} を返しました。",
+    "retry": "再試行"
+  },
+  "inst": {
+    "pollNow": "今すぐポーリング",
+    "polling": "ポーリング中…",
+    "pollLimited": "このインスタンスは {{seconds}} 秒以内にポーリング済みです。しばらくしてからもう一度お試しください。",
+    "pollSuspended": "コンソール管理者がこのインスタンスを確認するまで、ポーリングは停止されています。",
+    "pollFailed": "コンソールはポーリングを要求できませんでした。もう一度お試しください。",
+    "openUi": "インターフェースを開く",
+    "more": "{{name}} のその他の操作",
+    "edit": "編集",
+    "remove": "コンソールから削除",
+    "loadError": "このインスタンスを読み取れませんでした",
+    "notFound": "このインスタンスはスコープ内にないか、既に存在しません。",
+    "nothingRead": "まだ何も取得していません。初回ポーリング待ちです。",
+    "keptValues": "以下の値は直近に成功したポーリング ({{ago}}) のものです。",
+    "lastPoll": "最終ポーリング {{ago}}",
+    "lastPollBy": "最終ポーリング {{ago}}、応答: {{node}}"
+  },
+  "cert": {
+    "title": "インスタンスが別の TLS 証明書を提示しています。",
+    "text": "オペレーターがフィンガープリントをインスタンス管理者と照合して確認するまで、認証付きの送信は行われません。",
+    "age": "以下の数値は {{age}} 前のものです。",
+    "review": "確認する"
+  },
+  "posture": {
+    "title": "ポスチャ",
+    "foot": "フリートのビューと同じ 6 項目を、このインスタンスだけについて表示します。"
+  },
+  "identity": {
+    "title": "ID",
+    "version": "バージョン",
+    "stableChannel": "安定版チャンネル",
+    "installation": "インストール",
+    "mode": "モード",
+    "database": "データベース",
+    "fips": "FIPS モード",
+    "fipsActive": "要求済みで有効",
+    "fipsOff": "オフ",
+    "instanceId": "インスタンス ID"
+  },
+  "link": {
+    "title": "コンソールとの接続",
+    "key": "キー",
+    "scopes": "キーのスコープ",
+    "expires": "キーの有効期限",
+    "sources": "送信元アドレス",
+    "trust": "TLS の信頼",
+    "trustPinned": "固定キー (SHA-256)",
+    "trustCa": "指定した CA",
+    "trustSystem": "システム CA",
+    "secrets": "保持しているシークレット",
+    "secretsText": "このキーのみ、暗号化して保持します。CA の鍵、アーカイブ、パスワードは保持しません。",
+    "keyNoNetwork": "任意のアドレス。インスタンス側で、キーをコンソールのアドレスに制限してください。",
+    "keyNoExpiry": "なし。インスタンス側で有効期限を設定してください。",
+    "replaceKey": "キーを置換"
+  },
+  "nodes": {
+    "title": "クラスターノード",
+    "lead": "インスタンスの状態ルートからロードバランサー経由で取得しています。ノードの起動と停止にはホストエージェントが必要です。",
+    "colNode": "ノード",
+    "colRole": "ロール",
+    "colHeartbeat": "最終ハートビート",
+    "colPackage": "インストール",
+    "leader": "リーダー",
+    "follower": "フォロワー",
+    "current": "現在",
+    "late": "遅延",
+    "stopped": "停止",
+    "answered": "直近のポーリングに応答",
+    "single": "このインスタンスはシングルノードで稼働しています: {{node}}。"
+  },
+  "checks": {
+    "title": "レディネスチェック",
+    "lead": "インスタンスが状態として報告した内容です。",
+    "database": "データベース",
+    "scheduler": "スケジューラー",
+    "disk": "ディスク容量",
+    "keys": "キーストレージ",
+    "ok": "OK"
+  },
+  "history": {
+    "title": "過去 30 日間",
+    "empty": "30 日間に変更はありません。",
+    "colWhen": "日時",
+    "colFrom": "変更前",
+    "colTo": "変更後",
+    "colCause": "原因",
+    "cause": {
+      "ok": "応答あり、すべてのチェックに合格",
+      "healthDegraded": "自身の低下を報告",
+      "nodeLate": "ノードが応答を停止",
+      "maintenance": "メンテナンス中",
+      "identityChanged": "別の ID を報告",
+      "keyMissingScope": "キーにコンソールが必要とするスコープがありません",
+      "down": "応答なし",
+      "timeout": "時間内に応答なし",
+      "connect": "接続に失敗",
+      "tlsUntrusted": "証明書が信頼されていません",
+      "tlsMismatch": "固定キーが一致しなくなりました",
+      "401": "キーを拒否 (401)",
+      "403network": "このキーでは許可されていないコンソールのアドレス (403)",
+      "403allowlist": "アクセスリストによりコンソールのアドレスを拒否 (403)",
+      "503": "セーフモードで応答 (503)",
+      "redirect": "リダイレクトで応答",
+      "noRoute": "状態ルートなし (UCM 3.1 が必要)",
+      "keyNotFound": "キーが見つかりません",
+      "schema": "このコンソールが読めない状態スキーマ",
+      "tooLarge": "応答が大きすぎます",
+      "invalid": "応答が状態の契約に合致しません",
+      "invalid403": "リクエストを拒否 (403)",
+      "forbiddenAddress": "コンソールがインスタンスのアドレスを拒否",
+      "other": "その他の原因 ({{code}})"
+    }
+  },
+  "notRead": "未取得。",
+  "copy": "{{what}} をコピー",
+  "copied": "{{what}} をコピーしました",
+  "copyFailed": "ブラウザーがコピーを拒否しました。代わりにテキストを選択してください。"
+}

@@ -1,0 +1,180 @@
+{
+  "list": {
+    "title": "Instanzen",
+    "lead": "Das Inventar: was registriert ist, wo es läuft und wie die Console es erreicht.",
+    "export": "Exportieren",
+    "add": "Instanz hinzufügen",
+    "count_one": "{{count}} Instanz",
+    "count_other": "{{count}} Instanzen",
+    "grouping": "Gruppierung",
+    "byEnv": "Nach Umgebung",
+    "byClient": "Nach Kunde",
+    "flat": "Flach",
+    "other": "Sonstige",
+    "worstTip": "Schlechteste der sechs Lagedimensionen"
+  },
+  "col": {
+    "instance": "Instanz",
+    "state": "Zustand",
+    "version": "Version",
+    "mode": "Modus",
+    "package": "Paket",
+    "database": "Datenbank",
+    "labels": "Labels",
+    "posture": "Lage",
+    "read": "Gelesen"
+  },
+  "mode": {
+    "single": "Einzelknoten",
+    "ha": "HA, {{count}} Knoten",
+    "haUnread": "HA"
+  },
+  "family": {
+    "deb": "DEB",
+    "rpmEl": "RPM ({{el}})",
+    "container": "Container"
+  },
+  "env": {
+    "production": "Produktion",
+    "staging": "Staging",
+    "lab": "Labor",
+    "edge": "Edge"
+  },
+  "duration": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
+    "days": "{{n}} T"
+  },
+  "fleet": {
+    "haLate": "HA, {{count}} Knoten, {{late}} verspätet",
+    "emptyTitle": "Noch keine Instanz",
+    "emptyText": "Erstellen Sie auf einer UCM-Instanz einen API-Schlüssel mit der Voreinstellung Instanzverwaltung und fügen Sie sie dann hier hinzu.",
+    "emptyViewerTitle": "Keine Instanz in Ihrem Geltungsbereich",
+    "emptyViewerText": "Bitten Sie einen Console-Administrator, Ihren Geltungsbereich zu erweitern.",
+    "noMatchTitle": "Keine passende Instanz",
+    "noMatchText": "Ändern Sie die Suche oder die Filter.",
+    "reset": "Filter zurücksetzen",
+    "loading": "Flotte wird geladen…",
+    "loadError": "Die Flotte konnte nicht gelesen werden",
+    "loadErrorCause": "Die Console antwortete {{status}} auf {{request}}.",
+    "retry": "Erneut versuchen"
+  },
+  "inst": {
+    "pollNow": "Jetzt abfragen",
+    "polling": "Abfrage läuft…",
+    "pollLimited": "Diese Instanz wurde vor weniger als {{seconds}} s abgefragt. Versuchen Sie es gleich noch einmal.",
+    "pollSuspended": "Die Abfrage ist ausgesetzt, bis ein Console-Administrator diese Instanz bestätigt.",
+    "pollFailed": "Die Console konnte keine Abfrage anstoßen. Versuchen Sie es erneut.",
+    "openUi": "Oberfläche öffnen",
+    "more": "Weitere Aktionen für {{name}}",
+    "edit": "Bearbeiten",
+    "remove": "Aus der Console entfernen",
+    "loadError": "Diese Instanz konnte nicht gelesen werden",
+    "notFound": "Diese Instanz liegt nicht in Ihrem Geltungsbereich oder existiert nicht mehr.",
+    "nothingRead": "Noch nichts gelesen: Die erste Abfrage steht aus.",
+    "keptValues": "Die folgenden Werte stammen aus der letzten erfolgreichen Abfrage, {{ago}}.",
+    "lastPoll": "Letzte Abfrage {{ago}}",
+    "lastPollBy": "Letzte Abfrage {{ago}}, beantwortet von {{node}}"
+  },
+  "cert": {
+    "title": "Die Instanz präsentiert ein anderes TLS-Zertifikat.",
+    "text": "Es wird nichts Authentifiziertes gesendet, bis ein Operator den Fingerabdruck mit dem Administrator der Instanz abgleicht und bestätigt.",
+    "age": "Die folgenden Zahlen sind {{age}} alt.",
+    "review": "Prüfen"
+  },
+  "posture": {
+    "title": "Lage",
+    "foot": "Dieselben sechs Dimensionen wie in den Flottenansichten, nur für diese Instanz."
+  },
+  "identity": {
+    "title": "Identität",
+    "version": "Version",
+    "stableChannel": "Stable-Kanal",
+    "installation": "Installation",
+    "mode": "Modus",
+    "database": "Datenbank",
+    "fips": "FIPS-Modus",
+    "fipsActive": "Angefordert und aktiv",
+    "fipsOff": "Aus",
+    "instanceId": "Instanz-ID"
+  },
+  "link": {
+    "title": "Console-Verbindung",
+    "key": "Schlüssel",
+    "scopes": "Scopes des Schlüssels",
+    "expires": "Schlüssel läuft ab",
+    "sources": "Quelladressen",
+    "trust": "TLS-Vertrauen",
+    "trustPinned": "Angehefteter Schlüssel (SHA-256)",
+    "trustCa": "Angegebene CA",
+    "trustSystem": "System-CAs",
+    "secrets": "Gespeicherte Geheimnisse",
+    "secretsText": "Nur dieser Schlüssel, verschlüsselt. Kein CA-Schlüssel, kein Archiv, kein Passwort.",
+    "keyNoNetwork": "Jede Adresse. Beschränken Sie den Schlüssel auf der Instanz auf die Adresse der Console.",
+    "keyNoExpiry": "Nie. Legen Sie auf der Instanz ein Ablaufdatum fest.",
+    "replaceKey": "Schlüssel ersetzen"
+  },
+  "nodes": {
+    "title": "Cluster-Knoten",
+    "lead": "Gelesen über die State-Route der Instanz durch ihren Load Balancer. Zum Starten oder Stoppen eines Knotens ist der Host-Agent nötig.",
+    "colNode": "Knoten",
+    "colRole": "Rolle",
+    "colHeartbeat": "Letzter Heartbeat",
+    "colPackage": "Installation",
+    "leader": "Leader",
+    "follower": "Follower",
+    "current": "Aktuell",
+    "late": "Verspätet",
+    "stopped": "Angehalten",
+    "answered": "hat die letzte Abfrage beantwortet",
+    "single": "Diese Instanz läuft auf einem einzelnen Knoten: {{node}}."
+  },
+  "checks": {
+    "title": "Bereitschaftsprüfungen",
+    "lead": "So, wie die Instanz sie in ihrem Zustand meldet.",
+    "database": "Datenbank",
+    "scheduler": "Scheduler",
+    "disk": "Speicherplatz",
+    "keys": "Schlüsselspeicher",
+    "ok": "OK"
+  },
+  "history": {
+    "title": "Letzte 30 Tage",
+    "empty": "Keine Änderung in 30 Tagen.",
+    "colWhen": "Wann",
+    "colFrom": "Von",
+    "colTo": "Nach",
+    "colCause": "Ursache",
+    "cause": {
+      "ok": "Antwortet, alle Prüfungen bestanden",
+      "healthDegraded": "Hat sich als beeinträchtigt gemeldet",
+      "nodeLate": "Ein Knoten antwortet nicht mehr",
+      "maintenance": "Wartung läuft",
+      "identityChanged": "Hat eine andere Identität gemeldet",
+      "keyMissingScope": "Dem Schlüssel fehlt ein Scope, den die Console braucht",
+      "down": "Keine Antwort",
+      "timeout": "Keine Antwort innerhalb der Frist",
+      "connect": "Verbindung fehlgeschlagen",
+      "tlsUntrusted": "Zertifikat nicht vertrauenswürdig",
+      "tlsMismatch": "Der angeheftete Schlüssel stimmt nicht mehr überein",
+      "401": "Schlüssel abgewiesen (401)",
+      "403network": "Console-Adresse für den Schlüssel nicht zugelassen (403)",
+      "403allowlist": "Console-Adresse von der Zugriffsliste abgewiesen (403)",
+      "503": "Antwort im abgesicherten Modus (503)",
+      "redirect": "Mit einer Weiterleitung geantwortet",
+      "noRoute": "Keine State-Route (UCM 3.1 erforderlich)",
+      "keyNotFound": "Schlüssel nicht gefunden",
+      "schema": "State-Schema, das diese Console nicht liest",
+      "tooLarge": "Antwort zu groß",
+      "invalid": "Antwort außerhalb des State-Vertrags",
+      "invalid403": "Anfrage abgewiesen (403)",
+      "forbiddenAddress": "Instanzadresse von der Console abgewiesen",
+      "other": "Andere Ursache ({{code}})"
+    }
+  },
+  "notRead": "Nicht gelesen.",
+  "copy": "{{what}} kopieren",
+  "copied": "{{what}} kopiert",
+  "copyFailed": "Der Browser hat das Kopieren verweigert. Markieren Sie stattdessen den Text."
+}

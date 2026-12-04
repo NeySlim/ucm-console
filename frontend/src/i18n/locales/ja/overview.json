@@ -1,0 +1,53 @@
+{
+  "title": "フリートのポスチャ",
+  "lead": "監視中のインスタンスのうち、個別の詳細より先に判断が必要なものです。",
+  "report": "ポスチャレポート",
+  "loading": "フリートを読み込み中…",
+  "loadError": "フリートを読み取れませんでした",
+  "loadErrorCause": "コンソールは {{request}} に対して {{status}} を返しました。",
+  "retry": "再試行",
+  "emptyTitle": "インスタンスがありません",
+  "emptyText": "UCM インスタンスで「インスタンス管理」プリセットの API キーを作成し、ここに追加してください。",
+  "emptyViewerTitle": "スコープ内にインスタンスがありません",
+  "emptyViewerText": "コンソール管理者にスコープの拡大を依頼してください。",
+  "tiles": {
+    "answering": "応答中のインスタンス",
+    "allAnswer": "すべて応答",
+    "toLookAt": "{{count}} 件要確認",
+    "authorities": "認証局",
+    "ca90_other": "{{count}} 件のインスタンスに 90 日以内に期限切れとなる CA があります",
+    "noneWithin90": "90 日以内に期限切れとなるものはありません",
+    "backups": "目標内のバックアップ",
+    "objectivePerLabel": "目標はラベルごとに設定",
+    "release": "最新リリース",
+    "currentRelease": "最新リリース: {{version}}",
+    "of": "/ {{count}}"
+  },
+  "queue": {
+    "title": "対応待ち",
+    "for": "{{age}} 経過",
+    "empty": "このスコープに対応待ちはありません",
+    "foot": "緊急度順、次に経過時間順です。インスタンスごとではなく、原因ごとに 1 行です。"
+  },
+  "horizon": {
+    "title": "有効期限の見通し、12 か月",
+    "all": "すべての有効期限",
+    "today": "今日",
+    "plusDays": "+{{count}} 日",
+    "hover": "マークにカーソルを合わせると、対象とインスタンスが表示されます。",
+    "mark": "{{object}} · {{instance}} · {{when}}"
+  },
+  "versions": {
+    "title": "バージョン",
+    "drift": "バージョンとドリフト",
+    "byVersion": "バージョン別のインスタンス",
+    "count_other": "{{count}} 件のインスタンス",
+    "current": "最新"
+  },
+  "matrix": {
+    "title": "インスタンス別ポスチャ",
+    "instance": "インスタンス",
+    "hint": "各セルから対応するフリートのビューを開きます",
+    "cell": "{{dimension}}: {{phrase}}"
+  }
+}

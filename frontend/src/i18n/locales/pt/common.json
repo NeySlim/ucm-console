@@ -1,0 +1,47 @@
+{
+  "verdict": {
+    "ok": "Em ordem",
+    "warn": "Requer atenção",
+    "bad": "Ação necessária",
+    "na": "Não lido"
+  },
+  "state": {
+    "up": "Ativa",
+    "degraded": "Degradada",
+    "maintenance": "Manutenção",
+    "safe_mode": "Modo de segurança",
+    "down": "Inacessível",
+    "auth_failed": "Acesso recusado",
+    "tls_mismatch": "Certificado alterado",
+    "identity_changed": "Identidade alterada",
+    "unsupported": "Não suportada",
+    "pending": "Primeira consulta pendente"
+  },
+  "role": {
+    "console_admin": "Administrador do console",
+    "fleet_operator": "Operador da frota",
+    "fleet_viewer": "Leitor da frota"
+  },
+  "time": {
+    "today": "hoje",
+    "inDays": "em {{d}} d",
+    "never": "nunca",
+    "underHour": "há menos de 1 h",
+    "hoursAgo": "há {{h}} h",
+    "daysAgo": "há {{d}} d",
+    "secondsAgo": "há {{s}} s",
+    "minutesAgo": "há {{m}} min"
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "lead": "Esta página não existe ou está fora do que a sua conta pode ver.",
+    "back": "Voltar à visão geral"
+  },
+  "page": {
+    "signIn": "Entrar"
+  },
+  "loading": "Carregando…",
+  "loadError": "O console não respondeu. Verifique a conexão e tente novamente.",
+  "close": "Fechar",
+  "dismiss": "Dispensar"
+}

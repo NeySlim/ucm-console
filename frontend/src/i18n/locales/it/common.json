@@ -1,0 +1,47 @@
+{
+  "verdict": {
+    "ok": "In regola",
+    "warn": "Da controllare",
+    "bad": "Azione richiesta",
+    "na": "Non letto"
+  },
+  "state": {
+    "up": "Attiva",
+    "degraded": "Degradata",
+    "maintenance": "Manutenzione",
+    "safe_mode": "Modalità sicura",
+    "down": "Irraggiungibile",
+    "auth_failed": "Accesso rifiutato",
+    "tls_mismatch": "Certificato cambiato",
+    "identity_changed": "Identità cambiata",
+    "unsupported": "Non supportata",
+    "pending": "Primo polling in attesa"
+  },
+  "role": {
+    "console_admin": "Amministratore della console",
+    "fleet_operator": "Operatore del parco",
+    "fleet_viewer": "Osservatore del parco"
+  },
+  "time": {
+    "today": "oggi",
+    "inDays": "tra {{d}} g",
+    "never": "mai",
+    "underHour": "meno di 1 h fa",
+    "hoursAgo": "{{h}} h fa",
+    "daysAgo": "{{d}} g fa",
+    "secondsAgo": "{{s}} s fa",
+    "minutesAgo": "{{m}} min fa"
+  },
+  "notFound": {
+    "title": "Pagina non trovata",
+    "lead": "Questa pagina non esiste oppure è al di fuori di ciò che il tuo account può vedere.",
+    "back": "Torna alla panoramica"
+  },
+  "page": {
+    "signIn": "Accedi"
+  },
+  "loading": "Caricamento…",
+  "loadError": "La console non ha risposto. Controlla la connessione e riprova.",
+  "close": "Chiudi",
+  "dismiss": "Ignora"
+}

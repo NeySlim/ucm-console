@@ -1,0 +1,38 @@
+{
+  "title": "Alertas",
+  "lead": "Una alerta por causa, que se cierra sola cuando la instancia indica que la causa ha desaparecido.",
+  "filters": "Alertas mostradas",
+  "filter": {
+    "open": "Abiertas",
+    "openCount": "Abiertas · {{count}}",
+    "all": "Todas, 30 días"
+  },
+  "card": "Alertas",
+  "col": {
+    "alert": "Alerta",
+    "instance": "Instancia",
+    "since": "Desde",
+    "state": "Estado",
+    "by": "Por",
+    "action": "Acción"
+  },
+  "state": {
+    "open": "Abierta",
+    "acknowledged": "Reconocida",
+    "closed": "Cerrada sola"
+  },
+  "closedTitle": "Causa resuelta: {{title}}",
+  "acknowledge": "Reconocer",
+  "foot": "Una alerta contiene la instancia, el estado y la hora. Nunca una línea de registro, un sujeto ni nada de lo que respondió una instancia.",
+  "emptyOpen": "Ninguna alerta abierta",
+  "emptyOpenText": "Una alerta se abre cuando tres consultas seguidas ven una causa de la cola «Por atender» y se cierra sola cuando tres consultas seguidas ya no la ven. Un certificado TLS o una identidad modificados abren su alerta desde la primera consulta: la consola deja entonces de consultar la instancia hasta que un administrador lo confirme.",
+  "emptyAll": "Ninguna alerta en los últimos 30 días",
+  "loadError": "No se pudieron leer las alertas.",
+  "shortened": "Algunos títulos están abreviados: no se pudo leer la cola «Por atender».",
+  "retry": "Reintentar",
+  "ackClosed": "Esta alerta se cerró sola mientras tanto.",
+  "ackFailed": "La alerta no se reconoció. Inténtelo de nuevo.",
+  "count_one": "{{count}} alerta sin reconocer",
+  "countNotRead": "Recuento de alertas no leído",
+  "count_other": "{{count}} alertas sin reconocer"
+}

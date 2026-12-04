@@ -1,0 +1,38 @@
+{
+  "title": "Warnungen",
+  "lead": "Eine Warnung je Ursache, die sich von selbst schließt, sobald die Instanz meldet, dass die Ursache entfallen ist.",
+  "filters": "Angezeigte Warnungen",
+  "filter": {
+    "open": "Offen",
+    "openCount": "Offen · {{count}}",
+    "all": "Alle, 30 Tage"
+  },
+  "card": "Warnungen",
+  "col": {
+    "alert": "Warnung",
+    "instance": "Instanz",
+    "since": "Seit",
+    "state": "Zustand",
+    "by": "Von",
+    "action": "Aktion"
+  },
+  "state": {
+    "open": "Offen",
+    "acknowledged": "Quittiert",
+    "closed": "Selbst geschlossen"
+  },
+  "closedTitle": "Ursache entfallen: {{title}}",
+  "acknowledge": "Quittieren",
+  "foot": "Eine Warnung enthält die Instanz, den Zustand und die Zeit. Nie eine Protokollzeile, ein Subject oder etwas, das eine Instanz geantwortet hat.",
+  "emptyOpen": "Keine offene Warnung",
+  "emptyOpenText": "Eine Warnung wird geöffnet, wenn drei Abfragen in Folge eine Ursache der Warteschlange „Zu bearbeiten“ sehen, und schließt sich von selbst, wenn drei Abfragen in Folge sie nicht mehr sehen. Ein geändertes TLS-Zertifikat oder eine geänderte Identität öffnet ihre Warnung bereits bei der ersten Abfrage: Die Console hört dann auf, die Instanz abzufragen, bis ein Administrator bestätigt.",
+  "emptyAll": "Keine Warnung in den letzten 30 Tagen",
+  "loadError": "Die Warnungen konnten nicht gelesen werden.",
+  "shortened": "Einige Titel sind verkürzt: Die Warteschlange „Zu bearbeiten“ konnte nicht gelesen werden.",
+  "retry": "Erneut versuchen",
+  "ackClosed": "Diese Warnung hat sich inzwischen von selbst geschlossen.",
+  "ackFailed": "Die Warnung wurde nicht quittiert. Versuchen Sie es erneut.",
+  "count_one": "{{count}} Warnung nicht quittiert",
+  "countNotRead": "Anzahl der Warnungen nicht gelesen",
+  "count_other": "{{count}} Warnungen nicht quittiert"
+}

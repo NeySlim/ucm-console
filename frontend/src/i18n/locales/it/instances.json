@@ -1,0 +1,180 @@
+{
+  "list": {
+    "title": "Istanze",
+    "lead": "L'inventario: cosa è registrato, dove gira e come la console lo raggiunge.",
+    "export": "Esporta",
+    "add": "Aggiungi un'istanza",
+    "count_one": "{{count}} istanza",
+    "count_other": "{{count}} istanze",
+    "grouping": "Raggruppamento",
+    "byEnv": "Per ambiente",
+    "byClient": "Per cliente",
+    "flat": "Elenco semplice",
+    "other": "Altro",
+    "worstTip": "Il peggiore tra le sei dimensioni di postura"
+  },
+  "col": {
+    "instance": "Istanza",
+    "state": "Stato",
+    "version": "Versione",
+    "mode": "Modalità",
+    "package": "Pacchetto",
+    "database": "Database",
+    "labels": "Etichette",
+    "posture": "Postura",
+    "read": "Lettura"
+  },
+  "mode": {
+    "single": "Nodo singolo",
+    "ha": "HA, {{count}} nodi",
+    "haUnread": "HA"
+  },
+  "family": {
+    "deb": "DEB",
+    "rpmEl": "RPM ({{el}})",
+    "container": "Container"
+  },
+  "env": {
+    "production": "Produzione",
+    "staging": "Staging",
+    "lab": "Laboratorio",
+    "edge": "Edge"
+  },
+  "duration": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
+    "days": "{{n}} g"
+  },
+  "fleet": {
+    "haLate": "HA, {{count}} nodi, {{late}} in ritardo",
+    "emptyTitle": "Nessuna istanza",
+    "emptyText": "Crea una chiave API su un'istanza UCM con il preset Gestione istanza, poi aggiungila qui.",
+    "emptyViewerTitle": "Nessuna istanza nel tuo ambito",
+    "emptyViewerText": "Chiedi a un amministratore della console di ampliare il tuo ambito.",
+    "noMatchTitle": "Nessuna istanza corrisponde",
+    "noMatchText": "Modifica la ricerca o i filtri.",
+    "reset": "Reimposta i filtri",
+    "loading": "Caricamento del parco…",
+    "loadError": "Impossibile leggere il parco",
+    "loadErrorCause": "La console ha risposto {{status}} a {{request}}.",
+    "retry": "Riprova"
+  },
+  "inst": {
+    "pollNow": "Interroga ora",
+    "polling": "Polling in corso…",
+    "pollLimited": "Questa istanza è stata interrogata meno di {{seconds}} s fa. Riprova tra poco.",
+    "pollSuspended": "Il polling è sospeso finché un amministratore della console non conferma questa istanza.",
+    "pollFailed": "La console non ha potuto richiedere un polling. Riprova.",
+    "openUi": "Apri la sua interfaccia",
+    "more": "Altre azioni per {{name}}",
+    "edit": "Modifica",
+    "remove": "Rimuovi dalla console",
+    "loadError": "Impossibile leggere questa istanza",
+    "notFound": "Questa istanza non è nel tuo ambito oppure non esiste più.",
+    "nothingRead": "Ancora nulla di letto: il primo polling è in attesa.",
+    "keptValues": "I valori qui sotto provengono dall'ultimo polling riuscito, {{ago}}.",
+    "lastPoll": "Ultimo polling {{ago}}",
+    "lastPollBy": "Ultimo polling {{ago}}, risposta di {{node}}"
+  },
+  "cert": {
+    "title": "L'istanza presenta un altro certificato TLS.",
+    "text": "Nulla di autenticato viene inviato finché un operatore non confronta l'impronta con l'amministratore dell'istanza e la conferma.",
+    "age": "I dati qui sotto hanno {{age}}.",
+    "review": "Esamina"
+  },
+  "posture": {
+    "title": "Postura",
+    "foot": "Le stesse sei dimensioni delle viste del parco, solo per questa istanza."
+  },
+  "identity": {
+    "title": "Identità",
+    "version": "Versione",
+    "stableChannel": "canale stabile",
+    "installation": "Installazione",
+    "mode": "Modalità",
+    "database": "Database",
+    "fips": "Modalità FIPS",
+    "fipsActive": "Richiesta e attiva",
+    "fipsOff": "Disattivata",
+    "instanceId": "ID istanza"
+  },
+  "link": {
+    "title": "Collegamento alla console",
+    "key": "Chiave",
+    "scopes": "Ambiti della chiave",
+    "expires": "Scadenza della chiave",
+    "sources": "Indirizzi di origine",
+    "trust": "Attendibilità TLS",
+    "trustPinned": "Chiave fissata (SHA-256)",
+    "trustCa": "CA fornita",
+    "trustSystem": "CA di sistema",
+    "secrets": "Segreti conservati",
+    "secretsText": "Solo questa chiave, cifrata. Nessuna chiave di CA, nessun archivio, nessuna password.",
+    "keyNoNetwork": "Qualsiasi indirizzo. Limita la chiave all'indirizzo della console sull'istanza.",
+    "keyNoExpiry": "Mai. Imposta una scadenza sull'istanza.",
+    "replaceKey": "Sostituisci la chiave"
+  },
+  "nodes": {
+    "title": "Nodi del cluster",
+    "lead": "Letto dalla route di stato dell'istanza tramite il suo bilanciatore di carico. Avviare o fermare un nodo richiede l'agente dell'host.",
+    "colNode": "Nodo",
+    "colRole": "Ruolo",
+    "colHeartbeat": "Ultimo heartbeat",
+    "colPackage": "Installazione",
+    "leader": "Leader",
+    "follower": "Follower",
+    "current": "Corrente",
+    "late": "In ritardo",
+    "stopped": "Fermo",
+    "answered": "ha risposto all'ultimo polling",
+    "single": "Questa istanza gira su un solo nodo: {{node}}."
+  },
+  "checks": {
+    "title": "Controlli di prontezza",
+    "lead": "Come li segnala l'istanza nel suo stato.",
+    "database": "Database",
+    "scheduler": "Pianificatore",
+    "disk": "Spazio su disco",
+    "keys": "Archivio delle chiavi",
+    "ok": "OK"
+  },
+  "history": {
+    "title": "Ultimi 30 giorni",
+    "empty": "Nessuna modifica in 30 giorni.",
+    "colWhen": "Quando",
+    "colFrom": "Da",
+    "colTo": "A",
+    "colCause": "Causa",
+    "cause": {
+      "ok": "Ha risposto, tutti i controlli superati",
+      "healthDegraded": "Si è segnalata degradata",
+      "nodeLate": "Un nodo ha smesso di rispondere",
+      "maintenance": "Manutenzione in corso",
+      "identityChanged": "Ha segnalato un'altra identità",
+      "keyMissingScope": "Alla chiave manca un ambito necessario alla console",
+      "down": "Nessuna risposta",
+      "timeout": "Nessuna risposta nei tempi",
+      "connect": "Connessione fallita",
+      "tlsUntrusted": "Certificato non attendibile",
+      "tlsMismatch": "La chiave fissata non corrisponde più",
+      "401": "Chiave rifiutata (401)",
+      "403network": "Indirizzo della console non consentito per la chiave (403)",
+      "403allowlist": "Indirizzo della console rifiutato dall'elenco di accesso (403)",
+      "503": "Ha risposto in modalità sicura (503)",
+      "redirect": "Ha risposto con un reindirizzamento",
+      "noRoute": "Nessuna route di stato (serve UCM 3.1)",
+      "keyNotFound": "Chiave non trovata",
+      "schema": "Schema di stato che questa console non legge",
+      "tooLarge": "Risposta troppo grande",
+      "invalid": "Risposta fuori dal contratto di stato",
+      "invalid403": "Richiesta rifiutata (403)",
+      "forbiddenAddress": "Indirizzo dell'istanza rifiutato dalla console",
+      "other": "Altra causa ({{code}})"
+    }
+  },
+  "notRead": "Non letto.",
+  "copy": "Copia {{what}}",
+  "copied": "{{what}} copiato",
+  "copyFailed": "Il browser ha rifiutato la copia. Seleziona il testo."
+}
