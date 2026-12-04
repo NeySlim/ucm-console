@@ -92,6 +92,22 @@ def test_no_leak_on_each_route(states, label, role):
         assert_no_leak(client, path, label=label, role=role)
 
 
+def test_versions_keep_the_version_last_read(auth, states):
+    """An instance without an answer now keeps the version its last answer or enrolment gave, as Instances shows it."""
+    from sqlalchemy import text
+
+    from ucm_console import db
+    with db.engine_of(states).begin() as conn:
+        conn.execute(text("UPDATE instances SET version = '3.0' WHERE id = 4"))
+    body = sign_in_admin(auth).browser.get("/api/v1/posture/versions").get_json()["data"]
+    rows = {r["instance_id"]: r for r in body["versions"]}
+    assert rows[4]["version"] == "3.0"
+    # the verdict still says what was read: nothing now
+    assert rows[4]["verdict"] == "unread"
+    assert {"version": "3.0", "instances": 1} in body["distribution"]
+    assert all(d["version"] is not None for d in body["distribution"])
+
+
 def test_backups_count_each_code(auth, states):
     # 1 failed, 2 and 3 in order, 4 never answered, 5 without a schedule
     from tests.support.posture import put_state

@@ -48,11 +48,17 @@ def _tally(verdicts):
     return out
 
 
+def _version(read):
+    """The version of the kept answer, else the one the inventory keeps (as Instances shows it); None if neither."""
+    data = read.state.get("data") if isinstance(read.state.get("data"), dict) else {}
+    version = data.get("version") if isinstance(data.get("version"), str) else read.known_version
+    return version if isinstance(version, str) and version.strip() else None
+
+
 def _distribution(reads):
     counts = {}
     for r in reads:
-        data = r.state.get("data") if isinstance(r.state.get("data"), dict) else {}
-        version = data.get("version") if isinstance(data.get("version"), str) else None
+        version = _version(r)
         counts[version] = counts.get(version, 0) + 1
     return [{"version": v, "instances": n} for v, n in sorted(counts.items(), key=lambda i: (i[0] is None, i[0] or ""))]
 
@@ -171,7 +177,7 @@ def versions_view():
     for r in reads:
         judged = r.posture["dimensions"]["version"]
         data = r.state.get("data") if isinstance(r.state.get("data"), dict) else {}
-        rows.append({"instance_id": r.id, "name": r.name, "version": data.get("version"),
+        rows.append({"instance_id": r.id, "name": r.name, "version": _version(r),
                      "channel": data.get("update_channel"), "verdict": judged["verdict"], "code": judged["code"],
                      "params": judged["params"], "package": _package(data), "database": _database(data)})
     return ok({"current": current, "flagged": [f for f in flagged if f["instance_id"] in in_view],

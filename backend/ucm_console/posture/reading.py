@@ -24,6 +24,8 @@ class Read:
     certificate: int | None
     objective: dict
     posture: dict
+    # the version the inventory keeps: the last answer's, or the enrolment's when none came since
+    known_version: str | None = None
 
 
 def active_cas(read):
@@ -81,5 +83,5 @@ def read(conn, ids, now, versions=None, table=None):
         labels = tuple(tags.get(r["id"], ()))
         objective = objectives.for_labels(table, labels)
         posture = engine.evaluate(view, key, certificate, objective, by_channel, now, legacy_warning=legacy_warning)
-        out.append(Read(r["id"], r["name"], labels, view, key, certificate, objective, posture))
+        out.append(Read(r["id"], r["name"], labels, view, key, certificate, objective, posture, r["version"]))
     return out
