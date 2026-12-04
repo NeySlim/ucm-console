@@ -5,6 +5,11 @@ from . import series
 from .model import Report, Section
 
 
+def flag(mine, day):
+    """1 current, 0 behind, None not read, "none" without a measure."""
+    return mine[day]["on_current_version"] if day in mine else "none"
+
+
 def _behind_since(days, mine):
     """The first day of the unbroken run of behind days that ends at the latest measured day, else None."""
     since = None
@@ -24,7 +29,7 @@ def build(ctx):
     rows = []
     for inst in ctx.instances:
         mine = found[inst["id"]]
-        flags = [mine[d]["on_current_version"] if d in mine else "none" for d in days]
+        flags = [flag(mine, d) for d in days]
         version = next((mine[d]["version"] for d in reversed(days) if d in mine and mine[d]["version"]), None)
         rows.append([inst["name"], version, flags.count(1), flags.count(0), flags.count(None), flags.count("none"),
                      _behind_since(days, mine)])

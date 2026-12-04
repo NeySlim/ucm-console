@@ -3,7 +3,7 @@ from ..aggregates.daily import COLUMNS
 from ..posture import expiry, reading
 from ..posture.rules import FLEET_DIMENSIONS, SEVERITY
 from ..safe_text import clean
-from . import series
+from . import backup_evidence, release_currency, series
 from .context import NAME_LIMIT
 from .model import Report, Section
 
@@ -43,6 +43,17 @@ def _coverage(available, unavailable, days, t):
              measured=_instance_days(available + unavailable, t), days=days)
 
 
+def _day_share(statuses, good, unread, none, t):
+    """Instance-days in `good` out of all of the period, as backup evidence and release currency count them;
+    days not read and days without a measure are said apart, never counted good."""
+    if not statuses:
+        return t("status.not_measured")
+    part, whole = statuses.count(good), len(statuses)
+    return t("instance_days.share", part=part, days=whole, value=part * 100 // whole,
+             unread=t("instance_days.unread", count=statuses.count(unread)),
+             none=t("instance_days.no_measure", count=statuses.count(none)))
+
+
 def _authorities(reads, ctx):
     """Active CAs summed over the instances read; those not read are counted apart, never as zero."""
     counts = [n for n in (reading.active_cas(r) for r in reads) if n is not None]
@@ -70,6 +81,9 @@ def build(ctx):
     now = series.read(ctx.conn, ids, ctx.period.first.isoformat(), ctx.period.last.isoformat())
     before = series.read(ctx.conn, ids, previous.first.isoformat(), previous.last.isoformat())
     names = {d: t(f"dimension.{d}") for d in FLEET_DIMENSIONS}
+    days = ctx.period.days()
+    backups = [backup_evidence.status_of(now[i].get(d)) for i in ids for d in days]
+    releases = [release_currency.flag(now[i], d) for i in ids for d in days]
     rows, changes, fleet = [], [], [0, 0]
     for inst in ctx.instances:
         current, older = series.last_day(now[inst["id"]]), series.last_day(before[inst["id"]])
@@ -91,7 +105,10 @@ def build(ctx):
     return Report(
         "fleet_posture", t("report.fleet_posture.title"), t("report.fleet_posture.description"),
         ctx.header((t("header.availability"), _coverage(*fleet, len(ctx.ids) * len(ctx.period.days()), t)),
-                   (t("header.authorities"), _authorities(reads, ctx)), (t("header.nearest"), _nearest(reads, ctx))),
+                   (t("header.authorities"), _authorities(reads, ctx)), (t("header.nearest"), _nearest(reads, ctx)),
+                   (t("header.backup_in_objective"),
+                    _day_share(backups, backup_evidence.IN, backup_evidence.UNREAD, backup_evidence.NONE, t)),
+                   (t("header.current_release"), _day_share(releases, 1, None, "none", t))),
         [Section("posture", t("section.posture"),
                  [t("column.instance"), t("column.address"), t("column.labels"), t("column.days_measured"),
                   *names.values(), t("column.availability_period")], rows,

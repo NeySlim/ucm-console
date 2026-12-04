@@ -33,6 +33,8 @@ const EXPECTED = {
   fleet_posture: ['Fleet posture report', [
     ['Availability over the month', '99 % over 51 of 60 instance-days'], ['Authorities', '3 active, on 2 of 2 instances read'],
     ['Nearest authority expiry', '1 July 2027'],
+    ['Days with a backup within objective', '51 of 60 instance-days (85 %); 1 not read, 2 without a measure'],
+    ['Days on the current release', '40 of 60 instance-days (66 %); 3 not read, 5 without a measure'],
     ['Days measured', '51 / 60'], ['Days without a measure', '9'], ['Changes since October 2026', '1']]],
   expiry_forecast: ['Expiry forecast report', [['Nearest authority expiry', '1 July 2027'], ['Already expired', '1'], ['Expiries within 12 months', '4']]],
   backup_evidence: ['Backup evidence report', [
@@ -73,12 +75,16 @@ describe('Preview', () => {
         view.header.splice(6, 3, { label: 'Disponibilité sur le mois', value: '90 % sur 30 des 60 jours-instances' },
           { label: 'Autorités de certification', value: '3 actives, sur 2 des 2 instances lues' },
           { label: 'Échéance d’AC la plus proche', value: '2027-07-01 sur Client A' })
+        view.header.splice(9, 2, { label: 'Jours avec une sauvegarde dans l’objectif', value: '51 sur 60 jours-instances (85 %) ; 1 non lu, 2 sans mesure' },
+          { label: 'Jours sur la version courante', value: '40 sur 60 jours-instances (66 %) ; 3 non lus, 5 sans mesure' })
         return [200, { data: view }]
       },
     })
     const root = await doc()
     expect(measures(root).slice(0, 3)).toEqual([['Disponibilité sur le mois', '90 % sur 30 des 60 jours-instances'],
       ['Autorités de certification', '3 actives, sur 2 des 2 instances lues'], ['Échéance d’AC la plus proche', '1er juillet 2027']])
+    expect(measures(root).slice(3, 5)).toEqual([['Jours avec une sauvegarde dans l’objectif', '51 sur 60 jours-instances (85 %) ; 1 non lu, 2 sans mesure'],
+      ['Jours sur la version courante', '40 sur 60 jours-instances (66 %) ; 3 non lus, 5 sans mesure']])
     expect(root).not.toHaveTextContent('Client A, recovery')
   })
 
@@ -111,7 +117,8 @@ describe('Preview', () => {
   it('says days without a measure: fleet posture counts the days no poll was kept', async () => {
     open('fleet_posture', { preview: (n) => [200, { data: previewOf(n, { noMeasure: true }) }] })
     const root = await doc()
-    expect(measures(root).slice(3)).toEqual([['Days measured', '0 / 60'], ['Days without a measure', '60'], ['Changes since October 2026', '0']])
+    expect(measures(root).slice(3)).toEqual([['Days with a backup within objective', '0 of 60 instance-days (0 %); 0 not read, 60 without a measure'],
+      ['Days on the current release', '0 of 60 instance-days (0 %); 0 not read, 60 without a measure'], ['Days measured', '0 / 60'], ['Days without a measure', '60'], ['Changes since October 2026', '0']])
   })
 
   it('says days without a measure: a table the preview cut short gives no sum', async () => {

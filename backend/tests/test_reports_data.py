@@ -164,3 +164,32 @@ def test_fleet_posture_says_how_availability_is_measured(admin, lang, note):
     body = preview(admin, "fleet_posture", f"?lang={lang}").get_json()["data"]
     assert note in section(body, "posture")["note"]
     assert note in pdf_text(post(admin, "fleet_posture", "pdf", lang=lang).data)
+
+
+def test_fleet_posture_head_counts_backup_and_release_days_as_their_reports(admin, fleet):
+    for day in DECEMBER[:10]:
+        day_row(fleet, 1, day)
+    for day in DECEMBER[10:20]:
+        day_row(fleet, 1, day, current=0, in_objective=0, running="3.3")
+    put(fleet, 2, DECEMBER[0], version=None, on_current_version=None, backup_in_objective=None, backup_age_hours=None,
+        objective_hours=24)
+    for day in DECEMBER[1:4]:
+        day_row(fleet, 2, day)
+    summary = _rows(admin, "backup_evidence", "summary")
+    currency = _rows(admin, "release_currency", "currency")
+    # the same instance-days as the two reports: within objective (or current) of all, unread and unmeasured apart
+    inside, unread, none = (sum(r[i] for r in summary) for i in (3, 5, 6))
+    current, cur_unread, cur_none = (sum(r[i] for r in currency) for i in (2, 4, 5))
+    assert (inside, unread, none, current, cur_unread, cur_none) == (13, 1, 131, 13, 1, 131)
+    body = preview(admin, "fleet_posture").get_json()["data"]
+    head = header(body)
+    assert head["Days with a backup within objective"] == \
+        f"{inside} of 155 instance-days ({inside * 100 // 155} %); {unread} not read, {none} without a measure"
+    assert head["Days on the current release"] == \
+        f"{current} of 155 instance-days ({current * 100 // 155} %); {cur_unread} not read, {cur_none} without a measure"
+    # written at the end of the head, after the nearest authority expiry
+    assert [h["label"] for h in body["header"]][8:] == \
+        ["Nearest authority expiry", "Days with a backup within objective", "Days on the current release"]
+    fr = header(preview(admin, "fleet_posture", "?lang=fr").get_json()["data"])
+    assert fr["Jours sur la version courante"] == "13 sur 155 jours-instances (8 %) ; 1 non lu, 131 sans mesure"
+

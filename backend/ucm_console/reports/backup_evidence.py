@@ -8,7 +8,7 @@ from .model import Report, Section
 IN, OUT, UNREAD, NONE = "in_objective", "outside_objective", "unread", "no_measure"
 
 
-def _status(row):
+def status_of(row):
     if row is None:
         return NONE
     flag = row["backup_in_objective"]
@@ -59,7 +59,7 @@ def build(ctx):
         mine_outside = []
         for day in days:
             row = mine.get(day)
-            status = _status(row)
+            status = status_of(row)
             count[status] += 1
             age = row["backup_age_hours"] if row else None
             if age is not None:

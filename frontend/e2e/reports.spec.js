@@ -105,6 +105,7 @@ function figuresOfCsv(nature, text) {
   const day = /\d{4}-\d{2}-\d{2}/.exec(nearest)
   const dated = day ? new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day[0]}T00:00:00Z`)) : nearest
   return [['Availability over the month', field('Availability over the month')], ['Authorities', field('Authorities')], ['Nearest authority expiry', dated],
+    ['Days with a backup within objective', field('Days with a backup within objective')], ['Days on the current release', field('Days on the current release')],
     [columns[3], `${fig(sum(rows, 3))} / ${fig(whole)}`], ['Days without a measure', fig(whole - sum(rows, 3))], [changes[0][0], fig(changes.length - 2)]]
 }
 

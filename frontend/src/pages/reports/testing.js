@@ -30,6 +30,7 @@ const head = (instances, extra = []) => [
   ...extra,
 ]
 
+const NONE_MEASURED = '0 of 60 instance-days (0 %); 0 not read, 60 without a measure'
 const section = (key, title, columns, rows, truncated = false) => ({ key, title, columns, note: null, rows, truncated })
 
 /** A preview of `nature` over two instances in November 2026 (30 days); `instances` 0 is a scope without one. */
@@ -41,6 +42,8 @@ export function previewOf(nature, { instances = 2, noMeasure = false } = {}) {
         { label: 'Availability over the month', value: two ? '99 % over 51 of 60 instance-days' : 'Not measured' },
         { label: 'Authorities', value: `${two ? 3 : 0} active, on ${instances} of ${instances} instances read` },
         { label: 'Nearest authority expiry', value: two ? '2027-07-01 on Client A, recovery site' : 'No authority read' },
+        { label: 'Days with a backup within objective', value: !two ? 'Not measured' : noMeasure ? NONE_MEASURED : '51 of 60 instance-days (85 %); 1 not read, 2 without a measure' },
+        { label: 'Days on the current release', value: !two ? 'Not measured' : noMeasure ? NONE_MEASURED : '40 of 60 instance-days (66 %); 3 not read, 5 without a measure' },
       ]),
       sections: [
         section('posture', 'Posture at the end of the period',

@@ -43,16 +43,19 @@ const fraction = (part, whole) => (part === null || whole === null ? null : { pa
 const columnName = (section, index) => section?.columns?.[index] ?? ''
 const sumOf = (...values) => (values.some((v) => v === null) ? null : values.reduce((a, b) => a + b, 0))
 
-// fleet posture's own head, written by the server after the six shared lines: availability, authorities, nearest end
-const POSTURE_HEAD = ['availability', 'authorities', 'nearestAuthority']
+// fleet posture's own head, written by the server after the six shared lines: availability, authorities, nearest
+// end, then the days with a backup within objective and on the current release, counted as their own reports count
+const POSTURE_HEAD = ['availability', 'authorities', 'nearestAuthority', 'backupInObjective', 'currentRelease']
+const OWN_LABEL = new Set(['backupInObjective', 'currentRelease'])
 
-function postureHead(view) {
+function postureHead(view, t) {
   return POSTURE_HEAD.map((key, i) => {
     const h = view?.header?.[6 + i]
     const value = h?.value ?? null
     // the file writes the date and the instance; the preview shows the date alone
     const day = key === 'nearestAuthority' && typeof value === 'string' ? value.match(ISO_DAY) : null
-    return { key, label: String(h?.label ?? ''), value: day ? { date: day[0] } : value }
+    const label = OWN_LABEL.has(key) ? t(`reports:measure.${key}`) : String(h?.label ?? '')
+    return { key, label, value: day ? { date: day[0] } : value }
   })
 }
 
@@ -64,7 +67,7 @@ function fleetPosture(view, t) {
   const whole = n === null || days === null ? null : n * days
   const measured = total(posture, 3)
   return [
-    ...postureHead(view),
+    ...postureHead(view, t),
     { key: 'measured', label: columnName(posture, 3), value: fraction(measured, whole) },
     { key: 'noMeasure', label: t('reports:measure.withoutMeasure'), value: measured === null || whole === null ? null : whole - measured },
     { key: 'changes', label: changes?.title ?? '', value: changes && !changes.truncated ? (changes.rows ?? []).length : null },
