@@ -115,6 +115,12 @@ def test_fleet_posture_counts_the_authorities_read(admin, fleet, monkeypatch):
     put_state(fleet, 4, answered=False)
     head = header(preview(admin, "fleet_posture").get_json()["data"])
     assert head["Authorities"] == "9 active, on 4 of 5 instances read"
+    # an instance down or refused since its last answer keeps that answer: not read at the last poll
+    put_state(fleet, 4, state="down", answer=data(**{"cas.active": 7}), answered=False)
+    put_state(fleet, 5, state="auth_failed", answer=data(**{"cas.active": 5}), answered=False)
+    head = header(preview(admin, "fleet_posture").get_json()["data"])
+    assert head["Authorities"] == "7 active, on 3 of 5 instances read"
+    put_state(fleet, 5)
     fr = header(preview(admin, "fleet_posture", "?lang=fr").get_json()["data"])
     assert fr["Autorités de certification"] == "9 actives, sur 4 des 5 instances lues"
     # the head is written after the six every report shares
@@ -132,6 +138,10 @@ def test_nearest_authority_expiry_is_the_one_of_expiry_forecast(admin, fleet):
     assert [r[2] for r in forecast if r[1] == "CA"][0] == soon[:10]
     fr = header(preview(admin, "fleet_posture", "?lang=fr").get_json()["data"])
     assert fr["Échéance d’AC la plus proche"] == f"{soon[:10]} sur charlie-lab"
+    # a nearer date kept by an instance down since then was not read at the last poll
+    put_state(fleet, 1, state="down", answer=data(**{"cas.next_expiry": iso(NOW + 10 * DAY)}), answered=False)
+    assert header(preview(admin, "fleet_posture").get_json()["data"])["Nearest authority expiry"] == \
+        f"{soon[:10]} on charlie-lab"
     # beyond the forecast's twelve months the date is still given
     for ident in range(1, 6):
         put_state(fleet, ident, answer=data(**{"cas.next_expiry": iso(NOW + (500 + ident) * DAY)}))

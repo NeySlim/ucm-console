@@ -43,8 +43,10 @@ def _coverage(available, unavailable, days, t):
 
 
 def _active(read):
-    """The active CAs an instance gave at its last answer; None when it gave no count."""
-    data = read.state.get("data") if isinstance(read.state.get("data"), dict) else {}
+    """The active CAs an instance gave at the last poll; None when that poll gave no count."""
+    # an answer kept by a down or refused instance is not a reading of the last poll
+    fresh = read.state.get("fresh") is True and isinstance(read.state.get("data"), dict)
+    data = read.state["data"] if fresh else {}
     cas = data.get("cas") if isinstance(data.get("cas"), dict) else {}
     active = cas.get("active")
     return active if isinstance(active, int) and not isinstance(active, bool) and active >= 0 else None
@@ -57,8 +59,8 @@ def _authorities(reads, ctx):
 
 
 def _nearest(reads, ctx):
-    """The nearest end of an active CA, as Expiry forecast dates it, and the instance it is on."""
-    line = next((line for line in expiry.lines(reads, ctx.now) if line["kind"] == "ca"), None)
+    """The nearest end of an active CA read at the last poll, as Expiry forecast dates it, and its instance."""
+    line = next((line for line in expiry.lines(reads, ctx.now) if line["kind"] == "ca" and line["fresh"]), None)
     if line is None:
         return ctx.t("status.no_authority")
     return ctx.t("nearest.value", date=line["expires_at"][:10], instance=clean(line["name"], NAME_LIMIT))
