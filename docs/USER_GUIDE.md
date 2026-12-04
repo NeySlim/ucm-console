@@ -60,8 +60,8 @@ The heading gives the name and state, the address, the environment and the other
 
 Above the cards, a band says when the values below cannot be taken as fresh:
 
-- the instance presents another TLS certificate: nothing authenticated is sent until a `console_admin` compares and confirms it ("Review" opens the review), and the band gives the age of the figures;
-- the instance no longer answers, refuses the key or reports another identity, or its last answer is old: "The values below are from the last successful poll", with its age;
+- the instance presents another TLS certificate: nothing authenticated is sent until a `console_admin` compares and confirms it ("Review" opens the review), and the band adds "The values below are … old, read before the change: no verdict rests on them";
+- the instance no longer answers, refuses the key or reports another identity, or its last answer is old: "The values below (version, mode, nodes) are the last ones read", with when they were read, and "No verdict rests on them: what depends on them reads “Not read”";
 - nothing has been read yet: the first poll is pending.
 
 The cards:
