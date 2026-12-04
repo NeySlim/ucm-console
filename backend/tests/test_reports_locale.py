@@ -58,3 +58,30 @@ def test_accept_language_weights(accept, expected):
     assert texts.resolve(None, accept) == expected
     # the interface's own choice comes first
     assert texts.resolve("fr", accept) == "fr"
+
+
+def test_french_typography():
+    fr = json.loads((texts._DIR / "fr.json").read_text(encoding="utf-8"))
+    assert [k for k, v in fr.items() if "'" in v] == []
+    # French sets a space before a semicolon
+    assert [k for k, v in fr.items() if re.search(r"\S;", v)] == []
+
+
+def test_list_of_objectives_in_each_language():
+    from types import SimpleNamespace
+
+    from ucm_console.reports import backup_evidence
+    table = {"default_hours": 168, "objectives": [{"label": "env:prod", "backup_max_age_hours": 24},
+                                                  {"label": "env:lab", "backup_max_age_hours": 48}]}
+    ctx = SimpleNamespace(instances=[{"labels": ["env:prod", "env:lab"]}])
+    ctx.t = texts.translator("fr")
+    assert backup_evidence._applied(ctx, table) == "168 h par défaut ; 24 h pour env:prod ; 48 h pour env:lab"
+    ctx.t = texts.translator("en")
+    assert backup_evidence._applied(ctx, table).count("; ") == 2
+
+
+@pytest.mark.parametrize("lang, title", [("fr", "Changements depuis novembre 2026"), ("en", "Changes since November 2026")])
+def test_changes_since_names_the_month(admin, monkeypatch, lang, title):
+    monkeypatch.setattr(texts, "STRICT", True)
+    body = preview(admin, "fleet_posture", f"?lang={lang}").get_json()["data"]
+    assert [s["title"] for s in body["sections"] if s["key"] == "changes"] == [title]

@@ -68,7 +68,7 @@ function ReportCard({ nature, chosen, onChoose, onDownload, busy, failure }) {
           </button>
         ))}
       </div>
-      {failure ? <Refusal error={failure} /> : null}
+      {failure ? <Refusal error={failure} nature={nature} /> : null}
     </div>
   )
 }
@@ -95,7 +95,9 @@ export default function Reports() {
   )
 
   const [busy, setBusy] = useState(null)
+  // a refusal is kept with the scope it answered: another scope chosen in the rail drops it
   const [failure, setFailure] = useState(null)
+  if (failure && failure.scope !== scope) setFailure(null)
   const choose = (key, value) => {
     setFailure(null)
     setParams((p) => {
@@ -110,7 +112,7 @@ export default function Reports() {
     try {
       await downloadReport(which, format, choice)
     } catch (error) {
-      setFailure({ nature: which, error })
+      setFailure({ nature: which, error, scope })
     } finally {
       setBusy(null)
     }

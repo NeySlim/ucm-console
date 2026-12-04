@@ -5,8 +5,8 @@ import pytest
 
 from tests.support.aggregates import put
 from tests.support.inventory import sign_in_admin
-from tests.support.posture import fleet_states
-from tests.support.reports import DECEMBER, NOVEMBER, day_row, header, post, preview, section
+from tests.support.posture import DAY, NOW, data, fleet_states, iso, put_state
+from tests.support.reports import DECEMBER, NOVEMBER, day_row, header, pdf_text, post, preview, section
 from ucm_console.reports import period
 
 
@@ -60,7 +60,8 @@ def test_fleet_posture_changes_since_previous_period(admin, fleet):
     assert posture["alpha-prod"][1:3] == ["https://alpha.example.test", "env:production"]
     assert "Action required" in posture["alpha-prod"]
     # an instance with no row in the period is "No measure" in every dimension
-    assert set(posture["echo-bare"][4:]) == {"No measure"} and posture["echo-bare"][3] == 0
+    assert set(posture["echo-bare"][4:-1]) == {"No measure"} and posture["echo-bare"][3] == 0
+    assert posture["echo-bare"][-1] == "Not measured"
 
 
 def test_days_without_measure_are_not_counted_good(admin, fleet):
@@ -106,3 +107,60 @@ def test_release_currency_days_behind(admin, fleet):
     assert rows["bravo-prod"][1:] == ["3.3", 5, 26, 0, 0, DECEMBER[5]]
     assert rows["charlie-lab"][1:] == ["3.3", 0, 11, 1, 19, DECEMBER[26]]
     assert rows["echo-bare"][1:] == [None, 0, 0, 0, 31, None]
+
+
+def test_fleet_posture_counts_the_authorities_read(admin, fleet, monkeypatch):
+    # bravo has three active CAs, delta never answered: counted apart, never as zero
+    put_state(fleet, 2, answer=data(**{"cas.active": 3}))
+    put_state(fleet, 4, answered=False)
+    head = header(preview(admin, "fleet_posture").get_json()["data"])
+    assert head["Authorities"] == "9 active, on 4 of 5 instances read"
+    # an instance down or refused since its last answer keeps that answer: not read at the last poll
+    put_state(fleet, 4, state="down", answer=data(**{"cas.active": 7}), answered=False)
+    put_state(fleet, 5, state="auth_failed", answer=data(**{"cas.active": 5}), answered=False)
+    head = header(preview(admin, "fleet_posture").get_json()["data"])
+    assert head["Authorities"] == "7 active, on 3 of 5 instances read"
+    put_state(fleet, 5)
+    fr = header(preview(admin, "fleet_posture", "?lang=fr").get_json()["data"])
+    assert fr["Autorités de certification"] == "9 actives, sur 4 des 5 instances lues"
+    # the head is written after the six every report shares
+    labels = [h["label"] for h in preview(admin, "fleet_posture").get_json()["data"]["header"]]
+    assert labels[:6] == ["Scope", "Period", "Instances", "Produced by", "Produced on", "Console version"]
+    assert labels[6:8] == ["Availability over the month", "Authorities"]
+
+
+def test_nearest_authority_expiry_is_the_nearest_one_read_at_the_last_poll(admin, fleet):
+    soon = iso(NOW + 30 * DAY)
+    put_state(fleet, 3, answer=data(**{"cas.next_expiry": soon}))
+    head = header(preview(admin, "fleet_posture").get_json()["data"])
+    assert head["Nearest authority expiry"] == f"{soon[:10]} on charlie-lab"
+    forecast = _rows(admin, "expiry_forecast", "expiries")
+    assert [r[2] for r in forecast if r[1] == "CA"][0] == soon[:10]
+    fr = header(preview(admin, "fleet_posture", "?lang=fr").get_json()["data"])
+    assert fr["Échéance d’AC la plus proche"] == f"{soon[:10]} sur charlie-lab"
+    # a nearer date kept by an instance down since then was not read at the last poll
+    put_state(fleet, 1, state="down", answer=data(**{"cas.next_expiry": iso(NOW + 10 * DAY)}), answered=False)
+    assert header(preview(admin, "fleet_posture").get_json()["data"])["Nearest authority expiry"] == \
+        f"{soon[:10]} on charlie-lab"
+    # beyond the forecast's twelve months the date is still given
+    for ident in range(1, 6):
+        put_state(fleet, ident, answer=data(**{"cas.next_expiry": iso(NOW + (500 + ident) * DAY)}))
+    assert header(preview(admin, "fleet_posture").get_json()["data"])["Nearest authority expiry"] == \
+        f"{iso(NOW + 501 * DAY)[:10]} on alpha-prod"
+    for ident in range(1, 6):
+        put_state(fleet, ident, answered=False)
+    assert header(preview(admin, "fleet_posture").get_json()["data"])["Nearest authority expiry"] == \
+        "No authority read"
+
+
+@pytest.mark.parametrize("lang, note", [
+    ("en", "Availability is the share of the measured time during which the instance answered the console; time when "
+           "the console did not ask or could not read it is not counted. Authorities and their nearest expiry are "
+           "those read at the last poll before production, not at the end of the period."),
+    ("fr", "La disponibilité est la part du temps mesuré pendant laquelle l’instance a répondu à la console ; le temps "
+           "où la console ne l’a pas interrogée ou n’a pas pu la lire n’est pas compté. Les AC et leur échéance la "
+           "plus proche sont celles lues au dernier sondage avant la production, non à la fin de la période.")])
+def test_fleet_posture_says_how_availability_is_measured(admin, lang, note):
+    body = preview(admin, "fleet_posture", f"?lang={lang}").get_json()["data"]
+    assert note in section(body, "posture")["note"]
+    assert note in pdf_text(post(admin, "fleet_posture", "pdf", lang=lang).data)

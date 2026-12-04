@@ -9,6 +9,7 @@ export const ACTIONS = [
   'scope_changed', 'out_of_scope', 'settings_changed', 'key_rotated', 'audit_verified', 'audit_exported',
   'instance_added', 'instance_edited', 'instance_removed', 'tls_trusted', 'identity_accepted', 'key_replaced',
   'inventory_exported', 'label_created', 'label_renamed', 'label_deleted', 'poll_requested',
+  'objectives_changed', 'alert_acknowledged', 'report_generated',
 ]
 
 const LABELS = {
@@ -23,7 +24,7 @@ const LABELS = {
   scope_changed: 'audit:audit.scopeChanged',
   out_of_scope: 'audit:audit.outOfScope',
   settings_changed: 'audit:audit.settingsChanged',
-  objective_changed: 'audit:audit.objectiveChanged',
+  objectives_changed: 'audit:audit.objectiveChanged',
   alert_acknowledged: 'audit:audit.alertAcknowledged',
   report_generated: 'audit:audit.reportGenerated',
   poll_requested: 'audit:audit.polledOnRequest',

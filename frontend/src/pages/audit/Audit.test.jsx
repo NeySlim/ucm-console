@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import Audit from './index.jsx'
 import { ACTIONS, actionLabel } from './actions.js'
@@ -116,8 +118,11 @@ describe('Audit log', () => {
   })
 
   it('every action of the vocabulary has its words in each language', async () => {
-    // the server's vocabulary (docs/API.md, Audit actions)
-    expect(ACTIONS).toEqual(expect.arrayContaining(['password_accepted', 'second_factor_enrolled', 'password_changed', 'poll_requested', 'label_renamed']))
+    // vitest runs from frontend/: the server's vocabulary as audit_sink.ACTIONS writes it
+    const sink = readFileSync(path.resolve(process.cwd(), '../backend/ucm_console/audit_sink.py'), 'utf8')
+    const server = [.../^ACTIONS = frozenset\(\{([\s\S]*?)\}\)/m.exec(sink)[1].matchAll(/"([a-z_]+)"/g)].map((m) => m[1])
+    expect(server.length).toBeGreaterThan(30)
+    expect([...ACTIONS].sort()).toEqual([...server].sort())
     for (const lang of ['en', 'fr']) {
       const t = i18n.getFixedT(lang)
       const words = ACTIONS.map((a) => actionLabel(t, a, null))

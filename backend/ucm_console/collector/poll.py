@@ -42,6 +42,10 @@ class Outcome:
     guard: Callable | None = field(default=None, compare=False, repr=False)
     # what a callback leaves for the next ones of the same poll
     shared: dict = field(default_factory=dict, compare=False, repr=False)
+    # no usable answer came back (what `down` counts), whatever state the poll left
+    connection_failed: bool = False
+    # this poll could not unseal the key and asked nothing; the key_unsealable flag outlives a repair
+    unsealable: bool = False
 
     @property
     def changed(self):
@@ -134,6 +138,7 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
             "key_flags": before["key_flags"] if before else None,
         }
         instance_columns = {}
+        connection_failed = False
         if not unsealed:
             # the instance is asked nothing; the state says why, and the next readable key is checked at once
             judgement = states.Judgement(None, "")
@@ -145,7 +150,8 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
             except InstanceError as exc:
                 failures += 1
                 status = exc.params.get("status")
-                connect_failures = connect_failures + 1 if states.is_connection_failure(exc.code, status) else 0
+                connection_failed = states.is_connection_failure(exc.code, status)
+                connect_failures = connect_failures + 1 if connection_failed else 0
                 judgement = states.of_error(exc.code, connect_failures)
                 answered, detail, cert = False, exc.detail or None, exc.certificate
                 if states.is_refusal(exc.code, status):
@@ -194,7 +200,8 @@ def poll(app, lease, ident, clock, next_due=None, client=None):
             return None
         outcome = Outcome(ident, row["name"], state, previous, cause, answered, failures, values["identity"], due,
                           tuple(json.loads(values["key_flags"])) if values["key_flags"] else (), polled_at=int(now),
-                          guard=functools.partial(lease.guard, token=token))
+                          guard=functools.partial(lease.guard, token=token), connection_failed=connection_failed,
+                          unsealable=not unsealed)
         hooks.run({"id": ident, "name": row["name"]}, state, outcome)
         return outcome
 

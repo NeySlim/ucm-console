@@ -37,13 +37,17 @@ export function previewOf(nature, { instances = 2, noMeasure = false } = {}) {
   const two = instances > 0
   const views = {
     fleet_posture: () => ({
-      header: head(instances),
+      header: head(instances, [
+        { label: 'Availability over the month', value: two ? '99 % over 51 of 60 instance-days' : 'Not measured' },
+        { label: 'Authorities', value: `${two ? 3 : 0} active, on ${instances} of ${instances} instances read` },
+        { label: 'Nearest authority expiry', value: two ? '2027-07-01 on Client A, recovery site' : 'No authority read' },
+      ]),
       sections: [
         section('posture', 'Posture at the end of the period',
-          ['Instance', 'Address', 'Labels', 'Days measured', 'Availability', 'Expiry', 'Backup', 'Version', 'Compliance', 'Console link'],
-          two ? [['Client A', 'https://a.example', 'client:a', noMeasure ? 0 : 30, 'In order', 'In order', 'In order', 'In order', 'In order', 'In order'],
-            ['Client A, recovery site', 'https://dr.example', 'client:a', noMeasure ? 0 : 21, 'To watch', 'In order', 'In order', 'In order', 'In order', 'In order']] : []),
-        section('changes', 'Changes since 2026-10', ['Instance', 'Dimension', 'Was', 'Is', 'Change'],
+          ['Instance', 'Address', 'Labels', 'Days measured', 'Availability', 'Expiry', 'Backup', 'Version', 'Compliance', 'Console link', 'Availability over the month'],
+          two ? [['Client A', 'https://a.example', 'client:a', noMeasure ? 0 : 30, 'In order', 'In order', 'In order', 'In order', 'In order', 'In order', '100 %'],
+            ['Client A, recovery site', 'https://dr.example', 'client:a', noMeasure ? 0 : 21, 'To watch', 'In order', 'In order', 'In order', 'In order', 'In order', '97 %']] : []),
+        section('changes', 'Changes since October 2026', ['Instance', 'Dimension', 'Was', 'Is', 'Change'],
           two && !noMeasure ? [['Client A, recovery site', 'Backup', 'In order', 'To watch', 'Worse']] : []),
       ],
     }),
@@ -52,6 +56,7 @@ export function previewOf(nature, { instances = 2, noMeasure = false } = {}) {
       sections: [
         section('months', 'Expiries by month', ['Month', 'Expiries'], [['Already expired', 1], ['2026-12', 1], ['2027-07', 2]]),
         section('expiries', 'Expiries within 12 months', ['Instance', 'What expires', 'Expires on', 'Days left', 'Renewal', 'Basis'], two ? [
+          ['Client A, recovery site', 'Console API key', '2026-11-28', -5, 'By hand, with a new key made on the instance', ''],
           ['Client A', 'Console API key', '2026-12-12', 9, 'By hand, with a new key made on the instance', ''],
           ['Client A, recovery site', 'CA', '2027-07-01', 210, 'On the instance', 'Read at the last poll'],
           ['Client A', 'CA', '2027-07-20', 229, 'On the instance', 'Read at the last poll'],

@@ -43,6 +43,19 @@ const fraction = (part, whole) => (part === null || whole === null ? null : { pa
 const columnName = (section, index) => section?.columns?.[index] ?? ''
 const sumOf = (...values) => (values.some((v) => v === null) ? null : values.reduce((a, b) => a + b, 0))
 
+// fleet posture's own head, written by the server after the six shared lines: availability, authorities, nearest end
+const POSTURE_HEAD = ['availability', 'authorities', 'nearestAuthority']
+
+function postureHead(view) {
+  return POSTURE_HEAD.map((key, i) => {
+    const h = view?.header?.[6 + i]
+    const value = h?.value ?? null
+    // the file writes the date and the instance; the preview shows the date alone
+    const day = key === 'nearestAuthority' && typeof value === 'string' ? value.match(ISO_DAY) : null
+    return { key, label: String(h?.label ?? ''), value: day ? { date: day[0] } : value }
+  })
+}
+
 function fleetPosture(view, t) {
   const posture = sectionOf(view, 'posture')
   const changes = sectionOf(view, 'changes')
@@ -51,6 +64,7 @@ function fleetPosture(view, t) {
   const whole = n === null || days === null ? null : n * days
   const measured = total(posture, 3)
   return [
+    ...postureHead(view),
     { key: 'measured', label: columnName(posture, 3), value: fraction(measured, whole) },
     { key: 'noMeasure', label: t('reports:measure.withoutMeasure'), value: measured === null || whole === null ? null : whole - measured },
     { key: 'changes', label: changes?.title ?? '', value: changes && !changes.truncated ? (changes.rows ?? []).length : null },
@@ -65,11 +79,12 @@ function expiryForecast(view, t) {
   const authority = rows.find((r) => typeof r?.[5] === 'string' && r[5] !== '')
   const nearest = authority ? { date: String(authority[2]) } : expiries && !expiries.truncated ? null : undefined
   const expired = months?.rows?.[0]
-  const ahead = months && !months.truncated ? total({ rows: (months.rows ?? []).slice(1) }, 1) : null
+  // the file's table of expiries lists the past ones too: its count is every month row, expired first
+  const listed = months && !months.truncated ? total(months, 1) : null
   return [
     { key: 'nearestAuthority', label: t('reports:measure.nearestAuthority'), value: nearest ?? null },
     { key: 'expired', label: String(expired?.[0] ?? ''), value: isCount(expired?.[1]) ? expired[1] : null },
-    { key: 'ahead', label: expiries?.title ?? '', value: ahead },
+    { key: 'listed', label: expiries?.title ?? '', value: listed },
   ]
 }
 

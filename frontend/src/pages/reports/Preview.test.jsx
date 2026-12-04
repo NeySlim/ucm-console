@@ -30,8 +30,11 @@ const doc = async () => {
 const measures = (root) => [...root.querySelectorAll('tr')].map((r) => [...r.querySelectorAll('td')].map((c) => c.textContent))
 
 const EXPECTED = {
-  fleet_posture: ['Fleet posture report', [['Days measured', '51 / 60'], ['Days without a measure', '9'], ['Changes since 2026-10', '1']]],
-  expiry_forecast: ['Expiry forecast report', [['Nearest authority expiry', '1 July 2027'], ['Already expired', '1'], ['Expiries within 12 months', '3']]],
+  fleet_posture: ['Fleet posture report', [
+    ['Availability over the month', '99 % over 51 of 60 instance-days'], ['Authorities', '3 active, on 2 of 2 instances read'],
+    ['Nearest authority expiry', '1 July 2027'],
+    ['Days measured', '51 / 60'], ['Days without a measure', '9'], ['Changes since October 2026', '1']]],
+  expiry_forecast: ['Expiry forecast report', [['Nearest authority expiry', '1 July 2027'], ['Already expired', '1'], ['Expiries within 12 months', '4']]],
   backup_evidence: ['Backup evidence report', [
     ['Backup objective applied', '168 h by default'], ['Days with a backup within objective', '51 / 60'],
     ['Days outside objective', '6'], ['Days not read', '1'], ['Days without a measure', '2']]],
@@ -62,6 +65,42 @@ describe('Preview', () => {
     expect(measures(root)[0]).toEqual(['Échéance d’AC la plus proche', '1er juillet 2027'])
   })
 
+  it('fleet posture shows the lines the server wrote in its head, the nearest expiry as a date', async () => {
+    await i18n.changeLanguage('fr')
+    open('fleet_posture', {
+      preview: (n) => {
+        const view = previewOf(n)
+        view.header.splice(6, 3, { label: 'Disponibilité sur le mois', value: '90 % sur 30 des 60 jours-instances' },
+          { label: 'Autorités de certification', value: '3 actives, sur 2 des 2 instances lues' },
+          { label: 'Échéance d’AC la plus proche', value: '2027-07-01 sur Client A' })
+        return [200, { data: view }]
+      },
+    })
+    const root = await doc()
+    expect(measures(root).slice(0, 3)).toEqual([['Disponibilité sur le mois', '90 % sur 30 des 60 jours-instances'],
+      ['Autorités de certification', '3 actives, sur 2 des 2 instances lues'], ['Échéance d’AC la plus proche', '1er juillet 2027']])
+    expect(root).not.toHaveTextContent('Client A, recovery')
+  })
+
+  it('fleet posture without an authority read says so as the file does', async () => {
+    open('fleet_posture', {
+      preview: (n) => {
+        const view = previewOf(n)
+        view.header[8].value = 'No authority read'
+        return [200, { data: view }]
+      },
+    })
+    const root = await doc()
+    expect(measures(root)[2]).toEqual(['Nearest authority expiry', 'No authority read'])
+  })
+
+  it('counts the expiries as the file\'s table lists them, past ones included', async () => {
+    open('expiry_forecast')
+    const root = await doc()
+    const table = previewOf('expiry_forecast').sections.find((s) => s.key === 'expiries')
+    expect(measures(root).find(([label]) => label === table.title)).toEqual([table.title, String(table.rows.length)])
+  })
+
   it('says days without a measure', async () => {
     open('release_currency', { preview: (n) => [200, { data: previewOf(n, { noMeasure: true }) }] })
     const root = await doc()
@@ -72,7 +111,7 @@ describe('Preview', () => {
   it('says days without a measure: fleet posture counts the days no poll was kept', async () => {
     open('fleet_posture', { preview: (n) => [200, { data: previewOf(n, { noMeasure: true }) }] })
     const root = await doc()
-    expect(measures(root)).toEqual([['Days measured', '0 / 60'], ['Days without a measure', '60'], ['Changes since 2026-10', '0']])
+    expect(measures(root).slice(3)).toEqual([['Days measured', '0 / 60'], ['Days without a measure', '60'], ['Changes since October 2026', '0']])
   })
 
   it('says days without a measure: a table the preview cut short gives no sum', async () => {
@@ -93,6 +132,34 @@ describe('Preview', () => {
     expect(root.querySelector('[data-line="scope"]')).toHaveTextContent('Scope client:a · November 2026 · 0 instances')
     expect(within(root).getByText('No instance in this scope.')).toBeInTheDocument()
     expect(root.querySelector('table')).toBeNull()
+  })
+
+  it('a scope of instances without a label is named as the file names it', async () => {
+    const session = sessionOf('fleet_operator', { labels: [] })
+    const api = reportsFetch({
+      catalogue: catalogueFor('fleet_operator'),
+      preview: (n) => {
+        const view = previewOf(n)
+        view.header[0].value = '2 selected instances'
+        return [200, { data: view }]
+      },
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(
+      <Routes>
+        <Route path="/reports" element={<Reports />} />
+      </Routes>,
+      { session, path: '/reports?kind=fleet_posture' },
+    )
+    const root = await doc()
+    expect(root.querySelector('[data-line="scope"]')).toHaveTextContent('Scope 2 selected instances · November 2026 · 2 instances')
+  })
+
+  it('a refused preview says so, without a retry', async () => {
+    open('fleet_posture', { preview: () => [400, { error: { code: 'invalid_period', message: 'period is YYYY-MM.' } }] })
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('The console refused this report.')
+    expect(within(alert).queryByRole('button')).toBeNull()
   })
 
   it('empty scope state: loading, then an error with a retry', async () => {

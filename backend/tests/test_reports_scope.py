@@ -3,17 +3,20 @@ import pytest
 
 from tests.support import audit as journal
 from tests.support.inventory import sign_in_admin
-from tests.support.posture import scoped_viewer
+from tests.support.posture import DAY, NOW, data, iso, put_state, scoped_viewer
 from tests.support.scope_probe import assert_no_leak
 from tests.support.reports import NATURES, header, pdf_text, post, preview, real_month, seed
 
 HIDDEN = ("charlie-lab", "https://charlie.example.test", "delta-staging", "https://delta.example.test",
           "echo-bare", "https://echo.example.test")
+# an authority of charlie-lab, out of the scope, ends before any of the scope
+CLOSER = iso(NOW + 20 * DAY)[:10]
 
 
 @pytest.fixture
 def filled(auth, fleet):
     seed(fleet)
+    put_state(fleet, 3, answer=data(**{"cas.next_expiry": iso(NOW + 20 * DAY)}))
     return fleet
 
 
@@ -34,7 +37,7 @@ def test_report_never_exceeds_the_requester_scope(auth, filled, nature):
     assert csv.status_code == 200, csv.get_json()
     text = pdf_text(post(browser, nature, "pdf", **extra).data)
     shown = csv.data.decode("utf-8")
-    for hidden in HIDDEN:
+    for hidden in (*HIDDEN, CLOSER):
         assert hidden not in shown and hidden not in text, hidden
     # the head counts the two instances of the scope, not the five of the fleet
     head = header(preview(browser, nature, "?" + "&".join(f"{k}={v}" for k, v in extra.items())).get_json()["data"])
@@ -42,6 +45,8 @@ def test_report_never_exceeds_the_requester_scope(auth, filled, nature):
     assert "Instances,2" in shown.replace("\r", "")
     if nature != "console_activity":
         assert "alpha-prod" in shown and "alpha-prod" in text
+    if nature == "fleet_posture":
+        assert head["Nearest authority expiry"] == f"{iso(NOW + 400 * DAY)[:10]} on alpha-prod"
 
 
 def test_label_outside_scope_is_refused(auth, filled):
