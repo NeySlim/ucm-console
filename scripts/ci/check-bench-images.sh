@@ -27,6 +27,9 @@ for line in lock_lines:
         lock[m.group(1)] = m.group(2)
 def ver(tag):
     return tuple(int(p) for p in tag.split(".")[:2])
+RECENT_FROM = (3, 5)
+if lock and ver(max(lock, key=ver)) < RECENT_FROM:
+    errors.append(f"images.lock: the newest tag {max(lock, key=ver)} is older than {RECENT_FROM[0]}.{RECENT_FROM[1]}, which `dev` must run")
 tags = {i["name"]: i["image"] for i in plan["instances"]}
 for name, tag in tags.items():
     key = max(lock, key=ver) if tag == "dev" and lock else tag

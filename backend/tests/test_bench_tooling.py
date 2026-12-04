@@ -147,6 +147,11 @@ def test_dev_falls_back_to_the_newest_tag_of_the_lock(tmp_path):
     assert doc["services"]["next"]["image"].endswith(":3.10@sha256:" + "c" * 64)
     with pytest.raises(compose.PlanError, match="dev instance"):
         compose.build(plan, str(tmp_path / "c"), "p", "l=v")
+    # a lock whose newest tag is below the recent generation cannot stand for `dev`
+    (tmp_path / "d").mkdir()
+    old = {t: d for t, d in lock.items() if t != newest}
+    with pytest.raises(compose.PlanError, match="older than the recent generation"):
+        compose.build(plan, str(tmp_path / "d"), "p", "l=v", None, old)
 
 
 FAKE_DOCKER = """#!/bin/sh
@@ -285,3 +290,4 @@ def test_summary_names_the_version_behind_latest(tmp_path):
     out = _summary(tmp_path / "b", "neyslim/ultimate-ca-manager:latest", version="3.9.3")
     assert "(UCM 3.9.3)" in out
     assert "(UCM version unknown)" in _summary(tmp_path / "c", "neyslim/ultimate-ca-manager:latest")
+

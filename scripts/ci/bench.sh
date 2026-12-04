@@ -104,8 +104,8 @@ print(", ".join("%s=%s/%s%s" % (k, v["image"], v["database"], "/HA" if v["balanc
 # --- images: the plan's (pulled when missing), and the test image built from the locks of the tree
 while read -r image; do
   [ -n "$image" ] || continue
-  # a moving tag (latest) is always pulled: a copy kept from an earlier run is not what is published now
-  case $image in *:latest) ;; *) docker image inspect "$image" >/dev/null 2>&1 && continue;; esac
+  # the published moving tag (latest) is always pulled: a copy kept from an earlier run is not what is published now
+  case $image in neyslim/ultimate-ca-manager:latest) ;; *) docker image inspect "$image" >/dev/null 2>&1 && continue;; esac
   say "pulling $image"
   docker pull -q "$image" </dev/null >/dev/null || { echo "bench: $image cannot be pulled (dev: set CONSOLE_UCM_DEV_IMAGE)" >&2; exit 2; }
 done < "$W/images.txt"

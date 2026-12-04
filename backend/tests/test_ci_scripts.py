@@ -265,6 +265,7 @@ def test_bench_images_of_the_repository_are_pinned():
     lambda: _lock_without("3.0"),
     lambda: _lock_without("3.4") + "3.4 sha256:abc\n",
     lambda: _lock_without("3.4") + "3.4 " + "b" * 64 + "\n",
+    lambda: _lock_without("3.5"),
 ])
 def test_bench_image_without_digest_is_caught(tmp_path, lock):
     result = run("check-bench-images.sh", str(_bench_tree(tmp_path, lock=lock())))
