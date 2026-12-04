@@ -5,7 +5,8 @@
 Signs in as the administrator `CONSOLE_E2E_ADMIN_USERNAME` / `CONSOLE_E2E_ADMIN_PASSWORD` (a first access),
 adds the twelve instances with their labels, creates `fleet_operator` (scope client:a) and `fleet_viewer`
 (whole fleet), puts the instances in the state the mockup shows, and waits for the collector's rounds through
-`POST /instances/<id>/poll`, then two more on the unreachable one so that its alert opens. The accounts, with their second factors, are written to `--out`.
+`POST /instances/<id>/poll`, then two more on the unreachable one so that its alert opens, and three on `root`, whose
+maintenance alert of the first rounds closes. The accounts, with their second factors, are written to `--out`.
 """
 import argparse
 import http.client
@@ -30,6 +31,8 @@ BEFORE_FIRST_ROUND = ("maintenance", "degraded", "refused", "no_route")
 AFTER_FIRST_ROUND = ("certificate_changed", "down")
 ROUNDS_AFTER = 3   # a failing instance is `down` at the third consecutive failure
 ALERT_READS = 3    # an alert opens at the third poll that sees its cause (docs/ALERTS.md)
+CLOSE_READS = 3    # and closes at the third poll without it
+CLOSED = "root"    # in maintenance for the first rounds, then back: the fleet at rest holds one closed alert
 
 
 class Refused(Exception):
@@ -187,13 +190,21 @@ def main(argv=None):
     for key, mode in modes.items():
         if mode in BEFORE_FIRST_ROUND:
             send(control, f"mode {hosts[key]} {mode}")
+    send(control, f"mode {hosts[CLOSED]} maintenance")
     rounds(admin, list(ids.values()), 1)
     for key, mode in modes.items():
         if mode in AFTER_FIRST_ROUND:
             send(control, f"mode {hosts[key]} {mode}")
     rounds(admin, list(ids.values()), ROUNDS_AFTER)
+    send(control, f"mode {hosts[CLOSED]} up")
     # `down` is first seen at the last of those rounds: its own passes open its alert, whatever the collector does
-    rounds(admin, [ids[key] for key, mode in modes.items() if mode == "down"], ALERT_READS - 1)
+    down = [ids[key] for key, mode in modes.items() if mode == "down"]
+    rounds(admin, down + [ids[CLOSED]], ALERT_READS - 1)
+    rounds(admin, [ids[CLOSED]], CLOSE_READS - (ALERT_READS - 1))
+    closed = [a for a in admin.call("GET", "/alerts?state=all&days=1")["alerts"]
+              if a["instance_id"] == ids[CLOSED] and a["nature"] == "maintenance"]
+    if [a["state"] for a in closed] != ["closed"]:
+        raise RuntimeError(f"the maintenance alert of {CLOSED} did not close: {closed}")
 
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump({"ids": ids, "accounts": {k: a.view() for k, a in accounts.items()}}, f, indent=2)
