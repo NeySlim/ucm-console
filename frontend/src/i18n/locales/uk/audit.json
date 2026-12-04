@@ -47,6 +47,7 @@
     "objectiveChanged": "Змінено ціль резервного копіювання",
     "alertAcknowledged": "Підтверджено сповіщення",
     "reportGenerated": "Сформовано звіт «{{name}}»",
+    "reportGeneratedAny": "Сформовано звіт",
     "polledOnRequest": "Екземпляр опитано на запит",
     "passwordAccepted": "Пароль прийнято",
     "signOut": "Вихід",

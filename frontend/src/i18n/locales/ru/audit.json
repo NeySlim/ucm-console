@@ -47,6 +47,7 @@
     "objectiveChanged": "Изменена цель резервного копирования",
     "alertAcknowledged": "Оповещение принято",
     "reportGenerated": "Создан отчёт «{{name}}»",
+    "reportGeneratedAny": "Создан отчёт",
     "polledOnRequest": "Экземпляр опрошен по запросу",
     "passwordAccepted": "Пароль принят",
     "signOut": "Выход",

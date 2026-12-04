@@ -38,6 +38,7 @@
     "objectiveChanged": "更改了备份目标",
     "alertAcknowledged": "确认了告警",
     "reportGenerated": "生成了报告“{{name}}”",
+    "reportGeneratedAny": "生成了报告",
     "polledOnRequest": "按请求轮询了实例",
     "passwordAccepted": "密码已接受",
     "signOut": "退出登录",

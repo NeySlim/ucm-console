@@ -41,6 +41,7 @@
     "objectiveChanged": "Obiettivo di backup modificato",
     "alertAcknowledged": "Avviso preso in carico",
     "reportGenerated": "Report «{{name}}» generato",
+    "reportGeneratedAny": "Report generato",
     "polledOnRequest": "Istanza interrogata su richiesta",
     "passwordAccepted": "Password accettata",
     "signOut": "Uscita",

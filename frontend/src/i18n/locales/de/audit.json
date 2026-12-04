@@ -41,6 +41,7 @@
     "objectiveChanged": "Sicherungsziel geändert",
     "alertAcknowledged": "Warnung quittiert",
     "reportGenerated": "Bericht „{{name}}“ erstellt",
+    "reportGeneratedAny": "Bericht erstellt",
     "polledOnRequest": "Instanz auf Anforderung abgefragt",
     "passwordAccepted": "Passwort akzeptiert",
     "signOut": "Abmeldung",

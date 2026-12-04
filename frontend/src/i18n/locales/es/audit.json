@@ -41,6 +41,7 @@
     "objectiveChanged": "Objetivo de copia de seguridad modificado",
     "alertAcknowledged": "Alerta reconocida",
     "reportGenerated": "Informe «{{name}}» generado",
+    "reportGeneratedAny": "Informe generado",
     "polledOnRequest": "Instancia consultada a petición",
     "passwordAccepted": "Contraseña aceptada",
     "signOut": "Cierre de sesión",

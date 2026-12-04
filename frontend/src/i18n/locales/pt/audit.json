@@ -41,6 +41,7 @@
     "objectiveChanged": "Alterou um objetivo de backup",
     "alertAcknowledged": "Reconheceu um alerta",
     "reportGenerated": "Gerou o relatório “{{name}}”",
+    "reportGeneratedAny": "Gerou um relatório",
     "polledOnRequest": "Consultou uma instância sob demanda",
     "passwordAccepted": "Senha aceita",
     "signOut": "Logout",

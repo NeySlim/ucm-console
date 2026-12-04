@@ -38,6 +38,7 @@
     "objectiveChanged": "バックアップ目標を変更",
     "alertAcknowledged": "アラートを確認",
     "reportGenerated": "レポート「{{name}}」を生成",
+    "reportGeneratedAny": "レポートを生成",
     "polledOnRequest": "要求に応じてインスタンスをポーリング",
     "passwordAccepted": "パスワードを受理",
     "signOut": "サインアウト",

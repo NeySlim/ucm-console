@@ -41,6 +41,7 @@
     "objectiveChanged": "A modifié un objectif de sauvegarde",
     "alertAcknowledged": "A pris en compte une alerte",
     "reportGenerated": "A produit le rapport « {{name}} »",
+    "reportGeneratedAny": "A produit un rapport",
     "polledOnRequest": "A interrogé une instance à la demande",
     "passwordAccepted": "Mot de passe accepté",
     "signOut": "Déconnexion",

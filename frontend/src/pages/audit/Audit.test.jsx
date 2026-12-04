@@ -138,6 +138,9 @@ describe('Audit log', () => {
     expect(actionLabel(i18n.getFixedT('fr'), 'report_generated', details)).toBe('A produit le rapport « Posture du parc »')
     // a nature this interface does not know is written as the server sent it
     expect(actionLabel(i18n.getFixedT('en'), 'report_generated', { nature: 'later_report' })).toBe('Generated report “later_report”')
+    // the action filter names no report: a generic label, never an empty pair of quotes
+    expect(actionLabel(i18n.getFixedT('en'), 'report_generated', null)).toBe('Generated a report')
+    expect(actionLabel(i18n.getFixedT('en'), 'report_generated', {})).toBe('Generated a report')
   })
 
   it('an entry of the log shows the words of its action', async () => {

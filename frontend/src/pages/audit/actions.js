@@ -57,5 +57,7 @@ export function actionLabel(t, action, details) {
   const known = details && typeof details === 'object' ? details : {}
   // a report is named by its nature (reports zone); any other name is shown as written
   const name = Object.hasOwn(REPORT_TITLE, String(known.nature)) ? t(REPORT_TITLE[known.nature]) : String(known.report ?? known.name ?? known.nature ?? '')
+  // no report named (the action filter, an entry without details): the action alone, never empty quotes
+  if (action === 'report_generated' && !name) return t('audit:audit.reportGeneratedAny')
   return t(key, { name })
 }

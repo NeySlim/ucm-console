@@ -41,6 +41,7 @@
     "objectiveChanged": "Changed a backup objective",
     "alertAcknowledged": "Acknowledged an alert",
     "reportGenerated": "Generated report “{{name}}”",
+    "reportGeneratedAny": "Generated a report",
     "polledOnRequest": "Polled an instance on request",
     "passwordAccepted": "Password accepted",
     "signOut": "Sign-out",
