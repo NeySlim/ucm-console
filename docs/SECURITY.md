@@ -1,5 +1,21 @@
 # Security
 
+This page says what the console holds, what its key can do on an instance, what a compromise of the console is worth, and how each protection works. To report a vulnerability, see [the end of this page](#reporting-a-vulnerability).
+
+## What the console holds
+
+The secrets of the console are these columns of its database, and nothing else:
+
+| Column | How it is kept | What it is |
+|---|---|---|
+| `instances.api_key_sealed` | sealed under the console key | one UCM API key per instance, the one the console presents to it |
+| `operators.totp_secret` | sealed under the console key | the second-factor secret of each operator |
+| `operators.password_hash` | hashed, PBKDF2-HMAC-SHA256 | the password of each operator |
+| `backup_codes.code_hash` | hashed, SHA-256 | the backup codes of each operator |
+| `sessions.id_hash` | hashed, SHA-256 | the id of each open session |
+
+The console holds no private key of a CA, no backup archive and no backup password of an instance, and no password of an account of an instance: an instance is reached with its API key only. Everything else in the database is stored in clear: the inventory (names, addresses, labels, the pinned public key or the CA certificate of each instance), the last state each instance answered, posture, causes, alerts, daily aggregates, operators and the audit log (see [What the console keeps over time](#what-the-console-keeps-over-time)).
+
 ## What the console stores and how it is encrypted
 
 The console keeps its own database (SQLite or PostgreSQL). Secrets in it, such as the API key the console holds for each instance, are sealed with Fernet (AES-128-CBC with HMAC-SHA256, both FIPS-approved primitives) under the console encryption key. Everything else in the database is stored in clear.
@@ -78,21 +94,37 @@ Private networks are allowed: instances live there. No setting, environment vari
 
 ### Two generations of UCM
 
-`GET /api/v2/auth/verify` tells the console which generation an instance belongs to, whatever version number it announces. With an `api_key` block (UCM of the 3.5 series and later), the console reads its key there and then its own key row. Without it (UCM 3.1 to 3.4), it reads the scopes from `verify` and finds its key in the list of the account's keys by its prefix; a 403 on that list is an answer, not a failure. The console never lists or creates keys on a recent instance, never reads the owner's account, and never calls a database or settings route.
+`GET /api/v2/auth/verify` tells the console which generation an instance belongs to, whatever version number it announces. With an `api_key` block (UCM 3.5 and later), the console reads its key there and then its own key row. Without it (UCM 3.1 to 3.4), it reads the scopes from `verify` and finds its key in the list of the account's keys by its prefix; a 403 on that list is an answer, not a failure. The console never lists or creates keys on a recent instance, never reads the owner's account, and never calls a database or settings route.
 
 ## The key of an instance
 
 The console holds one UCM API key per instance, sealed under the console key like every secret (column `instances.api_key_sealed`, covered by `rotate-key`). No route answers with it, no export holds it, and the audit log keeps its prefix only (the first 12 characters, as UCM shows them).
 
-**What the key can.** The console reads the state of the instance (`read:instance`). `write:backups` and `write:updates` are admitted for a later version and not used by this one. Any other scope is refused at enrolment, wildcards included, because a key copied out of the console would carry it: `admin:settings` and `write:settings` reach the database and SMTP settings of the instance (on UCM 3.1 to 3.4, a database switch copies the whole base to an address of the caller's choice), `read:apikeys` and `write:apikeys` list and revoke the account's other keys, `*` and `admin:*` reach everything. `read:settings` is accepted with a warning: UCM's Instance management preset still carries it, and it exposes webhook addresses and notification recipients.
-
 **Where the key goes.** It leaves the console only after the operator confirmed the certificate the console sees at that moment, and only to an instance that passes the trust mode chosen then. Changing the address or the trust mode erases it, so that a console administrator cannot redirect an existing key to a server of their own; a new key must be pasted.
-
-**UCM 3.1 to 3.4.** On these versions a key reaches more than its scopes (it can list and revoke the account's other keys), and nothing in the key says so. The console accepts such an instance with a warning; update the instance to 3.5 or later.
 
 **Current version.** The current version of the fleet, against which each instance's versions behind are counted, comes from what the instances announce (`update.latest_version`) or run; an instance could announce any value, so the console keeps only values of UCM's version form, names their source, and triggers nothing from it.
 
 **Removal.** The console asks the instance to revoke its own key before erasing its copy. An instance that does not answer keeps the key valid: the console says so, with the prefix to revoke by hand.
+
+### What the key can do
+
+A key must hold `read:instance`, and a key that holds any scope outside the admitted ones is refused when it is added or replaced, wildcards included, because a key copied out of the console would carry it. The key is read again every hour: a scope it gained since is flagged, and the key is kept until an administrator replaces it.
+
+| Scope | At enrolment | What it allows on the instance |
+|---|---|---|
+| `read:instance` | required, the only one this version uses | reading the state of the instance |
+| `write:backups` | admitted, not used by this version | starting a backup and following its job |
+| `write:updates` | admitted, not used by this version | installing an update: on UCM 3.5 and later only the one the instance's update channel offers; on 3.1 to 3.4 also a pre-release, a development build or the next major version |
+| `read:settings` | admitted with a warning, not used by this version | reading the settings, webhook addresses and notification recipients included; UCM's Instance management preset still carries it |
+| `admin:settings`, `write:settings` | refused | changing the settings; on UCM 3.1 to 3.4 a database switch copies the whole database to an address of the caller's choice |
+| `read:apikeys`, `write:apikeys` | refused | listing, creating and revoking the other keys of the account |
+| `admin:system` | refused | downloading and restoring backup archives, and the rest of the instance's administration |
+| `*`, `admin:*`, `read:*`, `write:*`, `*:settings` | refused | everything their family covers |
+
+The column on the right is what UCM documents for each scope ([Managing several instances](https://github.com/NeySlim/ultimate-ca-manager/blob/main/docs/MANAGING_INSTANCES.md)). The console tells the generation of an instance by its answers (see [Two generations of UCM](#two-generations-of-ucm)), and the two differ:
+
+- **UCM 3.5 and later.** A key reaches its scopes and nothing more: the routes of its owner's account answer only a signed-in session, a key without `read:apikeys` or `write:apikeys` neither lists nor creates keys, a key stops with the key it came from, and no key reaches the database routes. With the scopes the console admits, a key reads no private key of a CA, downloads or restores no backup archive, and changes no setting.
+- **UCM 3.1 to 3.4.** A key reaches more than its scopes, and nothing in the key says so: whatever its scopes, it reads its owner's account (profile, sessions, activity), lists the account's keys and can create others, which stay valid when it is revoked. What such keys reach is not bounded by the console. The console accepts such an instance with a warning (`legacy_instance`); update it to 3.5 or later.
 
 ## Access policy
 
@@ -100,7 +132,7 @@ Every route declares its minimal role, its scope and whether it needs a fresh se
 
 ## Roles and scopes
 
-Three fixed roles, one per operator: `fleet_viewer` reads; `fleet_operator` can do everything a `fleet_viewer` can, and will act on instances; `console_admin` sees every instance and administers the console. `GET /api/v1/roles` gives the roles and what each may do.
+Three fixed roles, one per operator: `fleet_viewer` reads; `fleet_operator` can do everything a `fleet_viewer` can, and asks for a poll of an instance and acknowledges alerts; `console_admin` sees every instance and administers the console. `GET /api/v1/roles` gives the roles and what each may do.
 
 A `fleet_viewer` or `fleet_operator` sees only the instances of their scope: the whole fleet, the instances carrying at least one of a set of labels, or a list of instances. The scope is read from the database at every request, so a label added to an instance, or a changed scope, takes effect at the next request. An operator with no scope recorded sees no instance; an empty scope cannot be saved.
 
@@ -124,7 +156,7 @@ Named operators, each with a password and a second factor. The second factor (TO
 - **Rate limit.** Each address may make 30 sign-in or second-factor attempts per minute, failed or not; beyond that it gets `rate_limited` with `Retry-After`.
 - **Step-up.** An action that needs a fresh code reads it from the header `X-Fresh-Code`: a TOTP code or a backup code, spent by the check. A missing or wrong code refuses the action before it runs, so nothing changes.
 
-The client address used for the lockout and the rate limit is the one the access list sees (see above, with `CONSOLE_TRUSTED_PROXIES`); an IPv6 client is counted by its /64 prefix, since one host can hold the whole prefix. Parallel attempts are counted one after the other: the threshold holds however many arrive together. No password, code, TOTP secret or session id is written to a log or to the audit journal; the temporary password and the backup codes appear only in the one response that creates them.
+The client address used for the lockout and the rate limit is the one the access list sees (see above, with `CONSOLE_TRUSTED_PROXIES`); an IPv6 client is counted by its /64 prefix, since one host can hold the whole prefix. Parallel attempts are counted one after the other: the threshold holds however many arrive together. No password, code, TOTP secret or session id is written to a log or to the audit log; the temporary password and the backup codes appear only in the one response that creates them.
 
 ## Logs
 
@@ -150,14 +182,48 @@ Each entry carries the hash of the entry before it and its own hash: SHA-256 of 
 
 `POST /api/v1/audit/verify` walks the whole chain and answers with the first rank at fault and the reason (`missing`, `broken_link`, `altered`, `beyond_head`). The JSON export (`GET /api/v1/audit/export.json`) carries the entries, the starting hash and the head: the chain can be checked again from that file alone, away from the console. In the CSV export, a cell that a spreadsheet would run as a formula (starting with `=`, `+`, `-`, `@`, a tab or a line break) is prefixed with `'`. Both exports are themselves entries of the log.
 
+### Limits
+
+The chain proves that the log was not edited, cut or reordered in part. It does not stop someone who holds the database from rewriting the whole chain and its head: keep exports outside the console host and compare their head with a later export to detect that.
+
 ## Reports
 
 A report leaves the console as a file, so it is bounded where the screens are: whoever produces one gets the instances of their own scope, or of one label of it, never more, and a label outside the scope is refused like a label that does not exist. Any role may produce the four reports on instances; `console_activity`, which counts what operators did, is for `console_admin` only. A report holds what the console computed (verdicts, counts, dates, names and addresses of the instances in scope), never a log line, a key or an answer of an instance. Each file produced is written to the audit log with its nature, scope, period and format; the preview is not. In the PDF every string is drawn as text with the embedded fonts: no markup, no link, no image, no network access and no file named by data is ever handed to the PDF library. In the CSV, a cell a spreadsheet would run as a formula is prefixed with `'`, as in the audit export. See [REPORTS.md](REPORTS.md).
 
 ## What the console keeps over time
 
-Besides the state of each instance and its 30 days of transitions (`collector.retention_days`), the console keeps one row per instance and UTC day in `daily_aggregates`, for 13 months (396 days): the number of polls and answers, the version running at the last poll and whether it was current, the age in hours of the oldest newest-backup seen that day and whether it met the objective applied (and that objective), the worst verdict of each dimension, and the seconds of the day found available, unavailable or not read (migration 010). It holds numbers, booleans, a version number and verdicts only: no CA name, health message or raw answer. A day the console did not poll has no row. The collector that holds the lease purges older rows every hour, and the rows go with their instance when it is removed. The rows still say when an instance was up to date; keep the volume of the database encrypted.
+Besides the state of each instance and its 30 days of transitions (`collector.retention_days`), the console keeps one row per instance and UTC day in `daily_aggregates`, for 13 months (396 days): the number of polls and answers, the version running at the last poll and whether it was current, the age in hours of the oldest newest-backup seen that day and whether it met the objective applied (and that objective), the worst verdict of each dimension, and the seconds of the day found available, unavailable or not read (migration 010). It holds numbers, booleans, a version number and verdicts only: no CA name, health message or raw answer. A day the console did not poll has no row. The collector that holds the lease purges older rows every hour. Closed alerts are kept for the same 13 months. The audit log is never purged.
 
-### Limits
+Together, these rows are a map of the fleet: which instance runs behind, which is not backed up, which console key ends soon, and since when. Whoever reads the database reads it, without any key. Keep the volume of the database encrypted, and its backups as well.
 
-The chain proves that the log was not edited, cut or reordered in part. It does not stop someone who holds the database from rewriting the whole chain and its head: keep exports outside the console host and compare their head with a later export to detect that.
+Removing an instance erases every row the console kept about it, its key, labels, state, history, causes, alerts and aggregates; only the audit log keeps the entries that name it.
+
+## What a compromise is worth
+
+| What is taken | What it gives | What it does not give |
+|---|---|---|
+| The database alone (a file, a dump, a copy of the volume without the key) | the inventory, the last state and posture of every instance, 13 months of aggregates, alerts, the audit log, the operators' names and e-mail addresses, their password hashes | an API key of an instance or a second-factor secret: both are sealed under the console key |
+| The console key alone (`master.key` or `CONSOLE_KEY_ENCRYPTION_KEY`) | nothing: it only opens values of the database | |
+| The database and the console key, or the running console | in addition, the API key of every instance in clear, and what each one can do on its instance ([What the key can do](#what-the-key-can-do)) from the networks the key is restricted to; the operators' second-factor secrets | on UCM 3.5 and later, a private key of a CA, a backup archive or a change of setting on any instance |
+| The password of an operator | nothing once the second factor is set up: every sign-in asks for it. A temporary password not used yet opens the steps that replace it and set up a second factor, so give it by a channel you trust | the second factor of an account that has one |
+| An operator account (password and second factor) | what its role allows on the instances of its scope: reading for `fleet_viewer`, and for `fleet_operator` also "Poll now" and acknowledging alerts | the API key of an instance (no route answers with it), the instances outside its scope, the administration |
+| A `console_admin` account (password and second factor) | every instance, operators and their scopes, labels, objectives, settings, the audit log, adding and removing instances | the API key of an instance; sending an existing key to another server, since a change of address or trust mode erases it |
+
+Keep the database and the console key apart, in backups too: one without the other gives no secret. On UCM 3.1 to 3.4 the third line gives more, as [What the key can do](#what-the-key-can-do) says.
+
+## Cutting the console off from an instance
+
+- **From the console.** Remove the instance ([ADMIN_GUIDE.md](ADMIN_GUIDE.md#removing-an-instance)): the console asks the instance to revoke its key, then erases its copy. When the instance does not answer, the answer gives the prefix of the key to revoke by hand.
+- **From the instance, without the console.** Revoke the console's key in My account, API keys, on the account that owns it. Every later request of the console is refused: the instance turns `auth_failed` in the console. On UCM 3.5 and later the revocation also stops every key created through it; on 3.1 to 3.4 such keys stay valid, so review the keys of the account and revoke those nobody created on purpose.
+- **What a restore of the instance undoes.** A backup taken before the revocation and restored as a replacement, UCM's default, brings the revoked key back; a merge keeps a revocation made since the archive. After such a restore, revoke the key again. Disabling the account that owns the key is no lasting cut either: a restore can enable it again. See [Restoring backups](https://github.com/NeySlim/ultimate-ca-manager/blob/main/docs/ADMIN_GUIDE.md#restoring-backups) in UCM's administration guide.
+
+## Not in this version
+
+- Signing in through an OpenID Connect provider: every operator signs in with a password and the console's second factor.
+- Sending alerts by e-mail or webhook: alerts are read in the interface and through the API, and nothing leaves the console.
+- A backup of the console of its own: back up the volume and the console key apart, as [INSTALL.md](INSTALL.md#docker) says.
+- Actions on the instances: `write:backups` and `write:updates` are admitted on a key and not used.
+
+## Reporting a vulnerability
+
+Do not open a public issue. Report it privately through [GitHub Security Advisories](https://github.com/NeySlim/ultimate-ca-manager/security/advisories/new) of UCM, naming UCM Console and its version, with the steps to reproduce and the impact as you see it. UCM's [security policy](https://github.com/NeySlim/ultimate-ca-manager/blob/main/SECURITY.md) says what to expect.

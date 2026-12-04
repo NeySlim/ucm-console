@@ -107,7 +107,7 @@ The bench proves against real UCM instances what the tests with fake instances a
 | `stable` | 3.4, the latest stable release | SQLite | one node |
 | `pg` | 3.4 | PostgreSQL | one node |
 | `ha` | 3.4 | PostgreSQL | two nodes behind HAProxy |
-| `next` | the 3.5 series | SQLite | one node |
+| `next` | 3.5, or a build of UCM's development branch | SQLite | one node |
 | `legacy` | 3.0, not supported | SQLite | one node |
 
 `next` runs the image named by `CONSOLE_UCM_DEV_IMAGE` (a build of UCM's development branch), else the published 3.5. When a new stable release is out, its number goes into the plan.

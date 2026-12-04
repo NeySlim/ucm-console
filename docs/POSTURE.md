@@ -30,7 +30,25 @@ A block the instance returns as `null` (its database does not answer) or a field
 
 ## Rules and thresholds
 
-The thresholds are named constants of `backend/ucm_console/posture/rules.py`.
+The thresholds are named constants of `backend/ucm_console/posture/rules.py`; a test holds this table equal to them.
+
+### Thresholds
+
+| Threshold | Value |
+|---|---|
+| Console key expiring soon | 14 days |
+| Instance TLS certificate expiring soon | 45 days |
+| CA expiring, action | 90 days |
+| CA expiring, watch | 365 days |
+| Default backup objective | 168 hours (7 days) |
+| Preset objective of `env:production` | 24 hours |
+| Longest backup objective | 87600 hours (10 years) |
+| Builds behind for a watch | 1 |
+| Builds behind for an action | 2 or more |
+| Expiry horizons | 30, 90 and 365 days |
+| Default expiry horizon | 90 days |
+
+### Verdicts by dimension
 
 | Dimension | `ok` | `watch` | `action` |
 |---|---|---|---|

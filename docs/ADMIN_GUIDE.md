@@ -8,7 +8,7 @@ On the host of the console, with the same environment as the service (`CONSOLE_D
 python -m ucm_console create-admin --username <name> [--display-name "<name shown>"] [--email <address>]
 ```
 
-The command applies the pending migrations, creates a `console_admin` and prints a temporary password once, on its standard output only. At the first sign-in, that person chooses a password of their own, then sets up the second factor and receives ten backup codes. The audit journal records the creation with the actor `cli`.
+The command applies the pending migrations, creates a `console_admin` and prints a temporary password once, on its standard output only. At the first sign-in, that person chooses a password of their own, then sets up the second factor and receives ten backup codes. The audit log records the creation with the actor `cli`.
 
 The same command restores access when no administrator can sign in: it creates a new `console_admin`, never changes an existing account, and refuses a name that is taken.
 
@@ -32,7 +32,7 @@ Administration, Roles and scopes shows the three fixed roles and what each may d
 | Role | Can |
 |---|---|
 | `fleet_viewer` | read what the console shows, manage their own account |
-| `fleet_operator` | as `fleet_viewer`, and act on instances (later versions) |
+| `fleet_operator` | as `fleet_viewer`, and asks for a poll of an instance and acknowledges alerts |
 | `console_admin` | everything, including operators, labels, console settings and the audit log |
 
 A `fleet_viewer` or `fleet_operator` sees only the instances of their scope; a `console_admin` sees them all, whatever scope is recorded for them. A scope is one of:
@@ -112,7 +112,7 @@ When the instance reports another `instance_id` (a reinstallation), "Review the 
 
 ## Removing an instance
 
-"Remove" asks for the name of the instance, typed exactly as it is, and a fresh code; the button stays unavailable until both are given. The console asks the instance to revoke the console's key, then deletes its copy of the key and everything it kept about the instance (labels, and the state history of later versions); nothing on the instance is deleted. If the instance does not answer, the removal goes on and the answer says so with the prefix of the key: revoke that key on the instance yourself. The audit log keeps the removal and how the revocation went. A removal refused because another change came first (`changed`) has already revoked the key on the instance: load the instance again and remove it again.
+"Remove" asks for the name of the instance, typed exactly as it is, and a fresh code; the button stays unavailable until both are given. The console asks the instance to revoke the console's key, then deletes its copy of the key and everything it kept about the instance (labels, state and its history, causes, alerts and daily aggregates); only the audit log keeps the entries that name it, and nothing on the instance is deleted. If the instance does not answer, the removal goes on and the answer says so with the prefix of the key: revoke that key on the instance yourself. The audit log keeps the removal and how the revocation went. A removal refused because another change came first (`changed`) has already revoked the key on the instance: load the instance again and remove it again.
 
 ## Instance states
 
@@ -161,6 +161,7 @@ Administration, Console settings groups what the console's own settings change; 
 | `sign_in.lockout_minutes` | (API only) | 15 | 1 to 1440 | window in which failures are counted, and length of the lock |
 | `collector.period_seconds` | Poll every (seconds) | 60 | 10 to 3600 | how often each instance is polled (each interval drawn within 10 % of it) |
 | `collector.retention_days` | Keep state history for (days) | 30 | 1 to 3650 | how long the history of state changes is kept |
+| `posture.legacy_warning` | (API only) | off | on or off | flags UCM 3.1 to 3.4 in the console link (`legacy_instance`, a watch) |
 
 The page refuses, before sending, an access list that would leave out the address the console sees for your own session, and the server refuses it as well (`would_lock_out`). About shows the version of the console and where its encryption key was read (the key file or the environment, both outside the database), never the key. The same settings are changed with `PUT /api/v1/settings` (see [API.md](API.md)).
 
@@ -170,7 +171,7 @@ The network access list is described in [SECURITY.md](SECURITY.md); if it locks 
 
 The Audit log, open to `console_admin` only, lists what was done through the console, newest first: when, by which operator, the action, its target (an instance, a label or an operator), the outcome (succeeded, failed or refused) and the client address. A search covers operator, action, address, browser, instance and details; filters choose one action or one outcome. Selecting an action opens the whole entry as text: its browser, details, chain hash and the hash of the entry before it.
 
-**Verify the chain** checks every entry from the first one: the page says how many entries were verified, or names the first entry at fault, which opens in one click. **Export the log** downloads as CSV the entries that the search and filters of the page keep (cells that a spreadsheet would run as a formula are neutralised); **JSON** downloads the whole journal, whatever the filters, in a form that can be verified away from the console. Verifications and exports are entries of the log themselves. Nothing in the console edits or deletes an entry.
+**Verify the chain** checks every entry from the first one: the page says how many entries were verified, or names the first entry at fault, which opens in one click. **Export the log** downloads as CSV the entries that the search and filters of the page keep (cells that a spreadsheet would run as a formula are neutralised); **JSON** downloads the whole log, whatever the filters, in a form that can be verified away from the console. Verifications and exports are entries of the log themselves. Nothing in the console edits or deletes an entry.
 
 ## Your account
 
