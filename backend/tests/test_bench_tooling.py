@@ -284,6 +284,38 @@ def test_summary_names_the_generations_of_the_plan_and_the_lock(tmp_path):
     assert "Legacy generation (3.1, 3.4) and the refused 3.0" in out
 
 
+def test_summary_without_a_refused_version_says_nothing_of_one(tmp_path):
+    root = tmp_path / "root"
+    (root / "scripts/bench").mkdir(parents=True)
+    (root / "scripts/ci").mkdir()
+    for rel in ("scripts/bench/compose.py", "scripts/bench/images.lock", "scripts/ci/bench-summary.sh"):
+        (root / rel).write_text((REPO / rel).read_text())
+    plan = json.loads((REPO / "scripts/bench/plan.json").read_text())
+    plan["instances"] = [i for i in plan["instances"] if i["image"] != "3.0"]
+    (root / "scripts/bench/plan.json").write_text(json.dumps(plan))
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log = tmp_path / "bench.log"
+    log.write_text("[00:00:00] bench: prefix p; instances: old=3.1/sqlite, next=dev/sqlite\n")
+    out = subprocess.run(["bash", str(root / "scripts/ci/bench-summary.sh"), str(log)], capture_output=True, text=True, timeout=60)
+    assert out.returncode == 0, out.stderr
+    assert "Legacy generation (3.1, 3.4):" in out.stdout and "refused" not in out.stdout
+
+
+def test_summary_never_pulls_to_read_a_version(tmp_path):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "docker").write_text('#!/bin/sh\nprintf "%s " "$@" >> "$FAKE_DOCKER_LOG"\n')
+    (bin_dir / "docker").chmod(0o755)
+    log = tmp_path / "bench.log"
+    log.write_text("[00:00:00] bench: prefix p; instances: next=dev/sqlite\n")
+    calls = tmp_path / "calls.txt"
+    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "FAKE_DOCKER_LOG": str(calls)}
+    subprocess.run(["bash", str(REPO / "scripts/ci/bench-summary.sh"), str(log), "local/dev:x"], env=env,
+                   capture_output=True, text=True, timeout=60, check=True)
+    assert "run --rm --pull never" in calls.read_text()
+
+
 def test_summary_names_the_version_behind_latest(tmp_path):
     out = _summary(tmp_path / "a", "neyslim/ultimate-ca-manager:latest", label="3.9.2")
     assert "neyslim/ultimate-ca-manager:latest (UCM 3.9.2)" in out
