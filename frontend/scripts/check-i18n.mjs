@@ -1,11 +1,18 @@
 #!/usr/bin/env node
-// Checks the interface's strings: the same keys and parameters in en and fr, every key the code names
+// Checks the interface's strings: the same keys, parameters and plural forms in every language, every key the code names
 // exists, every key exists because the code names it, no em dash in any text.
 // Keys are named in full in the code ('zone:path.to.key'); a plural key `x_one`/`x_other` is used as `x`.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
+export const LANGUAGES = ['en', 'fr', 'de', 'es', 'it', 'ja', 'pt', 'ru', 'uk', 'zh']
+// The plural forms each language writes for a counted key (CLDR cardinal categories a whole count can take)
+export const PLURAL_FORMS = {
+  en: ['one', 'other'], fr: ['one', 'other'], de: ['one', 'other'], es: ['one', 'other'], it: ['one', 'other'],
+  pt: ['one', 'other'], ru: ['one', 'few', 'many', 'other'], uk: ['one', 'few', 'many', 'other'], ja: ['other'], zh: ['other'],
+}
+const FORM = /_(zero|one|two|few|many|other)$/
 const REQUIRED = ['en', 'fr']
 const EM_DASH = '—'
 const CODE = /\.(jsx?|mjs)$/
@@ -35,7 +42,7 @@ const params = (text) => [...String(text).matchAll(/\{\{\s*([\w.]+)[^}]*\}\}/g)]
 const base = (key) => key.replace(/_(zero|one|two|few|many|other)$/, '')
 
 /** Returns the list of problems found in `localesDir` (locales/<lang>/<zone>.json) and the code of `srcDir`. */
-export function checkI18n({ localesDir, srcDir }) {
+export function checkI18n({ localesDir, srcDir, required = REQUIRED }) {
   const errors = []
   const strings = {}
   for (const lang of readdirSync(localesDir).sort()) {
@@ -57,19 +64,51 @@ export function checkI18n({ localesDir, srcDir }) {
       }
     }
   }
-  for (const lang of REQUIRED) {
+  for (const lang of required) {
     if (!strings[lang]) errors.push(`no ${lang} locale`)
   }
+  // A key is counted when English writes it in plural forms; each language then writes its own forms
+  const groups = (map) => {
+    const out = new Map()
+    for (const [key, text] of map) {
+      const name = base(key)
+      const form = FORM.test(key) ? key.match(FORM)[1] : null
+      if (!out.has(name)) out.set(name, new Map())
+      out.get(name).set(form, text)
+    }
+    return out
+  }
   const en = strings.en || new Map()
-  for (const lang of REQUIRED.filter((l) => l !== 'en' && strings[l])) {
-    const other = strings[lang]
-    for (const [key, text] of en) {
-      if (!other.has(key)) errors.push(`${lang}: missing ${key}`)
-      else if (params(text) !== params(other.get(key))) errors.push(`${lang}: ${key} has other parameters than en`)
+  const enGroups = groups(en)
+  for (const lang of Object.keys(strings).filter((l) => l !== 'en')) {
+    if (!PLURAL_FORMS[lang]) errors.push(`${lang}: not a language of the console`)
+    const other = groups(strings[lang])
+    for (const [name, forms] of enGroups) {
+      const mine = other.get(name)
+      if (!mine) {
+        errors.push(`${lang}: missing ${name}`)
+        continue
+      }
+      const counted = forms.has('other')
+      const want = counted ? (PLURAL_FORMS[lang] || ['one', 'other']) : [null]
+      for (const f of want) {
+        if (!mine.has(f)) errors.push(`${lang}: missing ${name}${f ? `_${f}` : ''}`)
+      }
+      for (const f of mine.keys()) {
+        if (!want.includes(f)) errors.push(`${lang}: ${name}${f ? `_${f}` : ''} is not a plural form of ${lang}`)
+      }
+      const ref = params(forms.get(counted ? 'other' : null))
+      for (const [f, text] of mine) {
+        if (want.includes(f) && params(text) !== ref) errors.push(`${lang}: ${name}${f ? `_${f}` : ''} has other parameters than en`)
+      }
     }
-    for (const key of other.keys()) {
-      if (!en.has(key)) errors.push(`${lang}: ${key} is not in en`)
+    for (const name of other.keys()) {
+      if (!enGroups.has(name)) errors.push(`${lang}: ${name} is not in en`)
     }
+  }
+  // English itself writes the forms English has
+  for (const [name, forms] of enGroups) {
+    if (forms.has('other') && !PLURAL_FORMS.en.every((f) => forms.has(f))) errors.push(`en: ${name} lacks a plural form`)
   }
   const zones = new Set([...en.keys()].map((k) => k.split(':')[0]))
   for (const lang of Object.keys(strings)) for (const k of strings[lang].keys()) zones.add(k.split(':')[0])
@@ -94,7 +133,9 @@ export function checkI18n({ localesDir, srcDir }) {
 const self = fileURLToPath(import.meta.url)
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === pathToFileURL(self).href) {
   const root = path.resolve(path.dirname(self), '..')
-  const errors = checkI18n({ localesDir: path.join(root, 'src/i18n/locales'), srcDir: path.join(root, 'src') })
+  // --all: the ten languages must be there (the check run once the translations are written)
+  const required = process.argv.includes('--all') ? LANGUAGES : REQUIRED
+  const errors = checkI18n({ localesDir: path.join(root, 'src/i18n/locales'), srcDir: path.join(root, 'src'), required })
   for (const e of errors) console.error(e)
   if (errors.length) {
     console.error(`check-i18n: ${errors.length} problem(s)`)

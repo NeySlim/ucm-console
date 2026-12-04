@@ -52,7 +52,11 @@ The families (Atelier, Aurore) and modes (System, Dark, Light) are UCM's, applie
 
 Strings live in `src/i18n/locales/<language>/<zone>.json`, one file per zone (`shell`, `common`, then one per page zone). A new file is loaded without editing `src/i18n/index.js`. The code names every key in full, with its zone: `t('shell:nav.overview')`, never a key built at run time; a map of keys (`{ up: 'common:state.up' }`) is the way to pick one by value.
 
-`npm run check:i18n` fails when a key of `en` is missing in `fr` or holds other `{{parameters}}`, when the code names a key that has no English text, when a key is never named by the code, or when a text holds an em dash. English and French are complete; other languages show English until they are translated. In French, a certification authority is an "AC".
+`npm run check:i18n` fails when a key of `en` is missing in another language or holds other `{{parameters}}`, when a counted key lacks a plural form of the language (`one` and `other` for en, fr, de, es, it and pt; `one`, `few`, `many` and `other` for ru and uk; `other` alone for ja and zh), when the code names a key that has no English text, when a key is never named by the code, or when a text holds an em dash. `npm run check:i18n -- --all` also demands the ten languages. In French, a certification authority is an "AC".
+
+### Adding a language
+
+The console speaks the ten languages of UCM: en, fr, de, es, it, ja, pt, ru, uk, zh. A language is offered only when complete: `src/i18n/index.js` leaves out of the menu (and of language detection) one that lacks a key or a zone of English, and `reports/texts.py` does the same for `lang` and `Accept-Language`. To write one, add `frontend/src/i18n/locales/<language>/<zone>.json` for every zone of `en` and `backend/ucm_console/reports/locales/<language>.json`, keeping keys, `{{parameters}}` (`{parameters}` in the reports) and plural forms as above, then run `npm run check:i18n -- --all`, the backend `tests/test_reports_locale.py` and `e2e/languages.spec.js`. The PDF fonts cover the ten languages (`backend/ucm_console/reports/fonts/`); a missing glyph is a code change, not a translation one.
 
 ## Styles copied from UCM
 

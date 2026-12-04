@@ -24,9 +24,10 @@ See [docs/INSTALL.md](docs/INSTALL.md) for PostgreSQL, your own certificate, a r
 - **Backups**: each instance's newest archive against the backup objective of its labels (7 days by default, 24 hours preset for `env:production`).
 - **Versions**: the release each instance runs against the current one of its update channel.
 - **Alerts**: one per cause to handle, opened once the cause lasts, acknowledged by an operator and closed when the instance says the cause is gone.
-- **Reports** in PDF and CSV for people who do not sign in (fleet posture, expiry forecast, backup evidence, release currency, console activity), for a scope and a month, in English or French.
+- **Reports** in PDF and CSV for people who do not sign in (fleet posture, expiry forecast, backup evidence, release currency, console activity), for a scope and a month, in the languages of the interface.
 - **Roles by scope**: named operators with a password and a mandatory second factor, as `fleet_viewer`, `fleet_operator` or `console_admin`, the first two limited to the instances of their labels or list; every sensitive change asks for a fresh code.
 - **Audit**: every change made through the console in a chained log that finds an edited, missing or reordered entry, with CSV and JSON exports.
+- **Languages**: the interface and the reports in the ten languages of UCM: English, French, German, Spanish, Italian, Japanese, Portuguese, Russian, Ukrainian and Chinese.
 
 ## Supported UCM versions
 
