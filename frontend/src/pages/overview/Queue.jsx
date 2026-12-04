@@ -38,21 +38,31 @@ function ReviewAction({ line, action, onChanged }) {
   )
 }
 
+// causes whose title carries each instance's own duration: one line per cause, titled by the oldest
+const TIMED = new Set(['down', 'safe_mode'])
+const startedAgo = (line, now) => sinceSeconds(line.params?.since ?? line.since, now)
+
 /**
- * The server's lines (one per instance and cause) folded into one per cause: same verdict and same words; kept
- * in the order of each cause's first line, aged by its oldest instance.
+ * The server's lines (one per instance and cause) folded into one per cause: same verdict and same words (or,
+ * for a timed cause, the same verdict, dimension and nature); kept in the order of each cause's first line, aged
+ * by its oldest instance.
  */
 function byCause(t, lines, now) {
   const causes = new Map()
   for (const line of lines) {
     const shown = cause(t, line, now)
-    const key = [line.verdict, line.dimension, line.nature, shown.title, shown.detail ?? ''].join('\u0000')
+    const words = TIMED.has(line.nature) ? [] : [shown.title, shown.detail ?? '']
+    const key = [line.verdict, line.dimension, line.nature, ...words].join('\u0000')
     const seen = causes.get(key)
     const since = sinceSeconds(line.since, now)
     if (!seen) causes.set(key, { line, shown, lines: [line], since })
     else {
       seen.lines.push(line)
       if (since != null && (seen.since == null || since > seen.since)) seen.since = since
+      if (TIMED.has(line.nature) && (startedAgo(line, now) ?? -1) > (startedAgo(seen.oldest ?? seen.line, now) ?? -1)) {
+        seen.oldest = line
+        seen.shown = cause(t, line, now)
+      }
     }
   }
   return [...causes.values()]

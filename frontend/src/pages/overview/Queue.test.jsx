@@ -93,6 +93,22 @@ describe('Queue', () => {
     expect(within(rows[1]).queryByText(/instances$/)).toBeNull()
   })
 
+  it('instances down or in safe mode for different times make one line, aged by the oldest', () => {
+    const lines = [
+      line('down', { instance_id: 4, name: 'Edge container', params: { since: '2026-12-03T18:00:00+00:00' } }),
+      line('down', { instance_id: 7, name: 'Client B', params: { since: '2026-12-03T15:00:00+00:00' } }),
+      line('safe_mode', { instance_id: 3, name: 'Branch office', params: { since: '2026-12-03T17:00:00+00:00' } }),
+      line('safe_mode', { instance_id: 6, name: 'Client A, recovery site', params: { since: '2026-12-03T18:00:00+00:00' } }),
+    ]
+    renderWithSession(<Queue lines={lines} now={NOW} />, viewer)
+    const rows = [...document.querySelectorAll('.queue li[data-cause]')]
+    expect(rows).toHaveLength(2)
+    expect(within(rows[0]).getByText('2 instances')).toBeInTheDocument()
+    expect(within(rows[0]).getByText(/^Unreachable for 3 h/)).toBeInTheDocument()
+    expect(within(rows[1]).getByText('2 instances')).toBeInTheDocument()
+    expect(within(rows[1]).getByText(/^In safe mode for 1 h/)).toBeInTheDocument()
+  })
+
   it('a cause on several instances points to each instance, not to one of them', () => {
     const lines = [line('link_auth_failed', { dimension: 'link', instance_id: 3, name: 'Branch office' }), line('link_auth_failed', { dimension: 'link' })]
     renderWithSession(<Queue lines={lines} now={NOW} />, viewer)
