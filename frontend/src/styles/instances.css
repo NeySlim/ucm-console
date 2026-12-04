@@ -20,6 +20,8 @@
 .inst-grid { align-items: start; }
 .last-poll { display: block; }
 .tbl [data-read] { display: inline-block; min-width: 7ch; }
+/* a version kept from an earlier answer: its clock on the same line */
+.tbl [data-kept] svg { display: inline-block; width: 12px; height: 12px; margin-left: 4px; vertical-align: -1px; }
 .inst-history li { align-items: center; }
 .inst-history .nw { white-space: nowrap; font-size: 12px; }
 .inst-history .d { margin-top: 2px; overflow-wrap: anywhere; }

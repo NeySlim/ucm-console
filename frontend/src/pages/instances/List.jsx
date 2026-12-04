@@ -174,7 +174,7 @@ export default function List() {
         ),
       },
       { key: 'state', label: t('instances:col.state'), render: (x) => <StatePill state={x.state?.state ?? 'unknown'} /> },
-      { key: 'version', label: t('instances:col.version'), render: (x) => <VersionCell x={x} /> },
+      { key: 'version', label: t('instances:col.version'), className: 'nw', render: (x) => <VersionCell x={x} /> },
       { key: 'mode', label: t('instances:col.mode'), className: 'nw', render: (x) => (dataOf(x.state) ? modeText(t, dataOf(x.state), x) : '–') },
       { key: 'package', label: t('instances:col.package'), render: (x) => familyText(t, familyOf(dataOf(x.state))) ?? '–' },
       { key: 'database', label: t('instances:col.database'), className: 'nw', render: (x) => databaseText(dataOf(x.state)) ?? '–' },
