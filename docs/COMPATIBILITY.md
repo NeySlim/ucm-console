@@ -33,4 +33,6 @@ These points are read in UCM's code and not played by the bench:
 
 ## Versions verified
 
-The bench plays UCM 3.1, UCM 3.4 on SQLite, on PostgreSQL and as a two-node cluster behind a load balancer, the development series of UCM 3.5, and UCM 3.0 for its refusal.
+The bench plays UCM 3.1, UCM 3.4 on SQLite, on PostgreSQL and as a two-node cluster behind a load balancer, UCM 3.5 (the development series locally, the published image in the CI), and UCM 3.0 for its refusal.
+
+The CI plays the same plan with the published images of UCM 3.0, 3.1, 3.4 and 3.5, each pulled by the digest of `scripts/bench/images.lock`: UCM 3.5 runs as the plan's `dev` instance, so the recent generation is covered there. The oldest version outside the refusal case is checked against the minimum of the table above. Every night the bench is played again with the latest published UCM image in place of the 3.5 digest, and the job summary of each run lists the versions it played.

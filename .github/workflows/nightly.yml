@@ -1,0 +1,33 @@
+name: Nightly bench
+
+# The bench against the latest published UCM image, to see a break of the contract before a user does.
+# Its failure blocks no push: nothing here is a required check.
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  latest-ucm:
+    name: Bench (latest published UCM)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Bench with the dev instance on the latest image
+        shell: bash
+        env:
+          BENCH_REQUIRED: '1'
+          CONSOLE_UCM_DEV_IMAGE: neyslim/ultimate-ca-manager:latest
+        run: bash scripts/ci/bench.sh 2>&1 | tee "$RUNNER_TEMP/bench.log"
+
+      - name: Versions played
+        if: always()
+        run: bash scripts/ci/bench-summary.sh "$RUNNER_TEMP/bench.log" "the latest published image" | tee -a "$GITHUB_STEP_SUMMARY"
