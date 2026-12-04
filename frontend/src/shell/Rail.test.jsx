@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react'
 import Rail from './Rail.jsx'
 import TopBar from './TopBar.jsx'
 import { renderWithSession, sessionOf } from '../test-utils.jsx'
+import i18n from '../i18n/index.js'
 
 const COLLECTOR = { state: 'running', last_round_at: new Date(Date.now() - 12000).toISOString(), period_seconds: 60, instances: { answering: 8, total: 12 } }
 
@@ -58,6 +59,21 @@ describe('Rail', () => {
     expect(screen.queryByRole('search')).toBeNull()
     expect(screen.queryByRole('searchbox')).toBeNull()
     expect(container.querySelector('a[href="/trust"], a[href="/compliance"], a[href="/campaigns"], a[href="/search"]')).toBeNull()
+  })
+
+  it('the freshness agrees with the number of instances that answer', async () => {
+    const session = sessionOf('console_admin')
+    const one = { ...COLLECTOR, instances: { answering: 1, total: 2 } }
+    await i18n.changeLanguage('fr')
+    try {
+      const { unmount } = renderWithSession(<TopBar operator={session.operator} collector={one} menuOpen={false} onToggleMenu={() => {}} />, { session })
+      expect(screen.getByText(/^1 instance sur 2 répond · lu /)).toBeInTheDocument()
+      unmount()
+      renderWithSession(<TopBar operator={session.operator} collector={COLLECTOR} menuOpen={false} onToggleMenu={() => {}} />, { session })
+      expect(screen.getByText(/^8 instances sur 12 répondent · lu /)).toBeInTheDocument()
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 
   it('marks the current entry', () => {

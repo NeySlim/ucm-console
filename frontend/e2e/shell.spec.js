@@ -96,7 +96,7 @@ test('theme, mode, language and scope survive a reload', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'light')
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
   await expect(page.getByRole('button', { name: /Périmètre/ })).toContainText('client:a')
-  await expect(page.getByText('1 instances sur 2 répondent')).toBeVisible()
+  await expect(page.getByText('1 instance sur 2 répond')).toBeVisible()
 })
 
 test('a session that is not active goes to sign-in', async ({ page }) => {

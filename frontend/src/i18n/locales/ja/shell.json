@@ -33,7 +33,7 @@
   "lastRound": "最終ラウンド {{ago}}",
   "every": "{{seconds}} 秒ごと",
   "version": "UCM Console {{version}}",
-  "fresh": "{{n}} 件中 {{ans}} 件のインスタンスが応答 · 取得 {{ago}}",
+  "fresh_other": "{{n}} 件中 {{count}} 件のインスタンスが応答 · 取得 {{ago}}",
   "freshTip": "表示内容はすべて、各インスタンスが直近のポーリングで返した値です",
   "language": "言語",
   "theme": "テーマ",

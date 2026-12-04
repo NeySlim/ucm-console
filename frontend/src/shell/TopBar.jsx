@@ -18,7 +18,7 @@ export default function TopBar({ operator, collector, now, menuOpen, onToggleMen
       {fresh ? (
         <div className="fresh" title={t('shell:freshTip')}>
           <span className={`led${LED[collector.state] ?? ''}`} aria-hidden="true" />
-          <span>{t('shell:fresh', { ans: counts.answering, n: counts.total, ago: agoText(t, ((now ?? tick) - at) / 1000) })}</span>
+          <span>{t('shell:fresh', { count: counts.answering, n: counts.total, ago: agoText(t, ((now ?? tick) - at) / 1000) })}</span>
         </div>
       ) : (
         <div className="fresh" />

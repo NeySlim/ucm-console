@@ -33,7 +33,7 @@
   "lastRound": "上一轮 {{ago}}",
   "every": "每 {{seconds}} 秒",
   "version": "UCM Console {{version}}",
-  "fresh": "{{n}} 个实例中 {{ans}} 个应答 · 读取于 {{ago}}",
+  "fresh_other": "{{n}} 个实例中 {{count}} 个应答 · 读取于 {{ago}}",
   "freshTip": "所示内容均为实例在最近一次轮询时的应答",
   "language": "语言",
   "theme": "主题",
