@@ -114,7 +114,7 @@ describe('List', () => {
     answer = ok({ instances: [], total: 0 })
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByText('No instance yet')).toBeInTheDocument()
-    expect(screen.getByText('Create an API key on a UCM instance with the Instance management preset, then add it here.')).toBeInTheDocument()
+    expect(screen.getByText('Create an API key on a UCM instance with read:instance alone, or with the Instance management preset if the console starts backups and updates, then add it here.')).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Add an instance' })).toHaveLength(2)
 
     // a viewer is told to ask for a wider scope, with nothing to click

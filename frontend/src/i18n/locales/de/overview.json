@@ -7,7 +7,7 @@
   "loadErrorCause": "Die Console antwortete {{status}} auf {{request}}.",
   "retry": "Erneut versuchen",
   "emptyTitle": "Noch keine Instanz",
-  "emptyText": "Erstellen Sie auf einer UCM-Instanz einen API-Schlüssel mit der Voreinstellung Instanzverwaltung und fügen Sie sie dann hier hinzu.",
+  "emptyText": "Erstellen Sie auf einer UCM-Instanz einen API-Schlüssel nur mit read:instance oder mit der Voreinstellung Instanzverwaltung, wenn die Console Sicherungen und Updates startet, und fügen Sie sie dann hier hinzu.",
   "emptyViewerTitle": "Keine Instanz in Ihrem Geltungsbereich",
   "emptyViewerText": "Bitten Sie einen Console-Administrator, Ihren Geltungsbereich zu erweitern.",
   "tiles": {

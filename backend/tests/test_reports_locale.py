@@ -137,7 +137,7 @@ def test_unknown_language_falls_back_to_english(admin, monkeypatch, asked):
 
 
 @pytest.mark.parametrize("accept, expected", [
-    ("fr;q=0, en", "en"), ("fr;q=0", "en"), ("fr-FR;q=0.000,de", "en"), ("FR;Q=0", "en"),
+    ("fr;q=0, en", "en"), ("fr;q=0", "en"), ("fr-FR;q=0.000,ko", "en"), ("FR;Q=0", "en"),
     ("en;q=0.1, fr;q=0.9", "fr"), ("fr;q=0.5, en", "en"), ("fr;q=1", "fr"), ("fr;q=oops", "fr"),
 ])
 def test_accept_language_weights(accept, expected):

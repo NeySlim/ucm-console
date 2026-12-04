@@ -77,7 +77,7 @@ test('a key that is too wide is refused with its scopes named', async ({ browser
   const { context, page } = await adminPage(browser, account)
   const dialog = await toKey(page, instance)
   await submitKey(dialog, instance, account)
-  await expect(dialog.getByRole('alert')).toHaveText('This key carries more than the console needs (write:apikeys, admin:*). Create a key with the Instance management preset only.')
+  await expect(dialog.getByRole('alert')).toHaveText('This key carries more than the console needs (write:apikeys, admin:*). Create a key with read:instance alone, or with the Instance management preset if the console starts backups and updates.')
   await expect(dialog.getByRole('button', { name: 'Add the instance' })).toBeDisabled()
   await page.goto('/instances')
   await expect(page.locator(`[data-instance]`)).toHaveCount(0)
