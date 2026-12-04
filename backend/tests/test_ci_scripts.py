@@ -439,3 +439,40 @@ def test_dev_instance_follows_the_newest_tag_of_the_lock(tmp_path):
     assert run("check-bench-images.sh", str(_bench_tree(tmp_path / "a", lock=lock))).returncode == 0
     result = run("check-bench-images.sh", str(_bench_tree(tmp_path / "b", lock="# empty\n")))
     assert result.returncode != 0 and "instance next: image dev has no digest" in result.stderr
+
+
+FAKE_SMOKE_DOCKER = """#!/bin/sh
+echo "$*" >> "$FAKE_DOCKER_ARGS"
+exit 0
+"""
+
+
+def _smoke(tmp_path, image=None):
+    bin_dir = tmp_path / "bin"
+    write(bin_dir / "docker", FAKE_SMOKE_DOCKER)
+    (bin_dir / "docker").chmod(0o755)
+    args = tmp_path / "args.txt"
+    env = {"FAKE_DOCKER_ARGS": str(args), "TMPDIR": str(tmp_path), "CONSOLE_RUN_PREFIX": "smoke-t",
+           "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
+    if image is not None:
+        env["CONSOLE_SMOKE_IMAGE"] = image
+    result = run("image-smoke.sh", env=env)
+    return result, (args.read_text().splitlines() if args.exists() else [])
+
+
+def test_smoke_builds_the_tree_by_default(tmp_path):
+    _, calls = _smoke(tmp_path)
+    assert any(c.startswith("build ") for c in calls) and not any(c.startswith("pull ") for c in calls)
+
+
+def test_smoke_of_a_pushed_digest_plays_that_image_and_builds_nothing(tmp_path):
+    ref = "ghcr.io/o/r@sha256:" + "d" * 64
+    _, calls = _smoke(tmp_path, ref)
+    assert f"pull -q {ref}" in calls and f"tag {ref} smoke-t-console:smoke" in calls
+    assert not any(c.startswith("build ") for c in calls)
+
+
+@pytest.mark.parametrize("ref", ["ghcr.io/o/r:0.1-beta", "ghcr.io/o/r@sha256:abc", "-x@sha256:" + "d" * 64])
+def test_smoke_refuses_an_image_not_named_by_its_digest(tmp_path, ref):
+    result, calls = _smoke(tmp_path, ref)
+    assert result.returncode == 2 and calls == []

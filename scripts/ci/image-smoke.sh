@@ -5,11 +5,16 @@
 # No port is published: the console is reached from a control container on the run's network.
 # CONSOLE_IMAGE_EXPORT=<file> keeps a copy of the exported image tar there (default $CONSOLE_RUN_DIR/image.tar
 # when the run has a directory), for scripts/ci/scan-image.sh.
+# CONSOLE_SMOKE_IMAGE=<name>@sha256:<digest> plays that pushed image instead of building the tree.
 # Usage: scripts/ci/image-smoke.sh [postgres]
 set -u
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 MODE=${1:-sqlite}
 case "$MODE" in sqlite|postgres) ;; *) echo "usage: $0 [postgres]" >&2; exit 2;; esac
+SOURCE=${CONSOLE_SMOKE_IMAGE:-}
+if [ -n "$SOURCE" ] && ! printf '%s' "$SOURCE" | grep -qxE '[a-z0-9][a-z0-9._/:-]*@sha256:[0-9a-f]{64}'; then
+  echo "image-smoke: CONSOLE_SMOKE_IMAGE must name an image by its sha256 digest" >&2; exit 2
+fi
 P=${CONSOLE_RUN_PREFIX:-console-smoke-$(head -c6 /dev/urandom | od -An -tx1 | tr -d ' \n')}
 LABEL=${CONSOLE_RUN_LABEL:-ucm.console.smoke=$P}
 LABEL_KEY=${LABEL%%=*}; LABEL_VAL=${LABEL#*=}
@@ -126,8 +131,14 @@ wait_health() { # <override>: up to 120 s
 
 # --- build (contexts that Docker reads: the tree itself, filtered by .dockerignore)
 echo "image-smoke: mode $MODE, prefix $P"
-docker build -q -t "$IMAGE" "$ROOT" >/dev/null
-check "image builds" $?
+if [ -n "$SOURCE" ]; then
+  # the pushed image itself, under the run's local name; the cleanup removes only that name
+  docker pull -q "$SOURCE" >/dev/null && docker tag "$SOURCE" "$IMAGE"
+  check "pushed image pulled" $?
+else
+  docker build -q -t "$IMAGE" "$ROOT" >/dev/null
+  check "image builds" $?
+fi
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "image-smoke: no image, nothing to play"; exit 1; }
 
 if [ "$MODE" = postgres ]; then
