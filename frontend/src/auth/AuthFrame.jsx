@@ -28,8 +28,8 @@ function Tools() {
       document.removeEventListener('keydown', key)
     }
   }, [open])
-  const segmented = (items, current, pick) => (
-    <div className="ui-segmented">
+  const segmented = (items, current, pick, extra = '') => (
+    <div className={`ui-segmented${extra}`}>
       {items.map((it) => (
         <button key={it.id} type="button" aria-pressed={current === it.id} onClick={() => pick(it.id)}>
           {it.label}
@@ -54,7 +54,7 @@ function Tools() {
           </div>
           <div className="sep" id={`${menuId}-language`}>{t('shell:language')}</div>
           <div className="choices" role="group" aria-labelledby={`${menuId}-language`}>
-            {segmented(languages.map((l) => ({ id: l.code, label: l.name })), i18n.resolvedLanguage, setLanguage)}
+            {segmented(languages.map((l) => ({ id: l.code, label: l.name })), i18n.resolvedLanguage, setLanguage, ' langs')}
           </div>
         </div>
       ) : null}

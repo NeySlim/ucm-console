@@ -90,6 +90,9 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .menu .choices { display: flex; padding: 2px 10px 6px; }
 .menu .choices .ui-segmented { width: 100%; }
 .menu .choices .ui-segmented > button { flex: 1; }
+/* ten language names: two columns, each name whole in its own cell */
+.menu .choices .ui-segmented.langs { display: grid; grid-template-columns: 1fr 1fr; }
+.menu .choices .ui-segmented.langs > button { justify-content: flex-start; min-width: 0; }
 .menu .item { width: 100%; display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 10px; border-radius: 4px; background: none; border: 0; text-align: left; cursor: pointer; color: var(--text); }
 .menu .item:hover { background: var(--hover); }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }

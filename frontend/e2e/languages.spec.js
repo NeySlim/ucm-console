@@ -53,3 +53,31 @@ test('the language menu offers exactly the languages that have strings', async (
   const names = await page.locator('.menu .choices').last().getByRole('button').allInnerTexts()
   expect(names).toHaveLength(LANGS.length)
 })
+
+// Ten names side by side overlapped: each choice keeps its whole name, inside the menu, apart from the others.
+for (const [size, width] of [[DESKTOP, '1440'], [PHONE, '390']]) {
+  test(`the language choices do not overlap, account menu and sign-in menu: ${width}`, async ({ browser }) => {
+    for (const [state, opener] of [['active', /^Account:/], ['anonymous', 'Theme, Language']]) {
+      const context = await browser.newContext({ ...size, reducedMotion: 'reduce' })
+      await staticApi(context, { state })
+      const page = await context.newPage()
+      await page.goto(state === 'active' ? '/overview' : '/sign-in')
+      await page.getByRole('button', { name: opener }).click()
+      const group = page.locator('.menu .choices').last()
+      const boxes = await group.getByRole('button').evaluateAll((buttons) => buttons.map((b) => {
+        const r = b.getBoundingClientRect()
+        const menu = b.closest('.menu').getBoundingClientRect()
+        return { name: b.textContent, x: r.left, y: r.top, r: r.right, b: r.bottom, whole: b.scrollWidth <= b.clientWidth, inside: r.left >= menu.left && r.right <= menu.right }
+      }))
+      expect(boxes).toHaveLength(LANGS.length)
+      for (const [i, a] of boxes.entries()) {
+        expect(a.whole && a.inside, `${state} ${width}: ${a.name} cut or outside the menu`).toBe(true)
+        for (const z of boxes.slice(i + 1)) {
+          const apart = a.r <= z.x || z.r <= a.x || a.b <= z.y || z.b <= a.y
+          expect(apart, `${state} ${width}: ${a.name} overlaps ${z.name}`).toBe(true)
+        }
+      }
+      await context.close()
+    }
+  })
+}
