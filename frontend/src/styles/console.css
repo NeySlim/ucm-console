@@ -69,6 +69,7 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 .nav .cnt { margin-left: auto; color: inherit; }
 .rail-foot { padding: 11px 18px 13px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.6; }
 .rail-foot .live { display: flex; align-items: center; gap: 6px; color: var(--text); }
+.rail-foot .keep { white-space: nowrap; }
 .led { width: 6px; height: 6px; border-radius: 50%; background: currentColor; color: var(--good); flex: none; }
 .led.warn { color: var(--warn-fill); }
 .led.bad { color: var(--bad); border-radius: 1px; }

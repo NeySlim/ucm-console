@@ -10,7 +10,8 @@ describe('RailFoot', () => {
       <RailFoot collector={{ state: 'running', last_round_at: at(12), period_seconds: 60 }} now={NOW} version="0.3" />,
     )
     expect(screen.getByText('Collector running')).toBeInTheDocument()
-    expect(screen.getByText('Last round 12 s ago · every 60 s')).toBeInTheDocument()
+    expect([...container.querySelectorAll('.keep')].map((n) => n.textContent)).toEqual(['Last round 12 s ago', 'every 60 s'])
+    expect(container.textContent).toContain('Last round 12 s ago · every 60 s')
     expect(screen.getByText('UCM Console 0.3')).toBeInTheDocument()
     expect(container.querySelector('[data-collector="running"] .led')).not.toHaveClass('warn', 'bad')
 

@@ -24,7 +24,11 @@ export default function RailFoot({ collector, now, version }) {
             {headline}
           </div>
           {state === 'running' ? (
-            <div>{[t('shell:lastRound', { ago }), period != null ? t('shell:every', { seconds: period }) : null].filter(Boolean).join(' · ')}</div>
+            // the line breaks at the middle dot only, never between a count and its unit
+            <div>
+              <span className="keep">{t('shell:lastRound', { ago })}</span>
+              {period != null ? <>{' · '}<span className="keep">{t('shell:every', { seconds: period })}</span></> : null}
+            </div>
           ) : null}
           {state === 'stopped' ? <div>{t('shell:lastRound', { ago })}</div> : null}
         </>
