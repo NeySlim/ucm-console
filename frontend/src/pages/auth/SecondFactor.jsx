@@ -64,7 +64,7 @@ export default function SecondFactor({ username, onAnswer, onBack }) {
   }
 
   return (
-    <AuthFrame title={t('auth:totp.title')} lead={t('auth:totp.lead')}>
+    <AuthFrame title={t('auth:totp.title')} lead={t(backup ? 'auth:totp.leadBackup' : 'auth:totp.lead')}>
       <div className="auth-user">
         <span className="avatar" aria-hidden="true">{initials(username)}</span>
         <span>{t('auth:totp.signingInAs', { name: username })}</span>

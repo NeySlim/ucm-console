@@ -25,7 +25,11 @@ describe('SecondFactor', () => {
     const app = screen.getByLabelText('Verification code')
     expect(app).toHaveAttribute('inputmode', 'numeric')
     expect(app).toHaveAttribute('autocomplete', 'one-time-code')
+    expect(screen.getByText('Enter the 6-digit code from your authenticator app.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Use a backup code' }))
+    // the lead follows the field: a backup code is not a 6-digit code
+    expect(screen.queryByText('Enter the 6-digit code from your authenticator app.')).toBeNull()
+    expect(screen.getByText('Enter one of the backup codes you saved when you set up the second factor.')).toBeInTheDocument()
     expect(screen.queryByLabelText('Verification code')).toBeNull()
     const backup = screen.getByLabelText('Backup code')
     expect(backup).toHaveAttribute('autocomplete', 'one-time-code')
