@@ -361,12 +361,15 @@ exit 0
 """
 
 
-def _scan(tmp_path, expiry):
+def _scan(tmp_path, expiry, today=None):
     tmp_path.mkdir(exist_ok=True)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
     write(bin_dir / "docker", FAKE_SCAN_DOCKER)
     (bin_dir / "docker").chmod(0o755)
+    if today:
+        write(bin_dir / "date", f"#!/bin/sh\necho {today}\n")
+        (bin_dir / "date").chmod(0o755)
     tar = tmp_path / "image.tar"
     tar.write_bytes(b"")
     exceptions = tmp_path / "exceptions.txt"
@@ -391,11 +394,17 @@ def test_scan_container_runs_as_the_caller(tmp_path):
 
 
 def test_scan_refuses_an_exception_past_ninety_days(tmp_path):
-    ok, _ = _scan(tmp_path / "a", _in_days(89))
+    ok, _ = _scan(tmp_path / "a", _in_days(90))
     assert ok.returncode == 0, ok.stderr
-    result, args = _scan(tmp_path / "b", _in_days(120))
+    result, args = _scan(tmp_path / "b", _in_days(91))
     assert result.returncode != 0 and not args.exists()
     assert "more than 90 days after today" in result.stderr
+
+
+def test_scan_refuses_an_impossible_date(tmp_path):
+    result, args = _scan(tmp_path, "2027-02-30", today="2026-12-04")
+    assert result.returncode != 0 and not args.exists()
+    assert "not a date" in result.stderr
 
 
 def test_bench_jobs_allow_user_namespaces_before_the_bench():
