@@ -149,7 +149,8 @@ test('with the inspector open at 1440, the operators table fits without scrollin
   await expect(table).toBeVisible()
   const [wide, room] = await table.evaluate((t) => [t.scrollWidth, t.parentElement.clientWidth])
   expect(wide).toBeLessThanOrEqual(room)
-  // the last columns are on screen beside the inspector
-  await expect(table.getByRole('columnheader', { name: 'Last sign-in' })).toBeInViewport()
+  // the last column is within the page's width beside the inspector (other tests add rows: no vertical check)
+  const last = await table.getByRole('columnheader', { name: 'Last sign-in' }).evaluate((h) => h.getBoundingClientRect().right <= window.innerWidth)
+  expect(last).toBe(true)
   await context.close()
 })
