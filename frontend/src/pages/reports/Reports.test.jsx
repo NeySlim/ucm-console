@@ -103,6 +103,15 @@ describe('Reports', () => {
     expect(await screen.findByRole('combobox', { name: 'Period' })).toHaveValue('2026-11')
   })
 
+  it('console activity reaches every month the server takes: the audit log is never purged', async () => {
+    open({ path: '/reports?kind=console_activity&period=2020-01' })
+    const period = await screen.findByRole('combobox', { name: 'Period' })
+    expect(period).toHaveValue('2020-01')
+    const options = within(period).getAllByRole('option').map((o) => o.value)
+    expect(options[0]).toBe('2026-12')
+    expect(options.at(-1)).toBe('2000-01')
+  })
+
   it('default period is the previous calendar month: by the browser when the server gives none', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2027-01-15T10:00:00Z'))

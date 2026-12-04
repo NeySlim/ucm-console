@@ -86,7 +86,7 @@ export default function Reports() {
   const asked = params.get('kind')
   const nature = natures.includes(asked) ? asked : (natures[0] ?? null)
   const fallback = catalogue.status === 'ready' ? defaultPeriod(catalogue.data) : null
-  const period = fallback ? chosenPeriod(params.get('period'), fallback) : null
+  const period = fallback ? chosenPeriod(params.get('period'), fallback, nature) : null
 
   const choice = { scope, period, lang }
   const previewKey = nature && period ? JSON.stringify([nature, period, lang, scope]) : null
@@ -128,7 +128,7 @@ export default function Reports() {
             <label className="rp-period" htmlFor={periodId}>
               <span>{t('reports:period')}</span>
               <select id={periodId} className="ui-control is-filter" value={period} onChange={(e) => choose('period', e.target.value)}>
-                {months(fallback).map((m) => (
+                {months(fallback, nature).map((m) => (
                   <option key={m} value={m}>
                     {monthName(m, lang)}
                   </option>
