@@ -34,6 +34,8 @@
     "scopeChanged": "スコープを変更",
     "outOfScope": "スコープ外のリクエスト",
     "unknownAccount": "不明なアカウント",
+    "actorSystem": "コンソール",
+    "actorCli": "コマンドライン",
     "settingsChanged": "コンソールの設定を変更",
     "objectiveChanged": "バックアップ目標を変更",
     "alertAcknowledged": "アラートを確認",

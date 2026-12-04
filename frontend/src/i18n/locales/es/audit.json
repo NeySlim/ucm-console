@@ -37,6 +37,8 @@
     "scopeChanged": "Perímetro modificado",
     "outOfScope": "Solicitud fuera del perímetro",
     "unknownAccount": "Cuenta desconocida",
+    "actorSystem": "Consola",
+    "actorCli": "Línea de comandos",
     "settingsChanged": "Ajuste de la consola modificado",
     "objectiveChanged": "Objetivo de copia de seguridad modificado",
     "alertAcknowledged": "Alerta reconocida",

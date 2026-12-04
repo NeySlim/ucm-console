@@ -37,6 +37,8 @@
     "scopeChanged": "Escopo alterado",
     "outOfScope": "Requisição fora do escopo",
     "unknownAccount": "Conta desconhecida",
+    "actorSystem": "Consola",
+    "actorCli": "Linha de comandos",
     "settingsChanged": "Alterou uma configuração do console",
     "objectiveChanged": "Alterou um objetivo de backup",
     "alertAcknowledged": "Reconheceu um alerta",

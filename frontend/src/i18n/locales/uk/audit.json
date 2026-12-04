@@ -43,6 +43,8 @@
     "scopeChanged": "Периметр змінено",
     "outOfScope": "Запит поза периметром",
     "unknownAccount": "Невідомий обліковий запис",
+    "actorSystem": "Консоль",
+    "actorCli": "Командний рядок",
     "settingsChanged": "Змінено налаштування консолі",
     "objectiveChanged": "Змінено ціль резервного копіювання",
     "alertAcknowledged": "Підтверджено сповіщення",

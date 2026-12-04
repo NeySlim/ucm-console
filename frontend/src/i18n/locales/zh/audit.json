@@ -34,6 +34,8 @@
     "scopeChanged": "范围已更改",
     "outOfScope": "超出范围的请求",
     "unknownAccount": "未知账户",
+    "actorSystem": "控制台",
+    "actorCli": "命令行",
     "settingsChanged": "更改了控制台设置",
     "objectiveChanged": "更改了备份目标",
     "alertAcknowledged": "确认了告警",

@@ -135,7 +135,7 @@ describe('Audit log', () => {
     // the server writes the nature of the report it produced (backend reports/routes.py)
     const details = { nature: 'fleet_posture', scope: 'client:a', period: '2026-11', format: 'pdf', instances: 2 }
     expect(actionLabel(i18n.getFixedT('en'), 'report_generated', details)).toBe('Generated report “Fleet posture”')
-    expect(actionLabel(i18n.getFixedT('fr'), 'report_generated', details)).toBe('A produit le rapport « Posture du parc »')
+    expect(actionLabel(i18n.getFixedT('fr'), 'report_generated', details)).toBe('Production du rapport « Posture du parc »')
     // a nature this interface does not know is written as the server sent it
     expect(actionLabel(i18n.getFixedT('en'), 'report_generated', { nature: 'later_report' })).toBe('Generated report “later_report”')
     // the action filter names no report: a generic label, never an empty pair of quotes
@@ -154,6 +154,25 @@ describe('Audit log', () => {
     expect(cellsOf(4)[3].querySelector('.chip')).toHaveTextContent('sortega')
     // no target: no empty chip
     expect(cellsOf(1)[3].querySelector('.chip')).toBeNull()
+  })
+
+  it('the console itself and its command line are named, not written as codes', async () => {
+    const api = fakeApi((c) => {
+      if (c.path === '/operators') return ok([])
+      if (c.path === '/audit') return ok({ entries: [entry(2, 'sign_in_failed', 'failed', { actor: 'system' }), entry(1, 'operator_created', 'ok', { actor: 'cli' })], total: 2, page: 1, per_page: 50 })
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Audit />, { path: '/audit' })
+    await screen.findByText('Operator created')
+    const operators = screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[1].textContent)
+    expect(operators).toEqual(['Console', 'Command line'])
+  })
+
+  it('French names each action in the nominal form', () => {
+    const fr = i18n.getFixedT('fr')
+    expect(['alert_acknowledged', 'settings_changed', 'objectives_changed', 'poll_requested', 'report_generated'].map((a) => actionLabel(fr, a, null)))
+      .toEqual(['Prise en compte d’une alerte', 'Réglage de la console modifié', 'Objectif de sauvegarde modifié', 'Interrogation d’une instance à la demande', 'Production d’un rapport'])
   })
 
   it('an entry of the log shows the words of its action', async () => {

@@ -37,6 +37,8 @@
     "scopeChanged": "Scope changed",
     "outOfScope": "Request outside scope",
     "unknownAccount": "Unknown account",
+    "actorSystem": "Console",
+    "actorCli": "Command line",
     "settingsChanged": "Changed a console setting",
     "objectiveChanged": "Changed a backup objective",
     "alertAcknowledged": "Acknowledged an alert",

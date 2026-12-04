@@ -43,6 +43,8 @@
     "scopeChanged": "Область изменена",
     "outOfScope": "Запрос вне области",
     "unknownAccount": "Неизвестная учётная запись",
+    "actorSystem": "Консоль",
+    "actorCli": "Командная строка",
     "settingsChanged": "Изменена настройка консоли",
     "objectiveChanged": "Изменена цель резервного копирования",
     "alertAcknowledged": "Оповещение принято",

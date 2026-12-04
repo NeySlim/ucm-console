@@ -37,6 +37,8 @@
     "scopeChanged": "Ambito modificato",
     "outOfScope": "Richiesta fuori ambito",
     "unknownAccount": "Account sconosciuto",
+    "actorSystem": "Console",
+    "actorCli": "Riga di comando",
     "settingsChanged": "Impostazione della console modificata",
     "objectiveChanged": "Obiettivo di backup modificato",
     "alertAcknowledged": "Avviso preso in carico",

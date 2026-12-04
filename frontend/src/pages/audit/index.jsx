@@ -44,6 +44,9 @@ function targetOf(entry, names) {
   return ''
 }
 
+// actors that are not operators: the console itself (collector, alerts) and its command line
+const ACTORS = { system: 'audit:audit.actorSystem', cli: 'audit:audit.actorCli' }
+
 /** The target as a chip, as the mockup's; an instance's leads to its page. */
 function Target({ entry, names }) {
   const text = targetOf(entry, names)
@@ -102,7 +105,7 @@ export default function Audit() {
     }
   }, [])
 
-  const operatorOf = (e) => names.get(String(e.actor)) ?? (e.action === 'unknown_account' ? t('audit:audit.unknownAccount') : e.actor ?? '')
+  const operatorOf = (e) => names.get(String(e.actor)) ?? (e.action === 'unknown_account' ? t('audit:audit.unknownAccount') : ACTORS[e.actor] ? t(ACTORS[e.actor]) : e.actor ?? '')
   const actionOf = (e) => actionLabel(t, e.action, e.details) ?? <span className="mono">{e.action}</span>
   const choose = (field) => (e) => setFilters((f) => ({ ...f, [field]: e.target.value, page: 1 }))
 

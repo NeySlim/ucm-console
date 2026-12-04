@@ -37,6 +37,8 @@
     "scopeChanged": "Geltungsbereich geändert",
     "outOfScope": "Anfrage außerhalb des Geltungsbereichs",
     "unknownAccount": "Unbekanntes Konto",
+    "actorSystem": "Konsole",
+    "actorCli": "Befehlszeile",
     "settingsChanged": "Console-Einstellung geändert",
     "objectiveChanged": "Sicherungsziel geändert",
     "alertAcknowledged": "Warnung quittiert",
