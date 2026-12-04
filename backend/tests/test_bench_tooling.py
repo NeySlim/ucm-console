@@ -217,3 +217,17 @@ def test_bench_journey_plays_the_console_image_in_the_browser_image(tmp_path):
     assert "ucm-v3-cb-fake-tests" not in runs, "the journey alone plays no pytest file"
     for name, c in runs.items():
         assert name.startswith("ucm-v3-cb-fake-") and c[c.index("--label") + 1] == "ucm.console.run=fake", name
+
+
+def test_published_images_are_pulled_by_the_digest_of_the_lock(tmp_path):
+    compose = _compose_module()
+    lock = compose.read_lock(REPO / "scripts/bench/images.lock")
+    assert set(lock) >= {"3.0", "3.1", "3.4", "3.5"}
+    doc = compose.build(compose.load(REPO / "scripts/bench/plan.json"), str(tmp_path), "ucm-v3-cb-lock", "k=v", None, lock)
+    assert doc["services"]["stable"]["image"] == f"neyslim/ultimate-ca-manager:3.4@{lock['3.4']}"
+    assert doc["services"]["next"]["image"] == f"neyslim/ultimate-ca-manager:3.5@{lock['3.5']}"
+    assert doc["services"]["legacy"]["image"].endswith(lock["3.0"])
+    # a development image given by the caller wins over the published 3.5
+    (tmp_path / "dev").mkdir()
+    doc = compose.build(compose.load(REPO / "scripts/bench/plan.json"), str(tmp_path / "dev"), "ucm-v3-cb-lock", "k=v", "local/dev:x", lock)
+    assert doc["services"]["next"]["image"] == "local/dev:x"

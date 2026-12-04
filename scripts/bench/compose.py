@@ -17,6 +17,7 @@ UCM = "neyslim/ultimate-ca-manager"
 POSTGRES = "postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9"
 HAPROXY = "haproxy:3.0@sha256:ed8cd8bb21e0ee0a5196aa97c5c3077f57a9213a4fd2d3a1b196486e25a65c1c"
 # the first release whose verify answer holds the `api_key` block, and the first with the state route
+DEV_FALLBACK = "3.5"  # the published image the `dev` instance runs when none is given
 RECENT_FROM = (3, 5)
 SUPPORTED_FROM = (3, 1)
 NAME_RE = re.compile(r"^[a-z][a-z0-9]{0,15}$")
@@ -115,8 +116,23 @@ backend ucm
 """
 
 
-def build(plan, out, prefix, label, dev_image=None):
-    """Write the files into `out`; return the compose document."""
+def read_lock(path):
+    """The digests of images.lock as {tag: "sha256:..."}; empty when the file is absent."""
+    digests = {}
+    try:
+        lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError:
+        return digests
+    for line in lines:
+        parts = line.split("#", 1)[0].split()
+        if len(parts) == 2 and TAG_RE.match(parts[0]) and re.fullmatch(r"sha256:[0-9a-f]{64}", parts[1]):
+            digests[parts[0]] = parts[1]
+    return digests
+
+
+def build(plan, out, prefix, label, dev_image=None, lock=None):
+    """Write the files into `out`; return the compose document. A tag the lock knows is pulled by its digest."""
+    lock = lock or {}
     key, _, value = label.partition("=")
     labels = {key: value}
     network = f"{prefix}-net"
@@ -137,7 +153,9 @@ def build(plan, out, prefix, label, dev_image=None):
 
     for inst in plan["instances"]:
         name = inst["name"]
-        image = (dev_image or f"{UCM}:3.5") if inst["image"] == "dev" else f"{UCM}:{inst['image']}"
+        tag = DEV_FALLBACK if inst["image"] == "dev" else inst["image"]
+        image = dev_image if inst["image"] == "dev" and dev_image else \
+            f"{UCM}:{tag}" + (f"@{lock[tag]}" if tag in lock else "")
         password = secrets.token_urlsafe(18)
         scrub.append(password)
         _secret_file(os.path.join(out, f"{name}.pw"), password, 0o444)
@@ -224,7 +242,8 @@ def main(argv):
     if len(argv) not in (5, 6):
         sys.exit(__doc__)
     try:
-        build(load(argv[1]), argv[2], argv[3], argv[4], argv[5] if len(argv) == 6 and argv[5] else None)
+        lock = read_lock(os.path.join(os.path.dirname(os.path.abspath(argv[1])), "images.lock"))
+        build(load(argv[1]), argv[2], argv[3], argv[4], argv[5] if len(argv) == 6 and argv[5] else None, lock)
     except (PlanError, OSError, ValueError) as exc:
         sys.exit(f"bench plan: {exc}")
 

@@ -227,7 +227,7 @@ def test_workflow_calls_the_ci_scripts():
     triggers = wf.get("on", wf.get(True))
     assert "pull_request" in triggers and "pull_request_target" not in triggers
     assert wf["permissions"] == {"contents": "read"}
-    assert set(wf["jobs"]) == {"backend-sqlite", "backend-postgres", "frontend", "hygiene"}
+    assert set(wf["jobs"]) == {"backend-sqlite", "backend-postgres", "frontend", "hygiene", "e2e", "fleet-bench", "image"}
     for name, job in wf["jobs"].items():
         runs = " ".join(step.get("run", "") for step in job["steps"])
         assert "scripts/ci/" in runs, name
@@ -238,3 +238,117 @@ def test_workflow_calls_the_ci_scripts():
     assert "CONSOLE_TEST_PG_URL" in wf["jobs"]["backend-postgres"]["env"]
     for job in wf["jobs"].values():
         assert "secrets" not in str(job)
+
+
+def _bench_tree(tmp_path, lock=None, plan=None, doc=None):
+    for rel in ("scripts/bench/plan.json", "scripts/bench/images.lock", "docs/COMPATIBILITY.md"):
+        write(tmp_path / rel, (REPO / rel).read_text())
+    for rel, text in (("scripts/bench/images.lock", lock), ("scripts/bench/plan.json", plan),
+                      ("docs/COMPATIBILITY.md", doc)):
+        if text is not None:
+            write(tmp_path / rel, text)
+    return tmp_path
+
+
+def _lock_without(tag):
+    return "".join(l + "\n" for l in (REPO / "scripts/bench/images.lock").read_text().splitlines()
+                   if not l.startswith(tag + " "))
+
+
+def test_bench_images_of_the_repository_are_pinned():
+    assert run("check-bench-images.sh").returncode == 0
+
+
+@pytest.mark.parametrize("lock", [
+    lambda: _lock_without("3.4"),
+    lambda: _lock_without("3.5"),
+    lambda: _lock_without("3.1"),
+    lambda: _lock_without("3.0"),
+    lambda: _lock_without("3.4") + "3.4 sha256:abc\n",
+    lambda: _lock_without("3.4") + "3.4 " + "b" * 64 + "\n",
+])
+def test_bench_image_without_digest_is_caught(tmp_path, lock):
+    result = run("check-bench-images.sh", str(_bench_tree(tmp_path, lock=lock())))
+    assert result.returncode != 0
+
+
+def test_oldest_bench_image_is_the_documented_minimum(tmp_path):
+    plan = (REPO / "scripts/bench/plan.json").read_text()
+    # an older instance than the announced minimum, or a minimum raised past the plan
+    assert run("check-bench-images.sh", str(_bench_tree(tmp_path / "a", plan=plan.replace('"3.1"', '"3.4"')))).returncode != 0
+    doc = (REPO / "docs/COMPATIBILITY.md").read_text().replace("| 3.1 to 3.4 |", "| 3.2 to 3.4 |")
+    result = run("check-bench-images.sh", str(_bench_tree(tmp_path / "b", doc=doc)))
+    assert result.returncode != 0 and "documented minimum" in result.stderr
+    assert run("check-bench-images.sh", str(_bench_tree(tmp_path / "c"))).returncode == 0
+
+
+def test_legacy_image_is_not_the_documented_minimum(tmp_path):
+    plan = (REPO / "scripts/bench/plan.json").read_text()
+    legacy = plan.replace('{"name": "legacy", "image": "3.0"', '{"name": "legacy", "image": "3.1"')
+    assert legacy != plan
+    result = run("check-bench-images.sh", str(_bench_tree(tmp_path, plan=legacy)))
+    assert result.returncode != 0 and "legacy" in result.stderr
+
+
+def _all_workflows():
+    for path in sorted((REPO / ".github/workflows").glob("*.yml")):
+        yield path.name, yaml.safe_load(path.read_text())
+
+
+def test_new_jobs_call_the_ci_scripts_and_hold_no_secret():
+    workflows = dict(_all_workflows())
+    for name, wf in workflows.items():
+        assert wf["permissions"] == {"contents": "read"}, name
+    jobs = {**workflows["tests.yml"]["jobs"], **workflows["nightly.yml"]["jobs"]}
+    scripts = {"e2e": "scripts/ci/e2e.sh", "fleet-bench": "scripts/ci/bench.sh", "image": "scripts/ci/image-smoke.sh",
+               "latest-ucm": "scripts/ci/bench.sh"}
+    for job, script in scripts.items():
+        runs = " ".join(step.get("run", "") for step in jobs[job]["steps"])
+        assert script in runs, job
+        assert "secrets" not in str(jobs[job]) and "GITHUB_TOKEN" not in str(jobs[job]), job
+        assert "container" not in jobs[job], job
+        assert 0 < jobs[job]["timeout-minutes"] <= 60, job
+    assert "scripts/ci/scan-image.sh" in " ".join(s.get("run", "") for s in jobs["image"]["steps"])
+    assert "CONSOLE_E2E_MODE" in str(jobs["e2e"]) and "fleet" in str(jobs["e2e"])
+    for job in ("fleet-bench", "latest-ucm"):
+        assert jobs[job]["steps"][1]["env"]["BENCH_REQUIRED"] == "1"
+    uploads = [s for s in jobs["e2e"]["steps"] if s.get("uses", "").startswith("actions/upload-artifact@")]
+    assert [u["if"] for u in uploads] == ["failure()"]
+    nightly_on = workflows["nightly.yml"].get("on", workflows["nightly.yml"].get(True))
+    assert set(nightly_on) == {"schedule", "workflow_dispatch"}
+
+
+def test_no_job_mounts_the_docker_socket():
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                yield str(key)
+                yield from walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from walk(value)
+        else:
+            yield str(node)
+    for name, wf in _all_workflows():
+        for job, body in wf["jobs"].items():
+            assert not any("docker.sock" in text for text in walk(body)), (name, job)
+            assert "volumes" not in body.get("container", {}) and "options" not in body.get("container", {}), job
+            for service in body.get("services", {}).values():
+                assert "volumes" not in service, job
+                assert "docker.sock" not in str(service.get("options", "")), job
+
+
+def test_scan_refuses_an_expired_or_malformed_exception(tmp_path):
+    tar = tmp_path / "image.tar"
+    tar.write_bytes(b"")
+    for line in ("CVE-2099-0001 2000-01-01 expired", "CVE-2099-0002 soon no date"):
+        exceptions = tmp_path / "exceptions.txt"
+        exceptions.write_text(line + "\n")
+        result = run("scan-image.sh", str(tar), env={"CONSOLE_VULN_EXCEPTIONS": str(exceptions)})
+        assert result.returncode != 0
+        assert "scan-image: " in result.stderr
+
+
+def test_a_job_named_image_is_not_taken_for_an_image(tmp_path):
+    write(tmp_path / ".github/workflows/t.yml", "jobs:\n  image:\n    steps:\n      - uses: actions/checkout@" + PIN + " # v7.0.1\n")
+    assert run("check-action-pins.sh", str(tmp_path)).returncode == 0

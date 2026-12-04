@@ -114,3 +114,92 @@ jobs:
         env:
           BASE: origin/${{ github.base_ref || 'main' }}
         run: bash scripts/ci/check-public-text.sh
+
+      - name: Bench images pinned and matching the documented minimum
+        run: bash scripts/ci/check-bench-images.sh
+
+  e2e:
+    name: E2E (simulated fleet)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+          cache-dependency-path: backend/requirements-dev.lock
+
+      - name: Install backend dependencies
+        run: pip install --require-hashes -r backend/requirements-dev.lock
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: End-to-end tests on the simulated fleet
+        env:
+          CONSOLE_E2E_MODE: fleet
+        run: bash scripts/ci/e2e.sh
+
+      - name: Traces and captures of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-test-results
+          path: frontend/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  fleet-bench:
+    name: Bench (published UCM instances)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Bench of real UCM instances, contract tests and journey
+        shell: bash
+        env:
+          BENCH_REQUIRED: '1'
+        run: bash scripts/ci/bench.sh 2>&1 | tee "$RUNNER_TEMP/bench.log"
+
+      - name: Versions played
+        if: always()
+        run: bash scripts/ci/bench-summary.sh "$RUNNER_TEMP/bench.log" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  image:
+    name: Image (smoke, vulnerabilities)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Image smoke on SQLite
+        env:
+          CONSOLE_IMAGE_EXPORT: ${{ runner.temp }}/image.tar
+        run: bash scripts/ci/image-smoke.sh
+
+      - name: Image smoke on PostgreSQL
+        run: bash scripts/ci/image-smoke.sh postgres
+
+      - name: Critical vulnerabilities with a fix
+        run: bash scripts/ci/scan-image.sh "$RUNNER_TEMP/image.tar"
