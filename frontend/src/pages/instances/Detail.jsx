@@ -91,7 +91,7 @@ function MoreMenu({ name, onEdit, onRemove }) {
   return (
     <span className="more-menu" ref={box}>
       <button type="button" className="btn" aria-haspopup="menu" aria-expanded={open} aria-label={t('instances:inst.more', { name })} onClick={() => setOpen((o) => !o)}>
-        <Icon name="menu" />
+        <Icon name="more" />
       </button>
       {open ? (
         <div className="menu" role="menu">

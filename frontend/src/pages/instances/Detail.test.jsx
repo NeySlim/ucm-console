@@ -96,6 +96,8 @@ describe('Detail', () => {
     expect(screen.queryByText('Trust map')).toBeNull()
     // the cards of the MVP, Nodes and Health checks among them (choice 8)
     expect([...document.querySelectorAll('[data-card]')].map((c) => c.dataset.card)).toEqual(['posture', 'nodes', 'checks', 'identity', 'link', 'history'])
+    // the actions menu shows "⋯", not the navigation drawer's three bars
+    expect(screen.getByRole('button', { name: 'More actions for Client A' }).querySelector('[data-icon]')).toHaveAttribute('data-icon', 'more')
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Client A' }))
     expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Remove from the console' })).toBeInTheDocument()
