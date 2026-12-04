@@ -130,11 +130,11 @@ scripts/ci/bench.sh tests/journey.py     # the journey alone; without argument i
 - the add wizard on the SQLite instance (the fingerprint it shows is the one `seed.py` read on the instance), then the PostgreSQL instance and the two-node cluster, whose page lists both nodes;
 - a key that reaches more than the console needs is refused, naming the scope;
 - the overview: three instances answering and their six marks; the same page in French;
-- an instance is stopped through the command channel: the collector, set to a ten-second period from the settings page, opens the alert after three reads, the overview queue lists it, an operator acknowledges it, and starting the instance again closes it by itself;
-- a backup run on the instance by UCM's own API moves its verdict to within objective on the Backups page;
+- an instance is stopped through the command channel: the collector, set to a ten-second period from the settings page, opens the alert after three reads, the overview queue lists it, an operator acknowledges it, and starting the instance again closes it by itself; the alert is waited for by reloading the page only, never by asking for a read, so the ten-second period is what the journey waits on (a stopped instance is read at twice, four times, eight times that period);
+- a backup run on the instance by UCM's own API moves its verdict to within objective on the Backups page, and the date of its newest archive is later than before the run;
 - an operator limited to one label signs in from a second browser context and sees that instance only;
 - the 3.1 instance shows its legacy sentence in the checks, then is removed by name and code, and its key no longer opens anything on the instance;
-- the audit log lists those steps and its chain verifies, and the browser console held no error other than the refusals the interface turns into messages (400, 401, 403, 409, 429).
+- the audit log lists those steps and its chain verifies, and the browser console held no error other than the 400 the add wizard turns into a message for a key that reaches too much. The reads the journey asks for by the button of an instance are at least ten seconds apart, so the console never answers 429.
 
 The journey calls no route of the console directly: UCM's API only makes a backup and reads whether a removed key is refused. It uses a key of its own per instance (`journey` in `seed.py`) and runs before the pytest files, which stop and renew instances. `BENCH_JOURNEY_COLLECTOR=off` starts the console without its collector: the journey then fails at the first read of an added instance, which is the proof that it depends on the collector.
 

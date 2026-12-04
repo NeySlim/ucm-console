@@ -11,7 +11,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  timeout: 600000,
+  timeout: 900000,
   expect: { timeout: 30000 },
   reporter: [['list']],
   // an action that never finds its target fails after 30 s, not after the test's ten minutes

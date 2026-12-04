@@ -107,7 +107,22 @@ export async function firstAccess(page, username, temporary) {
   return { secret, codes }
 }
 
-// A refused request is logged by the browser itself; the interface turns each into a message. Anything else on the
-// console (an uncaught error, a policy violation, a failed load of another kind) is a failure of the journey.
-const REFUSAL = /^Failed to load resource: the server responded with a status of (400|401|403|409|429)\b/
+/** Seconds the console keeps between two "poll now" of one instance (backend/ucm_console/collector/routes.py). */
+export const POLL_NOW_EVERY = 10
+
+/** The browser console of `page`: each error with the path of the request it names, and the uncaught errors. */
+export function watchRefusals(page) {
+  const errors = []
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return
+    const url = m.location().url
+    errors.push(url ? `${m.text()} @ ${new URL(url).pathname}` : m.text())
+  })
+  page.on('pageerror', (e) => errors.push(String(e)))
+  return errors
+}
+
+// The only refusal the journey provokes on purpose: the add wizard's 400 for a key that reaches too much (step 4).
+// Anything else on the console (another status or path, an uncaught error, a policy violation) fails the journey.
+const REFUSAL = /^Failed to load resource: the server responded with a status of 400\b.* @ \/api\/v1\/instances$/
 export const unexpected = (errors) => errors.filter((e) => !REFUSAL.test(e))
