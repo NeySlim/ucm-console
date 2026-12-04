@@ -69,6 +69,6 @@ docker compose exec console python -m ucm_console create-admin --username admin
 
 **PostgreSQL.** `docker compose -f docker-compose.postgres.yml up -d` starts the console and PostgreSQL 16. `CONSOLE_DB_PASSWORD` (letters and digits, for example `openssl rand -hex 24`) has no default: without it the start is refused.
 
-**Backup.** Save `master.key` on its own, apart from the backup of the volumes: the key alone opens nothing, and the database alone cannot be read without it. Then save the database: on SQLite it sits in the `data` volume beside the key, so a copy of the whole volume holds both and must be kept like the key (or, with the console stopped, copy `console.db` alone); on PostgreSQL, the `pgdata` volume or a dump. The certificate is in `data` too.
+**Backup.** Save `master.key` on its own, apart from the backup of the volumes: the key alone opens nothing, and the database alone gives no secret, but its inventory, posture and audit are in clear. Then save the database: on SQLite it sits in the `data` volume beside the key, so a copy of the whole volume holds both and must be kept like the key (or, with the console stopped, copy `console.db` alone); on PostgreSQL, the `pgdata` volume or a dump. The certificate is in `data` too.
 
 **Update.** Build the new image, then `docker compose up -d`: the container applies the new migrations when it starts. `docker stop` ends the console on SIGTERM.

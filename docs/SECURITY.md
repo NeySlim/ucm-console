@@ -33,11 +33,11 @@ At start, the console checks every sealed value of every registered column:
 - sealed values and no key: it refuses to start;
 - sealed values that the configured key does not open: it refuses to start.
 
-The same check runs for every command: `serve`, `migrate`, `rotate-key`, `reset-access-list` and `create-admin`. Neither the key nor a database password appears in the start logs, nor in the error printed or raised when the database cannot be reached.
+The same check runs for every command: `serve`, `collector`, `migrate`, `rotate-key`, `reset-access-list` and `create-admin`. Neither the key nor a database password appears in the start logs, nor in the error printed or raised when the database cannot be reached.
 
 ### Rotating the key
 
-Stop the console first, every console that shares the database. `python -m ucm_console rotate-key` refuses to run while `serve` holds the data directory, and `serve` refuses to start during a rotation; a console on another host is not seen. The command draws a new key and reseals every value of every registered column in one database transaction. If anything fails, the transaction is rolled back and the old key still opens everything.
+Stop the console first, every console and collector that shares the database. `python -m ucm_console rotate-key` refuses to run while `serve` or `collector` holds the data directory, and both refuse to start during a rotation; a console or collector on another host is not seen. The command draws a new key and reseals every value of every registered column in one database transaction. If anything fails, the transaction is rolled back and the old key still opens everything.
 
 - Key in `master.key`: the new key is first written to `master.key.new` (mode 0600), the database is resealed, then `master.key` is replaced and the old key is gone. If the command stops between the two, the start is refused and the message names `master.key.new` when that file opens every value: move it onto `master.key`. The console never falls back to it by itself.
 - Key in `CONSOLE_KEY_ENCRYPTION_KEY`: give `--new-key-file <path>`; the new key is written there (mode 0600) before the database changes. Set the variable to it before the next start.
@@ -108,14 +108,14 @@ The console holds one UCM API key per instance, sealed under the console key lik
 
 ### What the key can do
 
-A key must hold `read:instance`, and a key that holds any scope outside the admitted ones is refused when it is added or replaced, wildcards included, because a key copied out of the console would carry it. The key is read again every hour: a scope it gained since is flagged, and the key is kept until an administrator replaces it.
+A key must hold `read:instance`, and a key that holds any scope outside the admitted ones is refused when it is added or replaced, wildcards included, because a key copied out of the console would carry it. The key is read again every hour: a scope it gained since is flagged, and the key is kept until an administrator replaces it. Create the key with `read:instance` alone, or with the Instance management preset if the console starts backups and updates; that preset carries `read:settings`, which the console flags with a warning.
 
 | Scope | At enrolment | What it allows on the instance |
 |---|---|---|
 | `read:instance` | required, the only one this version uses | reading the state of the instance |
 | `write:backups` | admitted, not used by this version | starting a backup and following its job |
 | `write:updates` | admitted, not used by this version | installing an update: on UCM 3.5 and later only the one the instance's update channel offers; on 3.1 to 3.4 also a pre-release, a development build or the next major version |
-| `read:settings` | admitted with a warning, not used by this version | reading the settings, webhook addresses and notification recipients included; UCM's Instance management preset still carries it |
+| `read:settings` | admitted with a warning, not used by this version | reading the settings, webhook addresses and notification recipients included, and the status and statistics of the database; UCM's Instance management preset still carries it |
 | `admin:settings`, `write:settings` | refused | changing the settings; on UCM 3.1 to 3.4 a database switch copies the whole database to an address of the caller's choice |
 | `read:apikeys`, `write:apikeys` | refused | listing, creating and revoking the other keys of the account |
 | `admin:system` | refused | downloading and restoring backup archives, and the rest of the instance's administration |
@@ -123,7 +123,7 @@ A key must hold `read:instance`, and a key that holds any scope outside the admi
 
 The column on the right is what UCM documents for each scope ([Managing several instances](https://github.com/NeySlim/ultimate-ca-manager/blob/main/docs/MANAGING_INSTANCES.md)). The console tells the generation of an instance by its answers (see [Two generations of UCM](#two-generations-of-ucm)), and the two differ:
 
-- **UCM 3.5 and later.** A key reaches its scopes and nothing more: the routes of its owner's account answer only a signed-in session, a key without `read:apikeys` or `write:apikeys` neither lists nor creates keys, a key stops with the key it came from, and no key reaches the database routes. With the scopes the console admits, a key reads no private key of a CA, downloads or restores no backup archive, and changes no setting.
+- **UCM 3.5 and later.** A key reaches its scopes and nothing more: the routes of its owner's account answer only a signed-in session, except its activity, which a key with `read:audit` reads (a scope the console refuses), a key without `read:apikeys` or `write:apikeys` neither lists nor creates keys, a key stops with the key it came from, and no key tests, switches or migrates the database, and only `admin:system`, which the console refuses, exports or resets it; a key with `read:settings` still reads the status and statistics of the database (engine, version, size, number of CAs and certificates). With the scopes the console admits, a key reads no private key of a CA, downloads or restores no backup archive, and changes no setting.
 - **UCM 3.1 to 3.4.** A key reaches more than its scopes, and nothing in the key says so: whatever its scopes, it reads its owner's account (profile, sessions, activity), lists the account's keys and can create others, which stay valid when it is revoked. What such keys reach is not bounded by the console. The console accepts such an instance with a warning (`legacy_instance`); update it to 3.5 or later.
 
 ## Access policy
@@ -215,7 +215,7 @@ Keep the database and the console key apart, in backups too: one without the oth
 
 - **From the console.** Remove the instance ([ADMIN_GUIDE.md](ADMIN_GUIDE.md#removing-an-instance)): the console asks the instance to revoke its key, then erases its copy. When the instance does not answer, the answer gives the prefix of the key to revoke by hand.
 - **From the instance, without the console.** Revoke the console's key in My account, API keys, on the account that owns it. Every later request of the console is refused: the instance turns `auth_failed` in the console. On UCM 3.5 and later the revocation also stops every key created through it; on 3.1 to 3.4 such keys stay valid, so review the keys of the account and revoke those nobody created on purpose.
-- **What a restore of the instance undoes.** A backup taken before the revocation and restored as a replacement, UCM's default, brings the revoked key back; a merge keeps a revocation made since the archive. After such a restore, revoke the key again. Disabling the account that owns the key is no lasting cut either: a restore can enable it again. See [Restoring backups](https://github.com/NeySlim/ultimate-ca-manager/blob/main/docs/ADMIN_GUIDE.md#restoring-backups) in UCM's administration guide.
+- **What a restore of the instance undoes.** A backup taken before the revocation and restored as a replacement, UCM's default, brings the revoked key back; a merge keeps a revocation made since the archive, as long as the revoked key is not deleted. After such a restore, revoke the key again. Disabling the account that owns the key is no lasting cut either: a restore can enable it again. See [Restoring backups](https://github.com/NeySlim/ultimate-ca-manager/blob/main/docs/ADMIN_GUIDE.md#restoring-backups) in UCM's administration guide.
 
 ## Not in this version
 

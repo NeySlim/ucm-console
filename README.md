@@ -19,7 +19,7 @@ See [docs/INSTALL.md](docs/INSTALL.md) for PostgreSQL, your own certificate, a r
 
 - **Enrolment**: an instance is added with a narrow API key, sent only once the administrator has confirmed the certificate the instance presents; a key wider than the console needs is refused, and removal revokes the key on the instance.
 - **State**: each instance polled every minute (up, degraded, maintenance, safe mode, unreachable, access refused, certificate or identity changed, unsupported), with the history of every change; a changed certificate or identity stops every request until an administrator confirms it.
-- **Posture**: a verdict in seven dimensions (availability, CA expiries, revocation, backup, version, compliance, console link) for each instance, each justified by a phrase and never "in order" on data not read; an overview of the scope with tiles, the queue of causes to handle and a matrix of every instance.
+- **Posture**: a verdict in seven dimensions (availability, CA expiries, revocation, backup, version, compliance, console link) for each instance, each justified by a phrase and never "in order" on data not read (revocation is always shown as not read in this version); an overview of the scope with tiles, the queue of causes to handle and a matrix of every instance.
 - **Expiries**: CAs, console keys and instance TLS certificates that end within 30, 90 or 365 days, soonest first.
 - **Backups**: each instance's newest archive against the backup objective of its labels (7 days by default, 24 hours preset for `env:production`).
 - **Versions**: the release each instance runs against the current one of its update channel.
