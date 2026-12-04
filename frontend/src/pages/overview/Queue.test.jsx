@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { renderWithSession, sessionOf } from '../../test-utils.jsx'
-import Queue from './Queue.jsx'
+import Queue, { aimedAt } from './Queue.jsx'
 import { NOW, OVERVIEW } from './testing.js'
 
 const line = (nature, extra = {}) => ({
@@ -107,6 +107,26 @@ describe('Queue', () => {
     expect(within(rows[0]).getByText(/^Unreachable for 3 h/)).toBeInTheDocument()
     expect(within(rows[1]).getByText('2 instances')).toBeInTheDocument()
     expect(within(rows[1]).getByText(/^In safe mode for 1 h/)).toBeInTheDocument()
+  })
+
+  it('instances down where the oldest is not the first: no action aimed at one instance, a chip for each', () => {
+    const lines = [
+      line('down', { instance_id: 4, name: 'Edge container', params: { since: '2026-12-03T18:00:00+00:00' } }),
+      line('down', { instance_id: 7, name: 'Client B', params: { since: '2026-12-03T15:00:00+00:00' } }),
+    ]
+    renderWithSession(<Queue lines={lines} now={NOW} />, viewer)
+    const rows = [...document.querySelectorAll('.queue li[data-cause]')]
+    expect(rows).toHaveLength(1)
+    expect(within(rows[0]).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/instances/4', '/instances/7'])
+    expect(within(rows[0]).queryByRole('link', { name: 'Diagnose' })).toBeNull()
+  })
+
+  it('an action is aimed at an instance by its exact path, never a prefix', () => {
+    expect(aimedAt('/instances/1', 1)).toBe(true)
+    expect(aimedAt('/instances/1#nodes', 1)).toBe(true)
+    expect(aimedAt('/instances/12', 1)).toBe(false)
+    expect(aimedAt('/instances/12#nodes', 1)).toBe(false)
+    expect(aimedAt('/backups', 1)).toBe(false)
   })
 
   it('a cause on several instances points to each instance, not to one of them', () => {

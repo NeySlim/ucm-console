@@ -40,6 +40,13 @@ function ReviewAction({ line, action, onChanged }) {
 
 // causes whose title carries each instance's own duration: one line per cause, titled by the oldest
 const TIMED = new Set(['down', 'safe_mode'])
+/** True when `to` leads to instance `id` itself: `/instances/<id>` or `/instances/<id>#…`, never a longer id. */
+export const aimedAt = (to, id) => {
+  const path = `/instances/${id}`
+  const target = String(to ?? '')
+  return target === path || target.startsWith(`${path}#`)
+}
+
 const startedAgo = (line, now) => sinceSeconds(line.params?.since ?? line.since, now)
 
 /**
@@ -93,7 +100,7 @@ export default function Queue({ lines, unread = false, now: given, onChanged }) 
             const many = held.length > 1
             const key = `${held.map((l) => l.instance_id).join(',')}:${line.dimension}:${line.nature}`
             // an action aimed at one instance stays on its line alone; with several, each instance's chip leads to it
-            const own = shown.action.review || String(shown.action.to).startsWith(`/instances/${line.instance_id}`)
+            const own = shown.action.review || held.some((l) => aimedAt(shown.action.to, l.instance_id))
             return (
               <li key={key} data-cause={key}>
                 <VerdictMark value={GLYPH[line.verdict] ?? 'na'} />
