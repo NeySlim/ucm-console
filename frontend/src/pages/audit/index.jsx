@@ -47,11 +47,11 @@ function targetOf(entry, names) {
 // actors that are not operators: the console itself (collector, alerts) and its command line
 const ACTORS = { system: 'audit:audit.actorSystem', cli: 'audit:audit.actorCli' }
 
-/** The target as a chip, as the mockup's; an instance's leads to its page. */
-function Target({ entry, names }) {
+/** The target as a chip, as the mockup's; an instance's leads to its page while the instance exists. */
+function Target({ entry, names, existing }) {
   const text = targetOf(entry, names)
   if (!text) return null
-  if (entry.instance_id) {
+  if (entry.instance_id && existing?.has(String(entry.instance_id))) {
     return (
       <Link className="chip" to={`/instances/${entry.instance_id}`}>
         <b>{text}</b>
@@ -72,6 +72,8 @@ export default function Audit() {
   const [filters, setFilters] = useState({ q: '', action: '', result: '', page: 1 })
   const [list, setList] = useState({ status: 'loading', entries: [], total: 0 })
   const [names, setNames] = useState(new Map())
+  // the instances that still exist; until they are read, no target is a link
+  const [existing, setExisting] = useState(null)
   const [verdict, setVerdict] = useState(null)
   const [detail, setDetail] = useState(null)
   const [round, setRound] = useState(0)
@@ -98,6 +100,10 @@ export default function Audit() {
     let live = true
     api.get('/operators', quiet).then(
       (ops) => live && setNames(new Map((Array.isArray(ops) ? ops : []).map((o) => [String(o.id), o.username]))),
+      () => {},
+    )
+    api.get('/instances', quiet).then(
+      (found) => live && setExisting(new Set((Array.isArray(found?.instances) ? found.instances : []).map((i) => String(i.id)))),
       () => {},
     )
     return () => {
@@ -142,7 +148,7 @@ export default function Audit() {
         </button>
       ),
     },
-    { key: 'target', label: t('audit:audit.colTarget'), render: (e) => <Target entry={e} names={names} /> },
+    { key: 'target', label: t('audit:audit.colTarget'), render: (e) => <Target entry={e} names={names} existing={existing} /> },
     { key: 'result', label: t('audit:audit.colOutcome'), render: (e) => <Outcome result={e.result} /> },
     { key: 'address', label: t('audit:audit.colAddress'), render: (e) => <span className="mono">{e.address || ''}</span> },
   ]

@@ -26,6 +26,7 @@ function server(verdicts = []) {
   const queue = [...verdicts]
   return fakeApi((c) => {
     if (c.path === '/operators') return ok([{ id: 1, username: 'dmoreau' }, { id: 2, username: 'sortega' }])
+    if (c.path === '/instances') return ok({ instances: [{ id: 7, name: 'Lab cluster' }], total: 1 })
     if (c.path === '/audit') {
       const found = ENTRIES.filter((e) => (!c.query.action || e.action === c.query.action) && (!c.query.result || e.result === c.query.result))
       return ok({ entries: found, total: found.length, page: 1, per_page: 50 })
@@ -154,6 +155,23 @@ describe('Audit log', () => {
     expect(cellsOf(4)[3].querySelector('.chip')).toHaveTextContent('sortega')
     // no target: no empty chip
     expect(cellsOf(1)[3].querySelector('.chip')).toBeNull()
+  })
+
+  it('the target of a removed instance is a plain chip, never a link to nothing', async () => {
+    const api = fakeApi((c) => {
+      if (c.path === '/operators') return ok([])
+      if (c.path === '/instances') return ok({ instances: [{ id: 7, name: 'Lab cluster' }], total: 1 })
+      if (c.path === '/audit') {
+        return ok({ entries: [entry(2, 'out_of_scope', 'refused', { instance_id: '9', instance_name: 'Old box' }), entry(1, 'out_of_scope', 'refused', { instance_id: '7', instance_name: 'Lab cluster' })], total: 2, page: 1, per_page: 50 })
+      }
+      return null
+    })
+    vi.stubGlobal('fetch', api.fetch)
+    renderWithSession(<Audit />, { path: '/audit' })
+    await screen.findByRole('link', { name: 'Lab cluster' })
+    const chip = screen.getByText('Old box').closest('.chip')
+    expect(chip.tagName).toBe('SPAN')
+    expect(screen.queryByRole('link', { name: 'Old box' })).toBeNull()
   })
 
   it('the console itself and its command line are named, not written as codes', async () => {
