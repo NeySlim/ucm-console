@@ -291,3 +291,11 @@ def test_summary_names_the_version_behind_latest(tmp_path):
     assert "(UCM 3.9.3)" in out
     assert "(UCM version unknown)" in _summary(tmp_path / "c", "neyslim/ultimate-ca-manager:latest")
 
+
+def test_bench_script_pulls_no_dev_image_but_the_moving_latest(tmp_path):
+    tmp_path2 = tmp_path.parent / (tmp_path.name + "b")
+    tmp_path2.mkdir()
+    calls = _play_bench_script(tmp_path, CONSOLE_UCM_DEV_IMAGE="ucm-dev:latest")
+    assert [c[-1] for c in calls if c[0] == "pull"] == []
+    calls = _play_bench_script(tmp_path2, CONSOLE_UCM_DEV_IMAGE="neyslim/ultimate-ca-manager:latest")
+    assert [c[-1] for c in calls if c[0] == "pull"] == ["neyslim/ultimate-ca-manager:latest"]
