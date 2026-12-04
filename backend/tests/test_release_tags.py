@@ -22,15 +22,15 @@ def outputs(tag):
     return dict(line.split("=", 1) for line in result.stdout.splitlines())
 
 
-@pytest.mark.parametrize("tag,version,app,image_tags,prerelease", [
+@pytest.mark.parametrize("tag,version,app_version,image_tags,prerelease", [
     ("v0.1-beta", "0.1-beta", "0.1.0-beta", "0.1-beta", "true"),
     ("v0.1", "0.1", "0.1.0", "0.1,latest", "false"),
     ("v0.1-rc1", "0.1-rc1", "0.1.0-rc1", "0.1-rc1", "true"),
     ("v0.2.3", "0.2.3", "0.2.3", "0.2.3,latest", "false"),
     ("v1.0-alpha2", "1.0-alpha2", "1.0.0-alpha2", "1.0-alpha2", "true"),
 ])
-def test_tag_gives_version_image_tags_and_prerelease(tag, version, app, image_tags, prerelease):
-    assert outputs(tag) == {"version": version, "app_version": app, "image_tags": image_tags,
+def test_tag_gives_version_image_tags_and_prerelease(tag, version, app_version, image_tags, prerelease):
+    assert outputs(tag) == {"version": version, "app_version": app_version, "image_tags": image_tags,
                             "prerelease": prerelease}
 
 
@@ -43,13 +43,13 @@ def test_tag_outside_the_grammar_is_refused(tag):
     assert "release-tags: " in result.stderr
 
 
-def tree(root, version="0.1-beta", app="0.1.0-beta", notes=True, section=True, link=True):
+def tree(root, version="0.1-beta", app_version="0.1.0-beta", notes=True, section=True, link=True):
     (root / "backend/ucm_console").mkdir(parents=True)
-    (root / "backend/ucm_console/__init__.py").write_text(f'"""x"""\n__version__ = "{app}"\n')
+    (root / "backend/ucm_console/__init__.py").write_text(f'"""x"""\n__version__ = "{app_version}"\n')
     (root / "frontend").mkdir()
-    (root / "frontend/package.json").write_text(json.dumps({"name": "x", "version": app}))
+    (root / "frontend/package.json").write_text(json.dumps({"name": "x", "version": app_version}))
     (root / "frontend/package-lock.json").write_text(
-        json.dumps({"name": "x", "version": app, "packages": {"": {"name": "x", "version": app}}}))
+        json.dumps({"name": "x", "version": app_version, "packages": {"": {"name": "x", "version": app_version}}}))
     head = f"## [{version}] - 2026-12-04\n" if section else ""
     (root / "CHANGELOG.md").write_text(f"# Changelog\n\n## [Unreleased]\n\n{head}\n- Something.\n")
     if notes:
@@ -68,7 +68,7 @@ def test_a_ready_tree_passes(tmp_path):
     ({"notes": False}, "docs/releases/0.1-beta.md"),
     ({"section": False}, "CHANGELOG.md"),
     ({"link": False}, "CHANGELOG.md"),
-    ({"app": "0.1.0-dev"}, "0.1.0-beta"),
+    ({"app_version": "0.1.0-dev"}, "0.1.0-beta"),
 ])
 def test_a_tree_not_ready_is_refused(tmp_path, kwargs, said):
     result = run("check", "v0.1-beta", str(tree(tmp_path, **kwargs)))
