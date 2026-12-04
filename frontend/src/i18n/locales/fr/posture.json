@@ -153,7 +153,6 @@
     "colInstance": "Instance",
     "colExpires": "Expire",
     "colRenewal": "Renouvellement",
-    "objectCa": "Une AC expire dans {{d}} jours",
     "objectKey": "Clé de la console",
     "objectTls": "Certificat TLS de l’instance",
     "kindCa": "Autorités",

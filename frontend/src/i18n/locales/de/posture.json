@@ -153,7 +153,6 @@
     "colInstance": "Instanz",
     "colExpires": "Läuft ab",
     "colRenewal": "Erneuerung",
-    "objectCa": "Eine CA läuft in {{d}} Tagen ab",
     "objectKey": "Console-Schlüssel",
     "objectTls": "TLS-Zertifikat der Instanz",
     "kindCa": "Zertifizierungsstellen",

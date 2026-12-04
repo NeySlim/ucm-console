@@ -141,7 +141,6 @@
     "colInstance": "实例",
     "colExpires": "到期",
     "colRenewal": "续期",
-    "objectCa": "有 CA 将在 {{d}} 天后到期",
     "objectKey": "控制台密钥",
     "objectTls": "实例 TLS 证书",
     "kindCa": "证书颁发机构",

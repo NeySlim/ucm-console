@@ -153,7 +153,6 @@
     "colInstance": "Instância",
     "colExpires": "Expira",
     "colRenewal": "Renovação",
-    "objectCa": "Uma CA expira em {{d}} dias",
     "objectKey": "Chave do console",
     "objectTls": "Certificado TLS da instância",
     "kindCa": "Autoridades",

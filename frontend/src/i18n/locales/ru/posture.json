@@ -177,7 +177,6 @@
     "colInstance": "Экземпляр",
     "colExpires": "Истекает",
     "colRenewal": "Продление",
-    "objectCa": "Срок ЦС истекает через {{d}} дн.",
     "objectKey": "Ключ консоли",
     "objectTls": "Сертификат TLS экземпляра",
     "kindCa": "ЦС",

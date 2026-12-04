@@ -39,7 +39,7 @@ test('expiry lists the console key that expires in 9 days first', async ({ brows
     await expect(cells.nth(3)).toHaveText(/^in [89] d$/)
     await expect(page.getByRole('heading', { level: 1, name: 'Expiry' })).toBeVisible()
     // the CA of the branch office (21 days) without a name, the staging TLS certificate (34 days)
-    await expect(rowOf(page, 'What expires, soonest first', entry('branch').name).first()).toContainText('A CA expires in')
+    await expect(rowOf(page, 'What expires, soonest first', entry('branch').name).first()).toContainText('Nearest authority expiry')
     await expect(page.getByText(/Revocation|Certificates issued/)).toHaveCount(0)
     await page.getByRole('link', { name: '30 days' }).click()
     await expect(page).toHaveURL(/horizon=30/)

@@ -77,7 +77,7 @@ Every page reads what the collector last kept, on the scope chosen at the top of
 
 ## Expiry
 
-Expiry lists everything that stops working on a date across the scope, soonest first: the nearest end of a certification authority of each instance (counted by the instance, so no CA is named: "A CA expires in 21 days"), the key this console uses on each instance, and the TLS certificate of each instance. Choose the horizon with **30 days**, **90 days** (the default) or **12 months**; an end already past stays listed.
+Expiry lists everything that stops working on a date across the scope, soonest first: the nearest end of a certification authority of each instance (counted by the instance, so no CA is named: "Nearest authority expiry"), the key this console uses on each instance, and the TLS certificate of each instance. Choose the horizon with **30 days**, **90 days** (the default) or **12 months**; an end already past stays listed.
 
 The Horizon card places each line on a time axis, one row per kind: red within 30 days, amber within 90, grey later. A mark names its object, instance and date, and opens the instance. The table gives the object, its kind, the instance, when it expires and how it is renewed: a console key is renewed by hand, on the instance (a key cannot extend itself); the other dates are renewed on the instance. A CA date that comes from a state the console has not read again is marked "Not read".
 

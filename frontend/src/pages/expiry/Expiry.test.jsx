@@ -35,7 +35,7 @@ describe('Expiry', () => {
     renderWithSession(<Expiry />, { path: '/expiry' })
     expect(await bodyRows()).toEqual([
       ['Console key', 'Console keys', 'Client B', 'in 9 d', 'by hand, on the instance'],
-      ['A CA expires in 21 days', 'Authorities', 'Branch office', 'in 21 d', 'on the instance'],
+      ['Nearest authority expiry', 'Authorities', 'Branch office', 'in 21 d', 'on the instance'],
       ['Instance TLS certificate', 'Instance TLS', 'Staging', 'in 34 d', 'on the instance'],
     ])
     expect(api.calls[0].query).toEqual({ horizon: '90' })
@@ -46,7 +46,7 @@ describe('Expiry', () => {
     // the verdicts' thresholds: key within 14 days and TLS within 45 watched, CA within 90 an action
     expect(mark).toHaveClass('warn')
     expect(screen.getByRole('link', { name: 'Instance TLS certificate · Staging · in 34 d' })).toHaveClass('warn')
-    expect(screen.getByRole('link', { name: 'A CA expires in 21 days · Branch office · in 21 d' })).toHaveClass('bad')
+    expect(screen.getByRole('link', { name: 'Nearest authority expiry · Branch office · in 21 d' })).toHaveClass('bad')
     expect(screen.getByText('in 9 d')).toHaveClass('t-warn')
     expect(screen.getByText('in 21 d')).toHaveClass('t-bad')
     expect(screen.getByRole('link', { name: 'Client B' })).toHaveAttribute('href', '/instances/7')

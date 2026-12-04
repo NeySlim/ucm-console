@@ -141,7 +141,6 @@
     "colInstance": "インスタンス",
     "colExpires": "有効期限",
     "colRenewal": "更新",
-    "objectCa": "CA が {{d}} 日後に期限切れ",
     "objectKey": "コンソールのキー",
     "objectTls": "インスタンスの TLS 証明書",
     "kindCa": "認証局",

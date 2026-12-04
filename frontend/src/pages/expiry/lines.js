@@ -9,9 +9,10 @@ export const KINDS = [
   ['tls_certificate', 'posture:expiry.kindTls'],
 ]
 
-/** The object of an expiry line: a CA is never named, the contract gives a date and counts only. */
+/** The object of an expiry line. A CA line is the nearest end of the instance's active CAs, never named (the
+ * contract gives a date and counts only): the label the reports use for it. */
 export function objectText(t, line) {
-  if (line.kind === 'ca') return t('posture:expiry.objectCa', { d: line.days })
+  if (line.kind === 'ca') return t('reports:measure.nearestAuthority')
   if (line.kind === 'console_key') return t('posture:expiry.objectKey')
   return t('posture:expiry.objectTls')
 }

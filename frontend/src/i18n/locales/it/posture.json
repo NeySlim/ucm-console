@@ -153,7 +153,6 @@
     "colInstance": "Istanza",
     "colExpires": "Scade",
     "colRenewal": "Rinnovo",
-    "objectCa": "Una CA scade tra {{d}} giorni",
     "objectKey": "Chiave della console",
     "objectTls": "Certificato TLS dell'istanza",
     "kindCa": "Autorità",
