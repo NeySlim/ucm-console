@@ -401,9 +401,10 @@ def test_scan_work_directory_is_private(tmp_path):
 
 
 def test_scan_refuses_an_exception_past_ninety_days(tmp_path):
-    ok, _ = _scan(tmp_path / "a", _in_days(90))
+    # the day of the scan is fixed: a run across UTC midnight cannot turn 91 days into 90
+    ok, _ = _scan(tmp_path / "a", "2027-03-04", today="2026-12-04")
     assert ok.returncode == 0, ok.stderr
-    result, args = _scan(tmp_path / "b", _in_days(91))
+    result, args = _scan(tmp_path / "b", "2027-03-05", today="2026-12-04")
     assert result.returncode != 0 and not args.exists()
     assert "more than 90 days after today" in result.stderr
 
