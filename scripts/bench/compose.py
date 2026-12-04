@@ -14,8 +14,8 @@ import secrets
 import sys
 
 UCM = "neyslim/ultimate-ca-manager"
-POSTGRES = "postgres:16"
-HAPROXY = "haproxy:3.0"
+POSTGRES = "postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9"
+HAPROXY = "haproxy:3.0@sha256:ed8cd8bb21e0ee0a5196aa97c5c3077f57a9213a4fd2d3a1b196486e25a65c1c"
 # the first release whose verify answer holds the `api_key` block, and the first with the state route
 RECENT_FROM = (3, 5)
 SUPPORTED_FROM = (3, 1)

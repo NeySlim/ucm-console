@@ -108,7 +108,7 @@ async function pollUntil(name, check, timeout = 300000) {
   }).toPass({ timeout, intervals: [1000, 3000, 5000] })
 }
 
-/** Reads the page again until `check` holds, never asking for a read: only the collector's own period brings the change (a stopped instance is read at 2, 4, 8 times that period). */
+/** Reads the page again until `check` holds, never asking for a read: only the collector's own period brings the change (a stopped instance is read after 2, 4, 8, 16 times that period). */
 const reloadUntil = (check, timeout = 480000) => expect(check).toPass({ timeout, intervals: [2000] })
 
 const alertRow = (title) => page.getByRole('table', { name: 'Alerts' }).locator('tbody tr').filter({ has: page.getByRole('link', { name: 'stable', exact: true }) }).filter({ hasText: title })
@@ -243,6 +243,7 @@ test('a backup run on the instance moves it within objective', async () => {
     await expect(row()).toBeVisible({ timeout: 3000 })
   })
   const before = await newest()
+  expect(before, 'the newest archive is read before the run').toBeGreaterThan(0)
   test.info().annotations.push({ type: 'newest archive before the run', description: String(before) })
   const ran = Date.now()
   await backupRun('stable')

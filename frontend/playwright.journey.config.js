@@ -14,6 +14,6 @@ export default defineConfig({
   timeout: 900000,
   expect: { timeout: 30000 },
   reporter: [['list']],
-  // an action that never finds its target fails after 30 s, not after the test's ten minutes
+  // an action that never finds its target fails after 30 s, not after the test's fifteen minutes
   use: { trace: 'off', actionTimeout: 30000, launchOptions: executablePath ? { executablePath } : {} },
 })

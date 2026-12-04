@@ -116,7 +116,7 @@ say "building the test image"
 # one named, labelled container committed as the image: a Dockerfile build would leave unnamed intermediate
 # containers outside the prefix (legacy builder), and BuildKit is not on every host
 docker run --name "$P-build" --label "$LABEL" --security-opt no-new-privileges --memory 4g \
-  -e PIP_NO_CACHE_DIR=1 -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$CTX/req:/req:ro" python:3.13-trixie sh -ec '
+  -e PIP_NO_CACHE_DIR=1 -e PIP_DISABLE_PIP_VERSION_CHECK=1 -v "$CTX/req:/req:ro" python:3.13-trixie@sha256:ecbe213fb818d557fd19db4078244339e2e2e52874f9c81052d3094ea114d797 sh -ec '
     cd /req; python -m venv /opt/venv
     if [ -f requirements-dev.lock ]; then /opt/venv/bin/pip install -q --require-hashes -r requirements-dev.lock
     else /opt/venv/bin/pip install -q -r requirements-dev.txt; fi
@@ -282,7 +282,7 @@ FIN=0
 if [ "$WANT_JOURNEY" = 1 ]; then
   run_journey; FIN=$?
   # the journey stops instances: the tests start from all of them running, whatever the journey's outcome
-  dc up -d --wait --wait-timeout 600 >"$W/restart.log" 2>&1 || { tail -n 15 "$W/restart.log"; echo "bench: the instances did not come back after the journey" >&2; exit 2; }
+  dc up -d --wait --wait-timeout 600 >"$W/restart.log" 2>&1 || { scrub < "$W/restart.log" | tail -n 15; echo "bench: the instances did not come back after the journey" >&2; exit 2; }
 fi
 RC=0
 if [ $# -eq 0 ] || [ ${#PYTESTS[@]} -gt 0 ]; then
