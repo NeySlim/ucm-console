@@ -36,6 +36,8 @@ function useOperators() {
           status: 'ready',
           operators: Array.isArray(ops.value) ? ops.value : [],
           labels: labels.status === 'fulfilled' ? (labels.value?.labels || []).map((l) => l.name) : [],
+          // labels not read have no count: the tab shows none rather than 0
+          labelsRead: labels.status === 'fulfilled',
           instances: instances.status === 'fulfilled' ? (instances.value?.instances || []).map((i) => ({ id: i.id, name: i.name })) : [],
         })
       }),
@@ -131,7 +133,7 @@ export default function Operators() {
   return (
     <>
       <AdminHeader
-        counts={data.status === 'ready' ? { operators: data.operators.length, labels: data.labels.length } : { operators: null, labels: null }}
+        counts={data.status === 'ready' ? { operators: data.operators.length, labels: data.labelsRead ? data.labels.length : null } : { operators: null, labels: null }}
         actions={
           <button type="button" className="btn pri" onClick={() => setCreating(true)}>
             <Icon name="plus" />

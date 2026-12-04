@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import Operators from './Operators.jsx'
+import './Labels.jsx'
 import { fakeApi, needsCode, ok, refuse } from '../testing.js'
 import { renderWithSession } from '../../../test-utils.jsx'
 
@@ -11,10 +12,11 @@ const SAM = { id: 2, username: 'sortega', display_name: 'Sam Ortega', email: 'sa
 const ARI = { id: 3, username: 'alaine', display_name: 'Ari Laine', email: '', role: 'fleet_viewer', state: 'active', second_factor_enrolled: false, last_sign_in_at: null, locked: false, scope: { kind: 'instances', values: [7] }, updated_at: 1 }
 
 /** The operators routes as the server answers them; every write needs a code. */
-function server() {
+function server({ labelsFail = false } = {}) {
   let operators = [DANA, SAM, ARI]
   return fakeApi((c) => {
     if (c.method === 'GET' && c.path === '/operators') return ok(operators)
+    if (labelsFail && c.method === 'GET' && c.path === '/labels') return refuse(500, 'internal')
     if (c.method === 'GET' && c.path === '/labels') return ok({ labels: [{ name: 'env:lab', instance_count: 1, in_use: false }, { name: 'env:production', instance_count: 2, in_use: true }] })
     if (c.method === 'GET' && c.path === '/instances') return ok({ instances: [{ id: 7, name: 'Lab cluster' }], total: 1 })
     if (c.method === 'POST' && c.path === '/operators') {
@@ -29,8 +31,8 @@ function server() {
   })
 }
 
-async function open() {
-  const api = server()
+async function open(options) {
+  const api = server(options)
   vi.stubGlobal('fetch', api.fetch)
   renderWithSession(<Operators />, { path: '/admin/operators' })
   await screen.findByRole('button', { name: 'Sam Ortega' })
@@ -60,6 +62,13 @@ describe('Operators', () => {
     fireEvent.change(screen.getByLabelText('Name, username, e-mail…'), { target: { value: 'nobody' } })
     expect(screen.getByText('No operator matches')).toBeInTheDocument()
     expect(screen.getByText('0 of 3 operators')).toBeInTheDocument()
+  })
+
+  it('labels not read: their tab carries no count, never zero', async () => {
+    await open({ labelsFail: true })
+    const tab = screen.getByRole('link', { name: /^Labels/ })
+    expect(tab.querySelector('.cnt')).toBeNull()
+    expect(screen.getByRole('link', { name: /^Operators/ }).querySelector('.cnt')).toHaveTextContent('3')
   })
 
   it('create shows the temporary password once', async () => {
