@@ -43,7 +43,7 @@ Migration 001 creates `settings` (key, value) and `sealed_columns`, the registry
 
 ### Aggregates
 
-`aggregates/daily.py` registers on `after_poll` and merges each written poll into the row of its instance and UTC day (`daily_aggregates`, migration 009, key `(instance_id, day)`): counts are added, end-of-day figures replaced, verdicts keep the worst. The row stores the `last_poll_at` of the poll it was handed, so a replayed hook, or a collector restarted in the day, counts nothing twice. `purge.py` deletes days older than 396 under the lease, from the collector's hourly purge.
+`aggregates/daily.py` registers on `after_poll` and merges each written poll into the row of its instance and UTC day (`daily_aggregates`, migration 009, key `(instance_id, day)`): counts are added, end-of-day figures replaced, verdicts keep the worst. The row stores the `last_poll_at` of the poll it was handed, so a replayed hook, or a collector restarted in the day, counts nothing twice. Each poll also adds the time since the instance's previous poll, bounded by twice the longest wait between two polls, to `available_seconds`, `unavailable_seconds` or `unread_seconds` (migration 010) after the poll's `connection_failed` flag and state; the fleet posture report weighs availability by these seconds. `purge.py` deletes days older than 396 under the lease, from the collector's hourly purge.
 
 ## Request path
 

@@ -210,7 +210,7 @@ PDF and CSV reports for people who do not sign in to the console; what each hold
 | Route | Role | Answer |
 |---|---|---|
 | `GET /reports` | any | `reports`: `nature`, `title`, `description` of the reports the caller may produce (`console_activity` only for `console_admin`), `formats`, `default_period`, `language` |
-| `GET /reports/<nature>/preview` | any | the report as data, not audited: `title`, `description`, `header` (`label`, `value`) and `sections` (`key`, `title`, `columns`, `rows` up to 200, `truncated`, `note`); 404 `not_found` for an unknown nature, 403 `forbidden` for `console_activity` without `console_admin` |
+| `GET /reports/<nature>/preview` | any | the report as data, not audited: `title`, `description`, `header` (`label`, `value`, each value written as the file writes it: the six shared lines first, scope, period, instances, author, produced on, console version, then the report's own; `fleet_posture`: availability over the month, authorities, nearest authority expiry) and `sections` (`key`, `title`, `columns`, `rows` up to 200, `truncated`, `note`; a column is only ever added after the existing ones); 404 `not_found` for an unknown nature, 403 `forbidden` for `console_activity` without `console_admin` |
 | `POST /reports/<nature>` | any | the file: body `format` (`pdf` or `csv`, else 400 `invalid_format`) and the parameters above; audited as `report_generated` |
 
 ## Audit log
