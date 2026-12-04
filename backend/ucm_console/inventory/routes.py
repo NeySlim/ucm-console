@@ -165,7 +165,8 @@ def add_instance():
                 audit_sink.record("instance_added", "ok", instance={"id": ident, "name": name}, details={
                     "url": url, "trust_mode": trust.mode, "key_prefix": values["key_prefix"],
                     "scopes": list(reading.verdict.held), "labels": tags,
-                    "warnings": [w["code"] for w in warnings]}, conn=conn)
+                    "warnings": [w["code"] for w in warnings],
+                    **({"instance_id_ignored": True} if reading.id_ignored else {})}, conn=conn)
         except IntegrityError:
             raise EnrollError("duplicate", "This instance is already in the console.", 409) from None
     except EnrollError as exc:

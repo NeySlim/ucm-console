@@ -137,6 +137,7 @@ class Reading:
     key: object        # KeyReading
     state: dict
     verdict: object    # width.Verdict
+    id_ignored: bool = False   # an instance_id was declared but is_instance_id refused it
 
 
 def read(url, trust, api_key):
@@ -162,7 +163,8 @@ def read(url, trust, api_key):
     reported = state.get("instance_id")
     state = {**state, "instance_id": reported if is_instance_id(reported) else None}
     ha = bool((state.get("mode") or {}).get("ha"))
-    return Reading(key, state, width.judge(key, ha, clock.now()))
+    return Reading(key, state, width.judge(key, ha, clock.now()),
+                   id_ignored=reported is not None and state["instance_id"] is None)
 
 
 def _scope_refusal(client, target, exc):
