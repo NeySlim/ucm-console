@@ -138,6 +138,13 @@ test('the roles matrix fits a phone: every role of every action is on screen', a
   expect(outside).toBe(0)
   // each answer says whose it is: the role is written beside it once the columns are gone
   await expect(page.locator('.role-matrix tbody tr').first()).toContainText('Fleet viewer', { useInnerText: true })
+  // each action's name is whole, in French where they are longest: it wraps instead of running past the card
+  await page.evaluate(() => localStorage.setItem('ucm-console-language', 'fr'))
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(cells).toHaveCount(24)
+  const cut = await page.locator('.role-matrix tbody th').evaluateAll((ths) => ths.filter((th) => th.scrollWidth > th.clientWidth || th.getBoundingClientRect().right > th.closest('.scroll').getBoundingClientRect().right + 0.5).length)
+  expect(cut).toBe(0)
   await context.close()
 })
 

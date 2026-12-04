@@ -54,7 +54,7 @@ button.linkish.nm { font-weight: 600; }
   .role-matrix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .role-matrix tr { padding: 6px 0; border-bottom: 1px solid var(--line); }
   .role-matrix tr:last-child { border-bottom: 0; }
-  .role-matrix tbody th { height: auto; border-bottom: 0; font-weight: 600; padding: 4px 12px; }
+  .role-matrix tbody th { height: auto; border-bottom: 0; font-weight: 600; padding: 4px 12px; white-space: normal; overflow-wrap: anywhere; }
   .role-matrix td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 12px; border-bottom: 0; height: auto; }
   .role-of { display: inline; color: var(--muted); }
 }
