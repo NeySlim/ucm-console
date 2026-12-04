@@ -170,3 +170,14 @@ def test_versions_name_package_and_database(auth, states):
     assert (rows[1]["package"], rows[1]["database"]) == ("deb", {"engine": "sqlite", "server_version": "3.46.1"})
     # never answered: nothing known of it
     assert (rows[4]["package"], rows[4]["database"]) == (None, None)
+
+
+def test_versions_row_is_the_fresh_reading_only(auth, states):
+    """Channel, package and database come from the last poll, as the version: none from a kept answer."""
+    from tests.support.posture import put_state
+    put_state(states, 5, state="down", answered=False,
+              answer=data(install={"family": "rpm-el9"}, database={"engine": "postgresql", "server_version": "16.4"}))
+    rows = {r["instance_id"]: r for r in
+            sign_in_admin(auth).browser.get("/api/v1/posture/versions").get_json()["data"]["versions"]}
+    assert (rows[5]["version"], rows[5]["channel"], rows[5]["package"], rows[5]["database"]) == (None, None, None, None)
+    assert (rows[1]["channel"], rows[1]["package"]) == ("stable", "deb")

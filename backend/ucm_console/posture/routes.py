@@ -182,7 +182,8 @@ def versions_view():
     rows = []
     for r in reads:
         judged = r.posture["dimensions"]["version"]
-        data = r.state.get("data") if isinstance(r.state.get("data"), dict) else {}
+        # every column is of the last poll, as the version: a kept answer would sit beside a "not read" version
+        data = r.state.get("data") if r.state.get("fresh") is True and isinstance(r.state.get("data"), dict) else {}
         rows.append({"instance_id": r.id, "name": r.name, "url": r.url, "version": _version(r),
                      "channel": data.get("update_channel"), "verdict": judged["verdict"], "code": judged["code"],
                      "params": judged["params"], "package": _package(data), "database": _database(data)})

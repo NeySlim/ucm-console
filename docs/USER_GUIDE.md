@@ -93,7 +93,7 @@ The table gives, per instance, its verdict (Within objective, Late, Failed, Not 
 
 Versions and drift shows which UCM release runs where. Releases in the fleet draws the instances per version and marks the current release; "Current release" names it per update channel, and its tooltip says where it comes from: the highest release an instance announced as available, otherwise the highest release running. The instance it comes from is named only when it lies inside your scope. The current release is information only: nothing on the page starts from it.
 
-The table gives, per instance, the version its last poll read (none when it was not read), its verdict against the current release of its channel, its package (DEB, RPM, container) and its database. An instance too old to be read (UCM 3.0) is "Too old".
+The table gives, per instance, what its last poll read: its version and update channel, its verdict against the current release of its channel, its package (DEB, RPM, container) and its database. An instance not read at its last poll shows no version, channel, package or database, never values kept from an earlier answer. An instance too old to be read (UCM 3.0) is "Too old".
 
 Settings drift from a label's baseline is not read by this version.
 
