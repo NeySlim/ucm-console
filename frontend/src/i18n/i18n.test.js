@@ -1,18 +1,19 @@
 import i18n, { detectLanguage, languages, offered, resources, setLanguage } from './index.js'
+import { LANGUAGES } from '../../scripts/check-i18n.mjs'
 
 describe('i18n', () => {
   it('falls back to English', async () => {
-    expect(detectLanguage(['de-DE', 'ko'])).toBe('en')
+    expect(detectLanguage(['ko-KR', 'nl'])).toBe('en')
     expect(detectLanguage([])).toBe('en')
     expect(detectLanguage(['fr-CA', 'en'])).toBe('fr')
-    await i18n.changeLanguage('de')
+    await i18n.changeLanguage('ko')
     expect(i18n.t('shell:nav.overview')).toBe('Overview')
     await i18n.changeLanguage('fr')
     expect(i18n.t('shell:nav.overview')).toBe('Vue d’ensemble')
     // a key no French file has yet reads in English
     i18n.addResource('en', 'shell', 'probeOnlyInEnglish', 'English only')
     expect(i18n.t('shell:probeOnlyInEnglish')).toBe('English only')
-    expect(languages.map((l) => l.code)).toEqual(['en', 'fr'])
+    expect(languages.map((l) => l.code).sort()).toEqual([...LANGUAGES].sort())
   })
 
   it('offers a language only when it has every key of English', () => {
