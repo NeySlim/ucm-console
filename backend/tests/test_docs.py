@@ -245,12 +245,12 @@ def _digest(word):
 def _words(text_):
     for token in re.findall(r"[A-Za-z0-9][A-Za-z0-9_.-]*", text_):
         token = token.lower().strip(".-")
-        parts = token.split(".")
-        # a name, each of its domain suffixes (`a.b.example.com` is also `example.com`),
-        # and each segment between dots and dashes (`host.lan` and `ucm-host-2` hold `host`)
-        yield token
-        yield from (".".join(parts[i:]) for i in range(1, len(parts)))
-        yield from re.split(r"[.-]", token)
+        # every run of consecutive segments between dots and dashes, separators kept: `a.b.example.com` holds
+        # `example.com`, `host.lan` holds `host`, `ucm-my-host-2` holds `my-host`
+        pieces = re.split(r"([.-])", token)
+        for i in range(0, len(pieces), 2):
+            for j in range(i, len(pieces), 2):
+                yield "".join(pieces[i:j + 1])
 
 
 def _holds_internal_name(body, forbidden=_FORBIDDEN):
@@ -273,6 +273,14 @@ def test_internal_name_is_found_inside_a_longer_name():
     for body in ("on hiddenhost.lan", "run ucm-hiddenhost-2", "see a.hiddenhost-b.example.com", "Hiddenhost."):
         assert _holds_internal_name(body, forbidden), body
     for body in ("hiddenhosts", "the hidden host", "hidden-host.lan"):
+        assert not _holds_internal_name(body, forbidden), body
+
+
+def test_internal_name_with_a_dash_is_found_inside_a_longer_name():
+    forbidden = {_digest("hidden-host")}
+    for body in ("run ucm-hidden-host-2", "on hidden-host.lan", "see a.hidden-host.example.com", "x-hidden-host"):
+        assert _holds_internal_name(body, forbidden), body
+    for body in ("hidden-hosts", "hidden host", "hiddenhost", "hidden.host"):
         assert not _holds_internal_name(body, forbidden), body
 
 
