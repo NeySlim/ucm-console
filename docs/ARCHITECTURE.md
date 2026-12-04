@@ -33,7 +33,7 @@ A package adds its own commands with `@ucm_console.cli.command(name, help)`; the
 
 ## Two database engines
 
-SQLite is the default; PostgreSQL is used when `CONSOLE_DATABASE_URL` is a `postgresql://` URL (driver psycopg 3). Every test that touches the database runs on both engines: the files listed in `scripts/ci/pg-tests.txt` run again with `CONSOLE_TEST_PG_URL`.
+SQLite is the default; PostgreSQL is used when `CONSOLE_DATABASE_URL` is a `postgresql://` URL (driver psycopg 3). Every test that touches the database runs on both engines: the files listed in `scripts/ci/pg-tests.txt` run again on PostgreSQL (see [CONTRIBUTING.md](../CONTRIBUTING.md#running-the-checks-locally)).
 
 ## Migrations
 

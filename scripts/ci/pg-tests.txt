@@ -75,3 +75,4 @@ tests/test_reports_audit.py
 tests/test_reports_csv.py
 tests/test_reports_pdf.py
 tests/test_reports_locale.py
+tests/test_docs.py

@@ -1,6 +1,6 @@
 # UCM Console
 
-A central web console to register, monitor and administer several [Ultimate CA Manager](https://github.com/NeySlim/ultimate-ca-manager) instances (Docker, Kubernetes and native DEB/RPM installs) from one place, while each instance keeps its own keys and database.
+A central web console to register and monitor several [Ultimate CA Manager](https://github.com/NeySlim/ultimate-ca-manager) instances (Docker, Kubernetes and native DEB/RPM installs) from one place, while each instance keeps its own keys and database. It reads the state of each instance; apart from revoking its own key when an instance is removed, it changes nothing on them in this version.
 
 Work in progress, tracked in [ultimate-ca-manager#403](https://github.com/NeySlim/ultimate-ca-manager/issues/403). It relies on the instance API that UCM 3.1 and later provide ([Managing several instances](https://github.com/NeySlim/ultimate-ca-manager/blob/main/docs/MANAGING_INSTANCES.md)).
 
@@ -17,15 +17,24 @@ See [docs/INSTALL.md](docs/INSTALL.md) for PostgreSQL, your own certificate, a r
 
 ## Features
 
-- Named operators who sign in with a password and a mandatory second factor (an authenticator app, with backup codes), set up at their first sign-in; every sensitive change asks for a fresh code.
-- Instances enrolled with a narrow API key, sent only once the operator has confirmed the certificate of the instance; labels that define each operator's scope, and removal that revokes the key on the instance.
-- Each instance polled every minute for its state (up, degraded, maintenance, safe mode, unreachable, access refused, certificate or identity changed, unsupported), with a history of every change; a changed certificate or identity stops all requests until an administrator confirms it.
-- Posture of each instance in seven dimensions (availability, CA expiries, revocation, backup, version, compliance, console link), each verdict justified by a phrase and never "in order" on data not read; a queue of causes to handle, expiries within 30, 90 or 365 days, versions behind the current one of each update channel.
-- Alerts for each cause of the queue, opened once the cause lasts, acknowledged by an operator and closed when the instance says the cause is gone.
-- Overview of the fleet in the chosen scope: four tiles, the causes to handle with the action that deals with each, the expiry horizon of the next twelve months, versions in use, and a matrix of every instance by dimension.
-- Backup objectives per label (the strictest applies, 7 days by default, 24 hours preset for `env:production`), changed by an administrator with a fresh code.
-- Audit log of every change made through the console, chained so that an edited, missing or reordered entry is found, with CSV and JSON exports.
-- Reports in PDF and CSV for people who do not sign in (fleet posture, expiry forecast, backup evidence, release currency, console activity), always for a scope and a month, in English or French.
+- **Enrolment**: an instance is added with a narrow API key, sent only once the administrator has confirmed the certificate the instance presents; a key wider than the console needs is refused, and removal revokes the key on the instance.
+- **State**: each instance polled every minute (up, degraded, maintenance, safe mode, unreachable, access refused, certificate or identity changed, unsupported), with the history of every change; a changed certificate or identity stops every request until an administrator confirms it.
+- **Posture**: a verdict in seven dimensions (availability, CA expiries, revocation, backup, version, compliance, console link) for each instance, each justified by a phrase and never "in order" on data not read; an overview of the scope with tiles, the queue of causes to handle and a matrix of every instance.
+- **Expiries**: CAs, console keys and instance TLS certificates that end within 30, 90 or 365 days, soonest first.
+- **Backups**: each instance's newest archive against the backup objective of its labels (7 days by default, 24 hours preset for `env:production`).
+- **Versions**: the release each instance runs against the current one of its update channel.
+- **Alerts**: one per cause to handle, opened once the cause lasts, acknowledged by an operator and closed when the instance says the cause is gone.
+- **Reports** in PDF and CSV for people who do not sign in (fleet posture, expiry forecast, backup evidence, release currency, console activity), for a scope and a month, in English or French.
+- **Roles by scope**: named operators with a password and a mandatory second factor, as `fleet_viewer`, `fleet_operator` or `console_admin`, the first two limited to the instances of their labels or list; every sensitive change asks for a fresh code.
+- **Audit**: every change made through the console in a chained log that finds an edited, missing or reordered entry, with CSV and JSON exports.
+
+## Supported UCM versions
+
+UCM 3.1 to 3.4 and UCM 3.5 and later. UCM 3.5 is recommended: on earlier versions an API key reaches more than its scopes, which the console says when the instance is added. UCM 3.0 and earlier are refused. See [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## Documentation
+
+[docs/README.md](docs/README.md) lists every guide: installation, upgrade, administration, user guide, security, posture, alerts, reports, API.
 
 ## License
 

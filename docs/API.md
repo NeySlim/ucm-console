@@ -9,6 +9,12 @@ Routes are under `/api/v1/` and speak JSON. A success answers `{"data": …}`, a
 - **Fresh code**: routes marked "code" below need `X-Fresh-Code` with a TOTP code or a backup code; it is spent only once the request is otherwise valid (a password change refused for its form, such as a weak new password, leaves it unspent; a wrong current password spends it and counts as a failed sign-in). Missing or wrong: 403 `fresh_code_required`, and nothing changes but the failed sign-in count. While sign-in is locked for the account or the address: 429 `locked` with `retry_after` and `Retry-After`, whatever the code.
 - **Common refusals**: 401 `unauthenticated` (no signed-in session), 401 `session_expired` (closed after inactivity), 403 `forbidden` (role too low).
 
+## Health
+
+| Route | Answer |
+|---|---|
+| `GET /health` | `{"status": "ok"}`, without a session and from any address, outside the network access list, for health probes; it lies outside `/api/v1/` |
+
 ## Sign-in
 
 | Route | Body | Answer |
@@ -239,7 +245,7 @@ An entry:
 ```json
 {
   "rank": 12, "at": "2026-12-03T10:15:02.418Z", "actor": "4", "role": "console_admin",
-  "address": "10.0.0.5", "user_agent": "Mozilla/5.0 …", "action": "settings_changed", "result": "ok",
+  "address": "192.0.2.5", "user_agent": "Mozilla/5.0 …", "action": "settings_changed", "result": "ok",
   "instance_id": null, "instance_name": null, "details": {"before": {}, "after": {}},
   "prev_hash": "…", "hash": "…"
 }

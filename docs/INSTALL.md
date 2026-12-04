@@ -23,7 +23,7 @@ python -m ucm_console serve
 | `CONSOLE_FRONTEND_DIST` | `frontend/dist` of the tree | built interface |
 | `CONSOLE_COLLECTOR` | `on` | `off` stops `serve` from polling the instances; run `python -m ucm_console collector` instead |
 
-Lists (`CONSOLE_TRUSTED_PROXIES`, `CONSOLE_ALLOWED_NETWORKS`) are separated by commas or spaces, for example `10.0.0.0/8, 192.168.1.10`.
+Lists (`CONSOLE_TRUSTED_PROXIES`, `CONSOLE_ALLOWED_NETWORKS`) are separated by commas or spaces, for example `192.0.2.0/24, 2001:db8::10`.
 
 To make a key for `CONSOLE_KEY_ENCRYPTION_KEY`:
 
