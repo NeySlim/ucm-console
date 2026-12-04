@@ -476,3 +476,40 @@ def test_smoke_of_a_pushed_digest_plays_that_image_and_builds_nothing(tmp_path):
 def test_smoke_refuses_an_image_not_named_by_its_digest(tmp_path, ref):
     result, calls = _smoke(tmp_path, ref)
     assert result.returncode == 2 and calls == []
+
+
+def test_release_workflow_runs_only_on_a_tag_with_the_least_permissions():
+    wf = yaml.safe_load((REPO / ".github/workflows/release.yml").read_text())
+    assert wf.get("on", wf.get(True)) == {"push": {"tags": ["v*"]}}
+    assert wf["permissions"] == {"contents": "read"}
+    jobs = wf["jobs"]
+    writes = {name: {k for k, v in job.get("permissions", {}).items() if v == "write"} for name, job in jobs.items()}
+    assert writes == {"prepare": set(), "build": {"packages"}, "smoke": set(), "publish": {"packages"},
+                      "release": {"contents"}}
+    for job in jobs.values():
+        assert set(job.get("permissions", {})) <= {"contents", "packages"}
+        for step in job["steps"]:
+            # values of the run reach the shell through env, never pasted into the script
+            assert "${{" not in step.get("run", ""), step
+            for token in step.get("run", "").split():
+                if token.startswith("scripts/ci/"):
+                    assert (REPO / token).is_file(), token
+
+
+def test_release_is_created_after_the_smoke_of_the_pushed_digests():
+    jobs = yaml.safe_load((REPO / ".github/workflows/release.yml").read_text())["jobs"]
+
+    def needs(name):
+        direct = jobs[name].get("needs", [])
+        direct = [direct] if isinstance(direct, str) else direct
+        return set(direct).union(*(needs(n) for n in direct)) if direct else set()
+
+    assert {"prepare", "build", "smoke"} <= needs("publish") and "publish" in needs("release")
+    runs = [(s.get("run", ""), s.get("env", {})) for s in jobs["smoke"]["steps"]]
+    smokes = [(run, env) for run, env in runs if "scripts/ci/image-smoke.sh" in run]
+    assert sorted(run.split("image-smoke.sh")[1].strip() for run, _ in smokes) == ["", "postgres"]
+    assert all("CONSOLE_SMOKE_IMAGE" in env for _, env in smokes)
+    assert "release-tags.py check" in " ".join(s.get("run", "") for s in jobs["prepare"]["steps"])
+    assert "release-tags.py notes" in " ".join(s.get("run", "") for s in jobs["release"]["steps"])
+    arches = {m["arch"] for m in jobs["build"]["strategy"]["matrix"]["include"]}
+    assert arches == {"amd64", "arm64"} == {m["arch"] for m in jobs["smoke"]["strategy"]["matrix"]["include"]}
