@@ -51,9 +51,10 @@ def url_of(entry):
     return f"https://{entry['host']}" + (f":{entry['port']}" if entry.get("port") else "")
 
 
-def answer(entry, current, now, mode="up", unscheduled=False):
+def answer(entry, current, now, mode="up", unscheduled=False, started=None):
     """What `GET /api/v2/system/instance` answers for `entry` at `now` (epoch seconds), in the contract's shape;
-    `unscheduled`: as if its scheduled backup had been turned off and never run."""
+    `unscheduled`: as if its scheduled backup had been turned off and never run; `started`: the fleet's start,
+    from which the nearest CA end is counted (`now` when not given)."""
     out = copy.deepcopy(schema.load("system_instance")["response"])
     out["instance_id"] = uuid.uuid5(uuid.NAMESPACE_DNS, entry["host"]).hex
     out["generated_at"] = _iso(now)
@@ -72,11 +73,13 @@ def answer(entry, current, now, mode="up", unscheduled=False):
         out["database"] = dict(entry["database"])
     cas = entry.get("cas")
     if cas:
-        # UCM counts its active CAs under 90 and 365 days; the file knows the nearest end, so it counts that one
+        # UCM counts its active CAs under 90 and 365 days; the file knows the nearest end, so it counts that one.
+        # The end is fixed from the start, as a key's: counted from each read, the console's days left would flip
+        # by one whenever it reads the posture in the second of the round.
         days = cas["next_expiry_days"]
         out["cas"] = {"total": cas["total"], "active": cas["total"], "expired": 0,
                       "expiring_90_days": int(days <= CA_CRITICAL_DAYS), "expiring_365_days": int(days <= CA_WARNING_DAYS),
-                      "next_expiry": _iso(now + days * 86400)}
+                      "next_expiry": _iso((now if started is None else started) + days * 86400)}
     out["update"] = {"available": entry["version"] != current, "latest_version": current if entry["version"] != current else None,
                      "checked_at": _iso(now - 3600)}
     backup = entry.get("backup")
@@ -99,6 +102,7 @@ class FleetFake(FakeInstance):
     def __init__(self, entry, current, **options):
         super().__init__((entry["host"],), **options)
         self.entry, self.current, self.mode, self.unscheduled = entry, current, "up", False
+        self.started = time.time()
 
     def _exchange(self, tls, record):
         if self.mode == "down":   # accepted, then silence: nothing readable comes back
@@ -112,7 +116,7 @@ class FleetFake(FakeInstance):
                 return _problem(404, "Not found")
             if self.mode == "refused":
                 return _problem(401, "Authentication required")
-            return _ok(answer(self.entry, self.current, time.time(), self.mode, self.unscheduled))
+            return _ok(answer(self.entry, self.current, time.time(), self.mode, self.unscheduled, self.started))
         return super()._route(method, path)
 
 
@@ -124,6 +128,7 @@ def build(data, now=None):
         days = entry["key_expiry_days"]
         fake = FleetFake(entry, data["current_version"], certificate=make_certificate((entry["host"],), days=entry["certificate_days"]))
         fake.expires_at = _iso(now + days * 86400) if days else None
+        fake.started = now
         fake.start()
         seam.add(entry["host"], fake)
         fakes[entry["host"]] = fake

@@ -110,6 +110,25 @@ def test_fleet_is_enrolled_by_example_names_only(data):
         assert "localhost" not in url and "127." not in url
 
 
+def test_the_days_left_to_a_ca_do_not_depend_on_the_second_the_console_reads(data, monkeypatch):
+    from ucm_console.posture import engine
+    lab = next(e for e in data["instances"] if e["id"] == "lab")
+    start = calendar.timegm(time.gmtime()) - 3600
+    _, fakes = serve.build(data, now=start)
+    try:
+        polled = start + 1800
+        with monkeypatch.context() as m:
+            m.setattr(serve.time, "time", lambda: polled + 0.4)
+            _, _, body = fakes[lab["host"]]._route("GET", serve.STATE_ROUTE)
+        cas = json.loads(body)["data"]["cas"]
+        # read in the second of the round, then half a minute later: the same count of days
+        days = [engine._expiry({"cas": cas}, at)[0]["params"]["days"] for at in (polled, polled + 30)]
+        assert days[0] == days[1] == lab["cas"]["next_expiry_days"] - 1
+    finally:
+        for f in fakes.values():
+            f.stop()
+
+
 def test_control_commands_put_an_instance_in_a_mode(data):
     seam, fakes = serve.build(data)
     try:
