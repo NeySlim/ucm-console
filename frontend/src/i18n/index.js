@@ -5,11 +5,29 @@ import { readStored, writeStored } from '../storage.js'
 // One file per zone and language: locales/<language>/<zone>.json; a new file is picked up here unedited
 const files = import.meta.glob('./locales/*/*.json', { eager: true, import: 'default' })
 
-export const resources = {}
+const written = {}
 for (const [path, strings] of Object.entries(files)) {
   const [, language, zone] = path.match(/\.\/locales\/([^/]+)\/([^/]+)\.json$/)
-  resources[language] = { ...resources[language], [zone]: strings }
+  written[language] = { ...written[language], [zone]: strings }
 }
+
+const PLURAL = /_(zero|one|two|few|many|other)$/
+const keysOf = (obj, prefix = '') =>
+  Object.entries(obj).flatMap(([k, v]) => (v && typeof v === 'object' ? keysOf(v, `${prefix}${k}.`) : [`${prefix}${k}`.replace(PLURAL, '')]))
+const keySet = (zones) => new Set(Object.entries(zones).flatMap(([zone, strings]) => keysOf(strings).map((k) => `${zone}:${k}`)))
+
+// A language with a key or a zone fewer than English is not offered: it neither enters the menu nor is detected
+export function offered(all) {
+  const english = keySet(all.en || {})
+  return Object.fromEntries(
+    Object.entries(all).filter(([code, zones]) => {
+      if (code === 'en') return true
+      const own = keySet(zones)
+      return [...english].every((k) => own.has(k))
+    }),
+  )
+}
+export const resources = offered(written)
 export const zones = [...new Set(Object.values(resources).flatMap((r) => Object.keys(r)))].sort()
 
 // Endonyms: a language is named in itself, whatever the language shown

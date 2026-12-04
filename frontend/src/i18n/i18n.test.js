@@ -1,4 +1,4 @@
-import i18n, { detectLanguage, languages, resources, setLanguage } from './index.js'
+import i18n, { detectLanguage, languages, offered, resources, setLanguage } from './index.js'
 
 describe('i18n', () => {
   it('falls back to English', async () => {
@@ -13,6 +13,14 @@ describe('i18n', () => {
     i18n.addResource('en', 'shell', 'probeOnlyInEnglish', 'English only')
     expect(i18n.t('shell:probeOnlyInEnglish')).toBe('English only')
     expect(languages.map((l) => l.code)).toEqual(['en', 'fr'])
+  })
+
+  it('offers a language only when it has every key of English', () => {
+    const en = { common: { ok: 'OK', n_one: '{{count}} item', n_other: '{{count}} items' }, shell: { a: { b: 'B' } } }
+    const complete = { common: { ok: 'D', n_other: 'x {{count}}' }, shell: { a: { b: 'b' } } }
+    const noKey = { common: { ok: 'D', n_other: 'x' }, shell: { a: {} } }
+    const noZone = { common: { ok: 'D', n_other: 'x' } }
+    expect(Object.keys(offered({ en, de: complete, ja: noKey, uk: noZone }))).toEqual(['en', 'de'])
   })
 
   it('keeps the chosen language and survives a storage that throws', async () => {
