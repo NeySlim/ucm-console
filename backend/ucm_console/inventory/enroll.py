@@ -185,7 +185,7 @@ def refusal_of(verdict):
         return EnrollError("keyMissingScope", f"The key lacks {', '.join(verdict.missing)}.", 400,
                            scopes=list(verdict.missing))
     return EnrollError("keyTooWide", f"The key holds scopes the console refuses: {', '.join(verdict.refused)}. "
-                       "Create a key with read:instance, or with the Instance management preset.", 400,
+                       "Create a key with read:instance alone, or with the Instance management preset if the console starts backups and updates.", 400,
                        scopes=list(verdict.refused))
 
 
