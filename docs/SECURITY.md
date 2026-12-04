@@ -108,7 +108,7 @@ The console holds one UCM API key per instance, sealed under the console key lik
 
 ### What the key can do
 
-A key must hold `read:instance`, and a key that holds any scope outside the admitted ones is refused when it is added or replaced, wildcards included, because a key copied out of the console would carry it. The key is read again every hour: a scope it gained since is flagged, and the key is kept until an administrator replaces it.
+A key must hold `read:instance`, and a key that holds any scope outside the admitted ones is refused when it is added or replaced, wildcards included, because a key copied out of the console would carry it. The key is read again every hour: a scope it gained since is flagged, and the key is kept until an administrator replaces it. Create the key with `read:instance` alone, or with the Instance management preset if the console starts backups and updates; that preset carries `read:settings`, which the console flags with a warning.
 
 | Scope | At enrolment | What it allows on the instance |
 |---|---|---|

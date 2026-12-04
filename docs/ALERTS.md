@@ -29,6 +29,6 @@ The instance, the dimension and nature, the severity, its state, the instants (o
 
 Closed alerts are kept 13 months, then purged by the collector's hourly purge. Alerts are deleted with their instance.
 
-## Not yet available
+## Not in this version
 
-Sending by e-mail or webhook, recipients by label, silencing an alert, and a daily digest.
+Sending alerts by e-mail or webhook: alerts are read in the interface and through the API, and nothing leaves the console.
