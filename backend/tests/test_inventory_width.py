@@ -35,7 +35,7 @@ def test_refused_scopes(admin, fake_instance, scope):
     error = resp.get_json()["error"]
     assert error["code"] == "keyTooWide" and error["scopes"] == [scope]
     assert scope in error["message"] and fake_instance.api_key not in resp.get_data(as_text=True)
-    assert "read:instance alone, or with the Instance management preset if the console starts backups and updates" in error["message"]
+    assert "read:instance alone, or with the Instance management (fleet console) preset if the console starts backups and updates" in error["message"]
     assert _count(admin.env.app) == 0
     entry = journal.entries(admin.env.app)[-1]
     assert (entry["action"], entry["result"]) == ("instance_added", "refused")

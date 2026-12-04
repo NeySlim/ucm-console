@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from ..instance_client.client import LEGACY
 
 REQUIRED = "read:instance"
-# not used by this version, admitted as they are (UCM's Instance management preset holds them)
+# not used by this version, admitted as they are (UCM's Instance management (fleet console) preset holds them)
 ADMITTED = frozenset({REQUIRED, "write:backups", "write:updates", "read:settings"})
 # admitted with a warning until UCM's preset drops it
 WARNED = frozenset({"read:settings"})
