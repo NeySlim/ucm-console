@@ -27,6 +27,8 @@
   "queue": {
     "title": "A tratar",
     "for": "há {{age}}",
+    "instances_one": "{{count}} instância",
+    "instances_other": "{{count}} instâncias",
     "empty": "Nada a tratar neste escopo",
     "foot": "Ordenado por urgência e depois por antiguidade. Uma linha por causa, não por instância."
   },

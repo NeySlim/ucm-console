@@ -27,6 +27,8 @@
   "queue": {
     "title": "Zu bearbeiten",
     "for": "seit {{age}}",
+    "instances_one": "{{count}} Instanz",
+    "instances_other": "{{count}} Instanzen",
     "empty": "Nichts zu bearbeiten in diesem Geltungsbereich",
     "foot": "Sortiert nach Dringlichkeit, dann nach Alter. Eine Zeile pro Ursache, nicht pro Instanz."
   },

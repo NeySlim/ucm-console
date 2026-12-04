@@ -15,6 +15,8 @@ async function api(page, path) {
 const tile = (page, name) => page.locator('.tile', { has: page.locator('.k', { hasText: name }) }).locator('.v')
 const matrixNames = (page) => page.locator('.matrix a.nm').allTextContents()
 const causes = (page) => page.locator('.queue li[data-cause]')
+// a line's `data-cause` is `<ids>:<dimension>:<nature>`: the server's lines it holds, one per instance
+const heldBy = (keys) => keys.flatMap((k) => { const [ids, dim, nature] = k.split(':'); return ids.split(',').map((id) => `${id}:${dim}:${nature}`) })
 
 async function opened(page) {
   await page.goto('/overview')
@@ -37,9 +39,10 @@ test('tiles, queue and matrix match the simulated fleet', async ({ browser, base
       await expect(tile(page, 'Backups within objective')).toHaveText(`${dims.backup.ok} / ${backupsRead}`, { timeout: 2000 })
       await expect(tile(page, 'On the current release')).toHaveText(`${dims.version.ok} / 12`, { timeout: 2000 })
       expect((await matrixNames(page)).sort()).toEqual(overview.matrix.map((r) => r.name).sort())
-      await expect(causes(page)).toHaveCount(overview.queue.length, { timeout: 2000 })
+      // one line per cause: every line of the server is held by one, under its instance
       const keys = await causes(page).evaluateAll((items) => items.map((i) => i.dataset.cause))
-      expect(keys).toEqual(overview.queue.map((l) => `${l.instance_id}:${l.dimension}:${l.nature}`))
+      expect(heldBy(keys).sort()).toEqual(overview.queue.map((l) => `${l.instance_id}:${l.dimension}:${l.nature}`).sort())
+      expect(keys.length).toBeLessThan(overview.queue.length)
     }).toPass({ timeout: 60000 })
     // what the mockup's fleet shows, read through the real collector
     expect((await matrixNames(page)).sort()).toEqual(NAMES().sort())
@@ -100,9 +103,13 @@ test('changing the scope changes every figure', async ({ browser, baseURL }) => 
     await expect(tile(page, 'Instances answering')).toContainText('/ 2')
     const after = await page.locator('.tiles .v').allTextContents()
     after.forEach((value, i) => expect(value, `tile ${i}`).not.toBe(before[i]))
-    await expect(causes(page)).toHaveCount(scoped.queue.length)
+    let shown = []
+    await expect(async () => {
+      shown = await causes(page).evaluateAll((items) => items.map((i) => i.dataset.cause))
+      expect(heldBy(shown).sort()).toEqual(scoped.queue.map((l) => `${l.instance_id}:${l.dimension}:${l.nature}`).sort())
+    }).toPass({ timeout: 20000 })
     const ids = new Set(Object.entries(fleet().ids).filter(([key]) => ['cla', 'cladr'].includes(key)).map(([, id]) => String(id)))
-    const owners = await causes(page).evaluateAll((items) => items.map((i) => i.dataset.cause.split(':')[0]))
+    const owners = heldBy(shown).map((k) => k.split(':')[0])
     expect(owners.every((id) => ids.has(id))).toBe(true)
     const marks = await page.locator('.hz-dot[href]').evaluateAll((items) => items.map((i) => i.getAttribute('href').split('/').pop()))
     expect(marks.length).toBeGreaterThan(0)

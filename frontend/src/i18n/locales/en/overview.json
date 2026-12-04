@@ -27,6 +27,8 @@
   "queue": {
     "title": "To handle",
     "for": "for {{age}}",
+    "instances_one": "{{count}} instance",
+    "instances_other": "{{count}} instances",
     "empty": "Nothing to handle in this scope",
     "foot": "Sorted by urgency, then by age. One line per cause, not per instance."
   },

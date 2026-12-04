@@ -27,6 +27,8 @@
   "queue": {
     "title": "Da gestire",
     "for": "da {{age}}",
+    "instances_one": "{{count}} istanza",
+    "instances_other": "{{count}} istanze",
     "empty": "Nulla da gestire in questo ambito",
     "foot": "Ordinato per urgenza, poi per anzianità. Una riga per causa, non per istanza."
   },

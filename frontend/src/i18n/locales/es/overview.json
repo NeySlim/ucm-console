@@ -27,6 +27,8 @@
   "queue": {
     "title": "Por atender",
     "for": "desde hace {{age}}",
+    "instances_one": "{{count}} instancia",
+    "instances_other": "{{count}} instancias",
     "empty": "Nada que atender en este perímetro",
     "foot": "Ordenado por urgencia y después por antigüedad. Una línea por causa, no por instancia."
   },

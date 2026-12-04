@@ -39,14 +39,35 @@ function ReviewAction({ line, action, onChanged }) {
 }
 
 /**
- * "To handle": the queue of B8, one line per cause in the server's order (urgency, then age). An empty queue
- * says "Not read" while `unread` (something of the scope was not read): nothing found is not "in order".
+ * The server's lines (one per instance and cause) folded into one per cause: same verdict and same words; kept
+ * in the order of each cause's first line, aged by its oldest instance.
+ */
+function byCause(t, lines, now) {
+  const causes = new Map()
+  for (const line of lines) {
+    const shown = cause(t, line, now)
+    const key = [line.verdict, line.dimension, line.nature, shown.title, shown.detail ?? ''].join('\u0000')
+    const seen = causes.get(key)
+    const since = sinceSeconds(line.since, now)
+    if (!seen) causes.set(key, { line, shown, lines: [line], since })
+    else {
+      seen.lines.push(line)
+      if (since != null && (seen.since == null || since > seen.since)) seen.since = since
+    }
+  }
+  return [...causes.values()]
+}
+
+/**
+ * "To handle": the queue of B8, one line per cause in the server's order (urgency, then age), the instances it
+ * holds listed on it. An empty queue says "Not read" while `unread` (something of the scope was not read):
+ * nothing found is not "in order".
  */
 export default function Queue({ lines, unread = false, now: given, onChanged }) {
   const { t } = useTranslation()
   const tick = useNow(60000)
   const now = given ?? tick
-  const items = Array.isArray(lines) ? lines : []
+  const items = byCause(t, Array.isArray(lines) ? lines : [], now)
   return (
     <Card
       title={t('overview:queue.title')}
@@ -57,10 +78,12 @@ export default function Queue({ lines, unread = false, now: given, onChanged }) 
     >
       <ul className="queue">
         {items.length ? (
-          items.map((line) => {
-            const shown = cause(t, line, now)
-            const age = shortAge(t, sinceSeconds(line.since, now))
-            const key = `${line.instance_id}:${line.dimension}:${line.nature}`
+          items.map(({ line, shown, lines: held, since }) => {
+            const age = shortAge(t, since)
+            const many = held.length > 1
+            const key = `${held.map((l) => l.instance_id).join(',')}:${line.dimension}:${line.nature}`
+            // an action aimed at one instance stays on its line alone; with several, each instance's chip leads to it
+            const own = shown.action.review || String(shown.action.to).startsWith(`/instances/${line.instance_id}`)
             return (
               <li key={key} data-cause={key}>
                 <VerdictMark value={GLYPH[line.verdict] ?? 'na'} />
@@ -68,11 +91,12 @@ export default function Queue({ lines, unread = false, now: given, onChanged }) 
                   <div className="w">{shown.title}</div>
                   {shown.detail ? <div className="d">{shown.detail}</div> : null}
                   <div className="m">
-                    <Chips items={[{ key: line.instance_id, value: line.name, to: `/instances/${line.instance_id}` }]} />
+                    <Chips items={held.map((l) => ({ key: l.instance_id, value: l.name, to: `/instances/${l.instance_id}` }))} />
+                    {many ? <span>{t('overview:queue.instances', { count: held.length })}</span> : null}
                     {age ? <span>{t('overview:queue.for', { age })}</span> : null}
                   </div>
                 </div>
-                {shown.action.review ? (
+                {many && own ? null : shown.action.review ? (
                   <ReviewAction line={line} action={shown.action} onChanged={onChanged} />
                 ) : (
                   <Link className="btn sm a" to={shown.action.to}>{shown.action.label}</Link>

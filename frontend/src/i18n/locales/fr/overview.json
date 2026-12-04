@@ -27,6 +27,8 @@
   "queue": {
     "title": "À traiter",
     "for": "depuis {{age}}",
+    "instances_one": "{{count}} instance",
+    "instances_other": "{{count}} instances",
     "empty": "Rien à traiter dans ce périmètre",
     "foot": "Triées par urgence, puis par ancienneté. Une ligne par cause, pas par instance."
   },

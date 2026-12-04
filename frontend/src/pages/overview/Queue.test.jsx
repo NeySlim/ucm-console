@@ -12,8 +12,14 @@ describe('Queue', () => {
   it('one row per cause in server order', () => {
     renderWithSession(<Queue lines={OVERVIEW.queue} now={NOW} />, viewer)
     const rows = [...document.querySelectorAll('.queue li[data-cause]')]
-    expect(rows.map((r) => r.dataset.cause)).toEqual(OVERVIEW.queue.map((l) => `${l.instance_id}:${l.dimension}:${l.nature}`))
-    expect(screen.getByRole('region', { name: 'To handle' }).querySelector('header .num')).toHaveTextContent(String(OVERVIEW.queue.length))
+    // the eight instances whose key works from any address make one line, where the first of them stood
+    expect(rows.map((r) => r.dataset.cause)).toEqual([
+      '6:backup:backup_failed', '12:version:version_unsupported', '11:link:link_auth_failed', '5:link:link_tls_mismatch',
+      '10:availability:down', '4:backup:backup_too_old', '4,6,7,2,1,3,8,9:link:key_no_network', '7:link:key_expires_soon',
+      '8:availability:maintenance', '8:link:tls_expires_soon', '9:availability:nodes_not_answering',
+    ])
+    expect(screen.getByRole('region', { name: 'To handle' }).querySelector('header .num')).toHaveTextContent('11')
+    expect(within(rows[6]).getByText('8 instances')).toBeInTheDocument()
     // first lines: glyph, title, detail, instance, age, action
     expect(within(rows[0]).getByText('The last scheduled backup failed')).toBeInTheDocument()
     expect(within(rows[0]).getByRole('img', { name: 'Action required' })).toBeInTheDocument()
@@ -55,6 +61,34 @@ describe('Queue', () => {
     const row = document.querySelector('.queue li[data-cause]')
     expect(within(row).getByRole('button', { name: 'Review' })).toBeInTheDocument()
     expect(within(row).queryByRole('link', { name: 'Review' })).toBeNull()
+  })
+
+  it('one line per cause: the instances of a same cause are counted and listed on it', () => {
+    const lines = [
+      line('backup_failed', { dimension: 'backup', instance_id: 3, name: 'Branch office', since: '2026-12-03T10:00:00+00:00' }),
+      line('down', { instance_id: 4, name: 'Edge container' }),
+      line('backup_failed', { dimension: 'backup', instance_id: 6, name: 'Client A, recovery site', since: '2026-12-02T10:00:00+00:00' }),
+      line('backup_failed', { dimension: 'backup', instance_id: 9, name: 'Lab cluster' }),
+    ]
+    renderWithSession(<Queue lines={lines} now={NOW} />, viewer)
+    const rows = [...document.querySelectorAll('.queue li[data-cause]')]
+    expect(rows).toHaveLength(2)
+    expect(screen.getByRole('region', { name: 'To handle' }).querySelector('header .num')).toHaveTextContent('2')
+    expect(within(rows[0]).getByText('The last scheduled backup failed')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('3 instances')).toBeInTheDocument()
+    expect(within(rows[0]).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/instances/3', '/instances/6', '/instances/9', '/backups'])
+    // the age of a cause is that of its oldest instance
+    expect(within(rows[0]).getByText('for 32 h')).toBeInTheDocument()
+    expect(within(rows[1]).getByText(/^Unreachable/)).toBeInTheDocument()
+    expect(within(rows[1]).queryByText(/instances$/)).toBeNull()
+  })
+
+  it('a cause on several instances points to each instance, not to one of them', () => {
+    const lines = [line('link_auth_failed', { dimension: 'link', instance_id: 3, name: 'Branch office' }), line('link_auth_failed', { dimension: 'link' })]
+    renderWithSession(<Queue lines={lines} now={NOW} />, viewer)
+    const rows = [...document.querySelectorAll('.queue li[data-cause]')]
+    expect(rows).toHaveLength(1)
+    expect(within(rows[0]).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/instances/3', '/instances/9'])
   })
 
   it('empty state', () => {
