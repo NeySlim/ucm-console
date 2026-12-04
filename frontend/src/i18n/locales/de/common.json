@@ -1,0 +1,47 @@
+{
+  "verdict": {
+    "ok": "In Ordnung",
+    "warn": "Beachten",
+    "bad": "Handlungsbedarf",
+    "na": "Nicht gelesen"
+  },
+  "state": {
+    "up": "Erreichbar",
+    "degraded": "Beeinträchtigt",
+    "maintenance": "Wartung",
+    "safe_mode": "Abgesicherter Modus",
+    "down": "Nicht erreichbar",
+    "auth_failed": "Zugriff verweigert",
+    "tls_mismatch": "Zertifikat geändert",
+    "identity_changed": "Identität geändert",
+    "unsupported": "Nicht unterstützt",
+    "pending": "Erste Abfrage ausstehend"
+  },
+  "role": {
+    "console_admin": "Console-Administrator",
+    "fleet_operator": "Flotten-Operator",
+    "fleet_viewer": "Flotten-Betrachter"
+  },
+  "time": {
+    "today": "heute",
+    "inDays": "in {{d}} T",
+    "never": "nie",
+    "underHour": "vor weniger als 1 h",
+    "hoursAgo": "vor {{h}} h",
+    "daysAgo": "vor {{d}} T",
+    "secondsAgo": "vor {{s}} s",
+    "minutesAgo": "vor {{m}} min"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "lead": "Diese Seite existiert nicht oder liegt außerhalb dessen, was Ihr Konto sehen darf.",
+    "back": "Zurück zur Übersicht"
+  },
+  "page": {
+    "signIn": "Anmelden"
+  },
+  "loading": "Wird geladen…",
+  "loadError": "Die Console antwortet nicht. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+  "close": "Schließen",
+  "dismiss": "Ausblenden"
+}

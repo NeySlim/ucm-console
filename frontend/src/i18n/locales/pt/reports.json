@@ -1,0 +1,51 @@
+{
+  "title": "Relatórios",
+  "lead": "Evidências para quem não entra aqui: um auditor, um cliente, um responsável de segurança. Sempre para um único escopo, nunca mais amplo que a função de quem pede.",
+  "period": "Período",
+  "downloadPdf": "Baixar PDF",
+  "downloadCsv": "Baixar CSV",
+  "nature": {
+    "fleet_posture": {
+      "title": "Postura da frota",
+      "description": "As sete dimensões de cada instância de um escopo, com o que mudou desde o relatório anterior.",
+      "preview": "Relatório de postura da frota"
+    },
+    "expiry_forecast": {
+      "title": "Previsão de expirações",
+      "description": "O que expira nos próximos 12 meses e quem o renova.",
+      "preview": "Relatório de previsão de expirações"
+    },
+    "backup_evidence": {
+      "title": "Evidências de backup",
+      "description": "Idade do arquivo mais recente em relação ao objetivo, dia a dia.",
+      "preview": "Relatório de evidências de backup"
+    },
+    "release_currency": {
+      "title": "Atualização de versão",
+      "description": "Tempo que cada instância passou atrás da versão atual.",
+      "preview": "Relatório de atualização de versão"
+    },
+    "console_activity": {
+      "title": "Atividade do console",
+      "description": "Quem fez o quê pelo console, com a cadeia do log de auditoria verificada.",
+      "preview": "Relatório de atividade do console"
+    }
+  },
+  "preview": {
+    "title": "Pré-visualização",
+    "scopeLine_one": "Escopo {{scope}} · {{period}} · {{count}} instância",
+    "scopeLine_other": "Escopo {{scope}} · {{period}} · {{count}} instâncias",
+    "generated": "Gerado pelo UCM Console {{version}} a partir dos estados lidos em cada instância."
+  },
+  "measure": {
+    "nearestAuthority": "Expiração da autoridade mais próxima",
+    "backupInObjective": "Dias com backup dentro do objetivo",
+    "currentRelease": "Dias na versão atual",
+    "withoutMeasure": "Dias sem medição"
+  },
+  "refused": {
+    "scope": "Nenhum rótulo assim no seu escopo: o console recusou o relatório.",
+    "role": "Este relatório é para administradores do console: o console o recusou.",
+    "other": "O console recusou este relatório."
+  }
+}

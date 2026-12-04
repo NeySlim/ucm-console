@@ -1,0 +1,47 @@
+{
+  "verdict": {
+    "ok": "問題なし",
+    "warn": "要確認",
+    "bad": "要対応",
+    "na": "未取得"
+  },
+  "state": {
+    "up": "稼働中",
+    "degraded": "低下",
+    "maintenance": "メンテナンス",
+    "safe_mode": "セーフモード",
+    "down": "到達不可",
+    "auth_failed": "アクセス拒否",
+    "tls_mismatch": "証明書が変更されました",
+    "identity_changed": "ID が変更されました",
+    "unsupported": "非対応",
+    "pending": "初回ポーリング待ち"
+  },
+  "role": {
+    "console_admin": "コンソール管理者",
+    "fleet_operator": "フリートオペレーター",
+    "fleet_viewer": "フリート閲覧者"
+  },
+  "time": {
+    "today": "今日",
+    "inDays": "{{d}} 日後",
+    "never": "なし",
+    "underHour": "1 時間未満前",
+    "hoursAgo": "{{h}} 時間前",
+    "daysAgo": "{{d}} 日前",
+    "secondsAgo": "{{s}} 秒前",
+    "minutesAgo": "{{m}} 分前"
+  },
+  "notFound": {
+    "title": "ページが見つかりません",
+    "lead": "このページは存在しないか、お使いのアカウントで閲覧できる範囲外です。",
+    "back": "概要に戻る"
+  },
+  "page": {
+    "signIn": "サインイン"
+  },
+  "loading": "読み込み中…",
+  "loadError": "コンソールが応答しませんでした。接続を確認して、もう一度お試しください。",
+  "close": "閉じる",
+  "dismiss": "非表示"
+}

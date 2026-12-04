@@ -1,0 +1,38 @@
+{
+  "title": "Avvisi",
+  "lead": "Un avviso per causa, chiuso da solo quando l'istanza segnala che la causa è sparita.",
+  "filters": "Avvisi mostrati",
+  "filter": {
+    "open": "Aperti",
+    "openCount": "Aperti · {{count}}",
+    "all": "Tutti, 30 giorni"
+  },
+  "card": "Avvisi",
+  "col": {
+    "alert": "Avviso",
+    "instance": "Istanza",
+    "since": "Da",
+    "state": "Stato",
+    "by": "Da parte di",
+    "action": "Azione"
+  },
+  "state": {
+    "open": "Aperto",
+    "acknowledged": "Preso in carico",
+    "closed": "Chiuso da solo"
+  },
+  "closedTitle": "Causa sparita: {{title}}",
+  "acknowledge": "Prendi in carico",
+  "foot": "Un avviso riporta l'istanza, lo stato e l'ora. Mai una riga di log, un soggetto o qualcosa che un'istanza ha risposto.",
+  "emptyOpen": "Nessun avviso aperto",
+  "emptyOpenText": "Un avviso si apre quando tre polling consecutivi vedono una causa della coda «Da gestire», e si chiude da solo quando tre polling consecutivi non la vedono più. Un certificato TLS o un'identità cambiati aprono il loro avviso al primo polling: la console smette allora di interrogare l'istanza finché un amministratore non conferma.",
+  "emptyAll": "Nessun avviso negli ultimi 30 giorni",
+  "loadError": "Impossibile leggere gli avvisi.",
+  "shortened": "Alcuni titoli sono abbreviati: impossibile leggere la coda «Da gestire».",
+  "retry": "Riprova",
+  "ackClosed": "Questo avviso si è chiuso da solo nel frattempo.",
+  "ackFailed": "L'avviso non è stato preso in carico. Riprova.",
+  "count_one": "{{count}} avviso non preso in carico",
+  "countNotRead": "Numero di avvisi non letto",
+  "count_other": "{{count}} avvisi non presi in carico"
+}

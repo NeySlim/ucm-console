@@ -1,0 +1,55 @@
+{
+  "title": "Postura del parco",
+  "lead": "Ciò che richiede una decisione tra le istanze che controlli, prima del dettaglio di ciascuna.",
+  "report": "Report di postura",
+  "loading": "Caricamento del parco…",
+  "loadError": "Impossibile leggere il parco",
+  "loadErrorCause": "La console ha risposto {{status}} a {{request}}.",
+  "retry": "Riprova",
+  "emptyTitle": "Nessuna istanza",
+  "emptyText": "Crea una chiave API su un'istanza UCM con il preset Gestione istanza, poi aggiungila qui.",
+  "emptyViewerTitle": "Nessuna istanza nel tuo ambito",
+  "emptyViewerText": "Chiedi a un amministratore della console di ampliare il tuo ambito.",
+  "tiles": {
+    "answering": "Istanze che rispondono",
+    "allAnswer": "Rispondono tutte",
+    "toLookAt": "{{count}} da controllare",
+    "authorities": "Autorità",
+    "ca90_one": "{{count}} istanza con una CA in scadenza entro 90 giorni",
+    "ca90_other": "{{count}} istanze con una CA in scadenza entro 90 giorni",
+    "noneWithin90": "Nessuna scade entro 90 giorni",
+    "backups": "Backup nell'obiettivo",
+    "objectivePerLabel": "Obiettivo definito per etichetta",
+    "release": "Sulla versione corrente",
+    "currentRelease": "Versione corrente: {{version}}",
+    "of": "/ {{count}}"
+  },
+  "queue": {
+    "title": "Da gestire",
+    "for": "da {{age}}",
+    "empty": "Nulla da gestire in questo ambito",
+    "foot": "Ordinato per urgenza, poi per anzianità. Una riga per causa, non per istanza."
+  },
+  "horizon": {
+    "title": "Orizzonte delle scadenze, 12 mesi",
+    "all": "Tutte le scadenze",
+    "today": "oggi",
+    "plusDays": "+{{count}} g",
+    "hover": "Passa su un segno per vedere l'oggetto e la sua istanza.",
+    "mark": "{{object}} · {{instance}} · {{when}}"
+  },
+  "versions": {
+    "title": "Versioni",
+    "drift": "Versioni e deriva",
+    "byVersion": "Istanze per versione",
+    "count_one": "{{count}} istanza",
+    "count_other": "{{count}} istanze",
+    "current": "corrente"
+  },
+  "matrix": {
+    "title": "Postura per istanza",
+    "instance": "Istanza",
+    "hint": "Ogni cella apre la vista del parco corrispondente",
+    "cell": "{{dimension}}: {{phrase}}"
+  }
+}

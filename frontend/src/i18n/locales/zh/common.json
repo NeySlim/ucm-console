@@ -1,0 +1,47 @@
+{
+  "verdict": {
+    "ok": "正常",
+    "warn": "需要关注",
+    "bad": "需要处理",
+    "na": "未读取"
+  },
+  "state": {
+    "up": "在线",
+    "degraded": "性能下降",
+    "maintenance": "维护中",
+    "safe_mode": "安全模式",
+    "down": "无法访问",
+    "auth_failed": "访问被拒",
+    "tls_mismatch": "证书已更改",
+    "identity_changed": "身份已更改",
+    "unsupported": "不支持",
+    "pending": "等待首次轮询"
+  },
+  "role": {
+    "console_admin": "控制台管理员",
+    "fleet_operator": "实例群操作员",
+    "fleet_viewer": "实例群查看者"
+  },
+  "time": {
+    "today": "今天",
+    "inDays": "{{d}} 天后",
+    "never": "从未",
+    "underHour": "不到 1 小时前",
+    "hoursAgo": "{{h}} 小时前",
+    "daysAgo": "{{d}} 天前",
+    "secondsAgo": "{{s}} 秒前",
+    "minutesAgo": "{{m}} 分钟前"
+  },
+  "notFound": {
+    "title": "页面不存在",
+    "lead": "此页面不存在，或不在您的账户可查看的范围内。",
+    "back": "返回概览"
+  },
+  "page": {
+    "signIn": "登录"
+  },
+  "loading": "加载中…",
+  "loadError": "控制台没有应答。请检查网络连接后重试。",
+  "close": "关闭",
+  "dismiss": "忽略"
+}

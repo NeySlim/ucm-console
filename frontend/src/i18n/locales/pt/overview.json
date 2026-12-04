@@ -1,0 +1,55 @@
+{
+  "title": "Postura da frota",
+  "lead": "O que exige uma decisão nas instâncias que você acompanha, antes do detalhe de cada uma.",
+  "report": "Relatório de postura",
+  "loading": "Carregando a frota…",
+  "loadError": "Não foi possível ler a frota",
+  "loadErrorCause": "O console respondeu {{status}} a {{request}}.",
+  "retry": "Tentar novamente",
+  "emptyTitle": "Nenhuma instância ainda",
+  "emptyText": "Crie uma chave de API em uma instância UCM com o preset Gerenciamento de instâncias e adicione-a aqui.",
+  "emptyViewerTitle": "Nenhuma instância no seu escopo",
+  "emptyViewerText": "Peça a um administrador do console para ampliar o seu escopo.",
+  "tiles": {
+    "answering": "Instâncias respondendo",
+    "allAnswer": "Todas respondem",
+    "toLookAt": "{{count}} a examinar",
+    "authorities": "Autoridades",
+    "ca90_one": "{{count}} instância com uma CA que expira em até 90 dias",
+    "ca90_other": "{{count}} instâncias com uma CA que expira em até 90 dias",
+    "noneWithin90": "Nenhuma expira em até 90 dias",
+    "backups": "Backups dentro do objetivo",
+    "objectivePerLabel": "Objetivo definido por rótulo",
+    "release": "Na versão atual",
+    "currentRelease": "Versão atual: {{version}}",
+    "of": "/ {{count}}"
+  },
+  "queue": {
+    "title": "A tratar",
+    "for": "há {{age}}",
+    "empty": "Nada a tratar neste escopo",
+    "foot": "Ordenado por urgência e depois por antiguidade. Uma linha por causa, não por instância."
+  },
+  "horizon": {
+    "title": "Horizonte de expiração, 12 meses",
+    "all": "Todas as expirações",
+    "today": "hoje",
+    "plusDays": "+{{count}} d",
+    "hover": "Passe o cursor sobre uma marca para ver o objeto e a sua instância.",
+    "mark": "{{object}} · {{instance}} · {{when}}"
+  },
+  "versions": {
+    "title": "Versões",
+    "drift": "Versões e desvios",
+    "byVersion": "Instâncias por versão",
+    "count_one": "{{count}} instância",
+    "count_other": "{{count}} instâncias",
+    "current": "atual"
+  },
+  "matrix": {
+    "title": "Postura por instância",
+    "instance": "Instância",
+    "hint": "Cada célula abre a visão da frota correspondente",
+    "cell": "{{dimension}}: {{phrase}}"
+  }
+}

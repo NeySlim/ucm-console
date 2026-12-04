@@ -1,0 +1,51 @@
+{
+  "title": "Berichte",
+  "lead": "Nachweise für Personen, die sich hier nicht anmelden: Auditor, Kunde, Sicherheitsbeauftragte. Immer für einen Geltungsbereich, nie weiter als die Rolle der anfragenden Person.",
+  "period": "Zeitraum",
+  "downloadPdf": "PDF herunterladen",
+  "downloadCsv": "CSV herunterladen",
+  "nature": {
+    "fleet_posture": {
+      "title": "Lage der Flotte",
+      "description": "Die sieben Dimensionen für jede Instanz eines Geltungsbereichs, mit den Änderungen seit dem vorherigen Bericht.",
+      "preview": "Bericht zur Lage der Flotte"
+    },
+    "expiry_forecast": {
+      "title": "Ablaufprognose",
+      "description": "Was in den nächsten 12 Monaten abläuft und wer es erneuert.",
+      "preview": "Bericht zur Ablaufprognose"
+    },
+    "backup_evidence": {
+      "title": "Sicherungsnachweis",
+      "description": "Alter des neuesten Archivs gegen das Ziel, Tag für Tag.",
+      "preview": "Bericht zum Sicherungsnachweis"
+    },
+    "release_currency": {
+      "title": "Release-Aktualität",
+      "description": "Zeit, die jede Instanz hinter dem aktuellen Release lag.",
+      "preview": "Bericht zur Release-Aktualität"
+    },
+    "console_activity": {
+      "title": "Console-Aktivität",
+      "description": "Wer was in der Console getan hat, mit geprüfter Kette des Audit-Protokolls.",
+      "preview": "Bericht zur Console-Aktivität"
+    }
+  },
+  "preview": {
+    "title": "Vorschau",
+    "scopeLine_one": "Geltungsbereich {{scope}} · {{period}} · {{count}} Instanz",
+    "scopeLine_other": "Geltungsbereich {{scope}} · {{period}} · {{count}} Instanzen",
+    "generated": "Erstellt von UCM Console {{version}} aus den auf jeder Instanz gelesenen Zuständen."
+  },
+  "measure": {
+    "nearestAuthority": "Nächster CA-Ablauf",
+    "backupInObjective": "Tage mit einer Sicherung im Soll",
+    "currentRelease": "Tage auf dem aktuellen Release",
+    "withoutMeasure": "Tage ohne Messung"
+  },
+  "refused": {
+    "scope": "Kein solches Label in Ihrem Geltungsbereich: Die Console hat den Bericht abgewiesen.",
+    "role": "Dieser Bericht ist für Console-Administratoren: Die Console hat ihn abgewiesen.",
+    "other": "Die Console hat diesen Bericht abgewiesen."
+  }
+}

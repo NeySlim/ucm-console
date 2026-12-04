@@ -1,0 +1,180 @@
+{
+  "list": {
+    "title": "Instancias",
+    "lead": "El inventario: qué está registrado, dónde se ejecuta y cómo lo alcanza la consola.",
+    "export": "Exportar",
+    "add": "Añadir una instancia",
+    "count_one": "{{count}} instancia",
+    "count_other": "{{count}} instancias",
+    "grouping": "Agrupación",
+    "byEnv": "Por entorno",
+    "byClient": "Por cliente",
+    "flat": "Sin agrupar",
+    "other": "Otros",
+    "worstTip": "La peor de las seis dimensiones de postura"
+  },
+  "col": {
+    "instance": "Instancia",
+    "state": "Estado",
+    "version": "Versión",
+    "mode": "Modo",
+    "package": "Paquete",
+    "database": "Base de datos",
+    "labels": "Etiquetas",
+    "posture": "Postura",
+    "read": "Lectura"
+  },
+  "mode": {
+    "single": "Nodo único",
+    "ha": "HA, {{count}} nodos",
+    "haUnread": "HA"
+  },
+  "family": {
+    "deb": "DEB",
+    "rpmEl": "RPM ({{el}})",
+    "container": "Contenedor"
+  },
+  "env": {
+    "production": "Producción",
+    "staging": "Preproducción",
+    "lab": "Laboratorio",
+    "edge": "Edge"
+  },
+  "duration": {
+    "seconds": "{{n}} s",
+    "minutes": "{{n}} min",
+    "hours": "{{n}} h",
+    "days": "{{n}} d"
+  },
+  "fleet": {
+    "haLate": "HA, {{count}} nodos, {{late}} con retraso",
+    "emptyTitle": "Aún no hay instancias",
+    "emptyText": "Cree una clave de API en una instancia UCM con el ajuste preestablecido Gestión de instancias y añádala aquí.",
+    "emptyViewerTitle": "Ninguna instancia en su perímetro",
+    "emptyViewerText": "Pida a un administrador de la consola que amplíe su perímetro.",
+    "noMatchTitle": "Ninguna instancia coincide",
+    "noMatchText": "Cambie la búsqueda o los filtros.",
+    "reset": "Restablecer los filtros",
+    "loading": "Cargando la flota…",
+    "loadError": "No se pudo leer la flota",
+    "loadErrorCause": "La consola respondió {{status}} a {{request}}.",
+    "retry": "Reintentar"
+  },
+  "inst": {
+    "pollNow": "Consultar ahora",
+    "polling": "Consultando…",
+    "pollLimited": "Esta instancia se consultó hace menos de {{seconds}} s. Inténtelo de nuevo en un momento.",
+    "pollSuspended": "Las consultas están suspendidas hasta que un administrador de la consola confirme esta instancia.",
+    "pollFailed": "La consola no pudo solicitar una consulta. Inténtelo de nuevo.",
+    "openUi": "Abrir su interfaz",
+    "more": "Más acciones para {{name}}",
+    "edit": "Modificar",
+    "remove": "Eliminar de la consola",
+    "loadError": "No se pudo leer esta instancia",
+    "notFound": "Esta instancia no está en su perímetro o ya no existe.",
+    "nothingRead": "Aún no se ha leído nada: la primera consulta está pendiente.",
+    "keptValues": "Los valores siguientes proceden de la última consulta correcta, {{ago}}.",
+    "lastPoll": "Última consulta {{ago}}",
+    "lastPollBy": "Última consulta {{ago}}, respondida por {{node}}"
+  },
+  "cert": {
+    "title": "La instancia presenta otro certificado TLS.",
+    "text": "No se envía nada autenticado hasta que un operador compare la huella con el administrador de la instancia y la confirme.",
+    "age": "Las cifras siguientes tienen {{age}}.",
+    "review": "Revisar"
+  },
+  "posture": {
+    "title": "Postura",
+    "foot": "Las mismas seis dimensiones que las vistas de flota, solo para esta instancia."
+  },
+  "identity": {
+    "title": "Identidad",
+    "version": "Versión",
+    "stableChannel": "canal estable",
+    "installation": "Instalación",
+    "mode": "Modo",
+    "database": "Base de datos",
+    "fips": "Modo FIPS",
+    "fipsActive": "Solicitado y activo",
+    "fipsOff": "Desactivado",
+    "instanceId": "ID de instancia"
+  },
+  "link": {
+    "title": "Enlace con la consola",
+    "key": "Clave",
+    "scopes": "Ámbitos de la clave",
+    "expires": "Vencimiento de la clave",
+    "sources": "Direcciones de origen",
+    "trust": "Confianza TLS",
+    "trustPinned": "Clave fijada (SHA-256)",
+    "trustCa": "CA proporcionada",
+    "trustSystem": "CA del sistema",
+    "secrets": "Secretos conservados",
+    "secretsText": "Solo esta clave, cifrada. Ninguna clave de CA, ningún archivo, ninguna contraseña.",
+    "keyNoNetwork": "Cualquier dirección. Restrinja la clave a la dirección de la consola en la instancia.",
+    "keyNoExpiry": "Nunca. Defina un vencimiento en la instancia.",
+    "replaceKey": "Reemplazar la clave"
+  },
+  "nodes": {
+    "title": "Nodos del clúster",
+    "lead": "Leído desde la ruta de estado de la instancia a través de su balanceador de carga. Iniciar o detener un nodo requiere el agente del host.",
+    "colNode": "Nodo",
+    "colRole": "Rol",
+    "colHeartbeat": "Último latido",
+    "colPackage": "Instalación",
+    "leader": "Líder",
+    "follower": "Seguidor",
+    "current": "Actual",
+    "late": "Con retraso",
+    "stopped": "Detenido",
+    "answered": "respondió a la última consulta",
+    "single": "Esta instancia se ejecuta en un único nodo: {{node}}."
+  },
+  "checks": {
+    "title": "Comprobaciones de disponibilidad",
+    "lead": "Tal como las comunica la instancia en su estado.",
+    "database": "Base de datos",
+    "scheduler": "Planificador",
+    "disk": "Espacio en disco",
+    "keys": "Almacén de claves",
+    "ok": "OK"
+  },
+  "history": {
+    "title": "Últimos 30 días",
+    "empty": "Ningún cambio en 30 días.",
+    "colWhen": "Fecha",
+    "colFrom": "De",
+    "colTo": "A",
+    "colCause": "Causa",
+    "cause": {
+      "ok": "Respondió, todas las comprobaciones correctas",
+      "healthDegraded": "Se declaró degradada",
+      "nodeLate": "Un nodo dejó de responder",
+      "maintenance": "Mantenimiento en curso",
+      "identityChanged": "Comunicó otra identidad",
+      "keyMissingScope": "A la clave le falta un ámbito que la consola necesita",
+      "down": "Sin respuesta",
+      "timeout": "Sin respuesta a tiempo",
+      "connect": "Conexión fallida",
+      "tlsUntrusted": "Certificado no de confianza",
+      "tlsMismatch": "La clave fijada ya no coincide",
+      "401": "Clave rechazada (401)",
+      "403network": "Dirección de la consola no permitida para la clave (403)",
+      "403allowlist": "Dirección de la consola rechazada por la lista de acceso (403)",
+      "503": "Respondió en modo seguro (503)",
+      "redirect": "Respondió con una redirección",
+      "noRoute": "Sin ruta de estado (se requiere UCM 3.1)",
+      "keyNotFound": "Clave no encontrada",
+      "schema": "Esquema de estado que esta consola no lee",
+      "tooLarge": "Respuesta demasiado grande",
+      "invalid": "Respuesta fuera del contrato de estado",
+      "invalid403": "Solicitud rechazada (403)",
+      "forbiddenAddress": "Dirección de la instancia rechazada por la consola",
+      "other": "Otra causa ({{code}})"
+    }
+  },
+  "notRead": "Sin lectura.",
+  "copy": "Copiar {{what}}",
+  "copied": "{{what}} copiado",
+  "copyFailed": "El navegador rechazó la copia. Seleccione el texto en su lugar."
+}

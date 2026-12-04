@@ -1,0 +1,51 @@
+{
+  "title": "Informes",
+  "lead": "Evidencias para quien no inicia sesión aquí: un auditor, un cliente, un responsable de seguridad. Siempre para un perímetro, nunca más amplio que el rol de quien lo solicita.",
+  "period": "Periodo",
+  "downloadPdf": "Descargar PDF",
+  "downloadCsv": "Descargar CSV",
+  "nature": {
+    "fleet_posture": {
+      "title": "Postura de la flota",
+      "description": "Las siete dimensiones de cada instancia de un perímetro, con lo que cambió desde el informe anterior.",
+      "preview": "Informe de postura de la flota"
+    },
+    "expiry_forecast": {
+      "title": "Previsión de vencimientos",
+      "description": "Lo que vence en los próximos 12 meses y quién lo renueva.",
+      "preview": "Informe de previsión de vencimientos"
+    },
+    "backup_evidence": {
+      "title": "Evidencia de copias de seguridad",
+      "description": "Antigüedad del archivo más reciente frente al objetivo, día a día.",
+      "preview": "Informe de evidencia de copias de seguridad"
+    },
+    "release_currency": {
+      "title": "Actualidad de versiones",
+      "description": "Tiempo que cada instancia pasó por detrás de la versión actual.",
+      "preview": "Informe de actualidad de versiones"
+    },
+    "console_activity": {
+      "title": "Actividad de la consola",
+      "description": "Quién hizo qué desde la consola, con la cadena del registro de auditoría verificada.",
+      "preview": "Informe de actividad de la consola"
+    }
+  },
+  "preview": {
+    "title": "Vista previa",
+    "scopeLine_one": "Perímetro {{scope}} · {{period}} · {{count}} instancia",
+    "scopeLine_other": "Perímetro {{scope}} · {{period}} · {{count}} instancias",
+    "generated": "Generado por UCM Console {{version}} a partir de los estados leídos en cada instancia."
+  },
+  "measure": {
+    "nearestAuthority": "Vencimiento de autoridad más próximo",
+    "backupInObjective": "Días con copia dentro del objetivo",
+    "currentRelease": "Días en la versión actual",
+    "withoutMeasure": "Días sin medición"
+  },
+  "refused": {
+    "scope": "Esa etiqueta no existe en su perímetro: la consola rechazó el informe.",
+    "role": "Este informe es para administradores de la consola: la consola lo rechazó.",
+    "other": "La consola rechazó este informe."
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "title": "实例群态势",
+  "lead": "在查看任何单个实例的细节之前，先看您监控的各实例中哪些事项需要决策。",
+  "report": "态势报告",
+  "loading": "正在加载实例群…",
+  "loadError": "无法读取实例群",
+  "loadErrorCause": "控制台对 {{request}} 应答 {{status}}。",
+  "retry": "重试",
+  "emptyTitle": "尚无实例",
+  "emptyText": "在 UCM 实例上使用“实例管理”预设创建 API 密钥，然后在此添加。",
+  "emptyViewerTitle": "您的范围内没有实例",
+  "emptyViewerText": "请联系控制台管理员扩大您的范围。",
+  "tiles": {
+    "answering": "应答的实例",
+    "allAnswer": "全部应答",
+    "toLookAt": "{{count}} 个待查看",
+    "authorities": "证书颁发机构",
+    "ca90_other": "{{count}} 个实例有 CA 将在 90 天内到期",
+    "noneWithin90": "90 天内无到期项",
+    "backups": "备份达标",
+    "objectivePerLabel": "按标签设定目标",
+    "release": "使用当前版本",
+    "currentRelease": "当前版本：{{version}}",
+    "of": "/ {{count}}"
+  },
+  "queue": {
+    "title": "待处理",
+    "for": "已持续 {{age}}",
+    "empty": "此范围内没有待处理事项",
+    "foot": "按紧急程度排序，其次按时长。每个原因一行，而非每个实例一行。"
+  },
+  "horizon": {
+    "title": "到期视野，12 个月",
+    "all": "全部到期项",
+    "today": "今天",
+    "plusDays": "+{{count}} 天",
+    "hover": "将鼠标悬停在标记上可查看对象及其实例。",
+    "mark": "{{object}} · {{instance}} · {{when}}"
+  },
+  "versions": {
+    "title": "版本",
+    "drift": "版本与偏差",
+    "byVersion": "按版本统计的实例",
+    "count_other": "{{count}} 个实例",
+    "current": "当前"
+  },
+  "matrix": {
+    "title": "按实例的态势",
+    "instance": "实例",
+    "hint": "每个单元格会打开对应的实例群视图",
+    "cell": "{{dimension}}：{{phrase}}"
+  }
+}

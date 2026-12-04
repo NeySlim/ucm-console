@@ -1,0 +1,179 @@
+{
+  "list": {
+    "title": "实例",
+    "lead": "清单：已注册的内容、运行位置以及控制台如何访问它们。",
+    "export": "导出",
+    "add": "添加实例",
+    "count_other": "{{count}} 个实例",
+    "grouping": "分组",
+    "byEnv": "按环境",
+    "byClient": "按客户",
+    "flat": "平铺",
+    "other": "其他",
+    "worstTip": "六个态势维度中最差的一项"
+  },
+  "col": {
+    "instance": "实例",
+    "state": "状态",
+    "version": "版本",
+    "mode": "模式",
+    "package": "软件包",
+    "database": "数据库",
+    "labels": "标签",
+    "posture": "态势",
+    "read": "读取"
+  },
+  "mode": {
+    "single": "单节点",
+    "ha": "HA，{{count}} 个节点",
+    "haUnread": "HA"
+  },
+  "family": {
+    "deb": "DEB",
+    "rpmEl": "RPM ({{el}})",
+    "container": "容器"
+  },
+  "env": {
+    "production": "生产",
+    "staging": "预发布",
+    "lab": "实验",
+    "edge": "边缘"
+  },
+  "duration": {
+    "seconds": "{{n}} 秒",
+    "minutes": "{{n}} 分钟",
+    "hours": "{{n}} 小时",
+    "days": "{{n}} 天"
+  },
+  "fleet": {
+    "haLate": "HA，{{count}} 个节点，{{late}} 个延迟",
+    "emptyTitle": "尚无实例",
+    "emptyText": "在 UCM 实例上使用“实例管理”预设创建 API 密钥，然后在此添加。",
+    "emptyViewerTitle": "您的范围内没有实例",
+    "emptyViewerText": "请联系控制台管理员扩大您的范围。",
+    "noMatchTitle": "没有匹配的实例",
+    "noMatchText": "请更改搜索或筛选条件。",
+    "reset": "重置筛选",
+    "loading": "正在加载实例群…",
+    "loadError": "无法读取实例群",
+    "loadErrorCause": "控制台对 {{request}} 应答 {{status}}。",
+    "retry": "重试"
+  },
+  "inst": {
+    "pollNow": "立即轮询",
+    "polling": "正在轮询…",
+    "pollLimited": "此实例在不到 {{seconds}} 秒前刚被轮询。请稍后再试。",
+    "pollSuspended": "轮询已暂停，直到控制台管理员确认此实例。",
+    "pollFailed": "控制台无法请求轮询。请重试。",
+    "openUi": "打开其界面",
+    "more": "{{name}} 的更多操作",
+    "edit": "编辑",
+    "remove": "从控制台移除",
+    "loadError": "无法读取此实例",
+    "notFound": "此实例不在您的范围内或已不存在。",
+    "nothingRead": "尚未读取任何内容：等待首次轮询。",
+    "keptValues": "以下数值来自上一次成功的轮询，{{ago}}。",
+    "lastPoll": "上次轮询 {{ago}}",
+    "lastPollBy": "上次轮询 {{ago}}，由 {{node}} 应答"
+  },
+  "cert": {
+    "title": "该实例出示了另一个 TLS 证书。",
+    "text": "在操作员与实例管理员核对指纹并确认之前，不会发送任何已认证的内容。",
+    "age": "以下数据已有 {{age}}。",
+    "review": "检查"
+  },
+  "posture": {
+    "title": "态势",
+    "foot": "与实例群视图相同的六个维度，仅针对此实例。"
+  },
+  "identity": {
+    "title": "身份",
+    "version": "版本",
+    "stableChannel": "稳定通道",
+    "installation": "安装方式",
+    "mode": "模式",
+    "database": "数据库",
+    "fips": "FIPS 模式",
+    "fipsActive": "已请求且已启用",
+    "fipsOff": "关闭",
+    "instanceId": "实例 ID"
+  },
+  "link": {
+    "title": "控制台连接",
+    "key": "密钥",
+    "scopes": "密钥作用域",
+    "expires": "密钥到期",
+    "sources": "来源地址",
+    "trust": "TLS 信任",
+    "trustPinned": "固定的密钥 (SHA-256)",
+    "trustCa": "提供的 CA",
+    "trustSystem": "系统 CA",
+    "secrets": "持有的机密",
+    "secretsText": "仅此密钥，已加密。不含 CA 密钥、归档或密码。",
+    "keyNoNetwork": "任何地址。请在实例上将密钥限制为控制台的地址。",
+    "keyNoExpiry": "永不过期。请在实例上设置到期时间。",
+    "replaceKey": "替换密钥"
+  },
+  "nodes": {
+    "title": "集群节点",
+    "lead": "通过负载均衡器从实例的状态路由读取。启动或停止节点需要主机代理。",
+    "colNode": "节点",
+    "colRole": "角色",
+    "colHeartbeat": "上次心跳",
+    "colPackage": "安装方式",
+    "leader": "主节点",
+    "follower": "从节点",
+    "current": "当前",
+    "late": "延迟",
+    "stopped": "已停止",
+    "answered": "应答了上次轮询",
+    "single": "此实例运行在单个节点上：{{node}}。"
+  },
+  "checks": {
+    "title": "就绪检查",
+    "lead": "按实例在其状态中的报告。",
+    "database": "数据库",
+    "scheduler": "调度器",
+    "disk": "磁盘空间",
+    "keys": "密钥存储",
+    "ok": "正常"
+  },
+  "history": {
+    "title": "最近 30 天",
+    "empty": "30 天内没有变化。",
+    "colWhen": "时间",
+    "colFrom": "从",
+    "colTo": "到",
+    "colCause": "原因",
+    "cause": {
+      "ok": "已应答，所有检查通过",
+      "healthDegraded": "报告自身性能下降",
+      "nodeLate": "有节点停止应答",
+      "maintenance": "维护中",
+      "identityChanged": "报告了另一个身份",
+      "keyMissingScope": "密钥缺少控制台所需的作用域",
+      "down": "无应答",
+      "timeout": "应答超时",
+      "connect": "连接失败",
+      "tlsUntrusted": "证书不受信任",
+      "tlsMismatch": "固定的密钥不再匹配",
+      "401": "密钥被拒绝 (401)",
+      "403network": "该密钥不允许使用控制台地址 (403)",
+      "403allowlist": "控制台地址被访问列表拒绝 (403)",
+      "503": "以安全模式应答 (503)",
+      "redirect": "以重定向应答",
+      "noRoute": "没有状态路由（需要 UCM 3.1）",
+      "keyNotFound": "未找到密钥",
+      "schema": "此控制台无法读取的状态架构",
+      "tooLarge": "应答过大",
+      "invalid": "应答不符合状态约定",
+      "invalid403": "请求被拒绝 (403)",
+      "forbiddenAddress": "实例地址被控制台拒绝",
+      "other": "其他原因 ({{code}})"
+    }
+  },
+  "notRead": "未读取。",
+  "copy": "复制{{what}}",
+  "copied": "{{what}}已复制",
+  "copyFailed": "浏览器拒绝了复制。请改为选中文本。"
+}

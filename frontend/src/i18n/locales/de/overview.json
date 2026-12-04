@@ -1,0 +1,55 @@
+{
+  "title": "Lage der Flotte",
+  "lead": "Was über die beobachteten Instanzen hinweg eine Entscheidung braucht, noch vor den Details einzelner Instanzen.",
+  "report": "Lagebericht",
+  "loading": "Flotte wird geladen…",
+  "loadError": "Die Flotte konnte nicht gelesen werden",
+  "loadErrorCause": "Die Console antwortete {{status}} auf {{request}}.",
+  "retry": "Erneut versuchen",
+  "emptyTitle": "Noch keine Instanz",
+  "emptyText": "Erstellen Sie auf einer UCM-Instanz einen API-Schlüssel mit der Voreinstellung Instanzverwaltung und fügen Sie sie dann hier hinzu.",
+  "emptyViewerTitle": "Keine Instanz in Ihrem Geltungsbereich",
+  "emptyViewerText": "Bitten Sie einen Console-Administrator, Ihren Geltungsbereich zu erweitern.",
+  "tiles": {
+    "answering": "Antwortende Instanzen",
+    "allAnswer": "Alle antworten",
+    "toLookAt": "{{count}} prüfen",
+    "authorities": "Zertifizierungsstellen",
+    "ca90_one": "{{count}} Instanz mit einer CA, die innerhalb von 90 Tagen abläuft",
+    "ca90_other": "{{count}} Instanzen mit einer CA, die innerhalb von 90 Tagen abläuft",
+    "noneWithin90": "Keine läuft innerhalb von 90 Tagen ab",
+    "backups": "Sicherungen im Soll",
+    "objectivePerLabel": "Ziel je Label festgelegt",
+    "release": "Auf aktuellem Release",
+    "currentRelease": "Aktuelles Release: {{version}}",
+    "of": "/ {{count}}"
+  },
+  "queue": {
+    "title": "Zu bearbeiten",
+    "for": "seit {{age}}",
+    "empty": "Nichts zu bearbeiten in diesem Geltungsbereich",
+    "foot": "Sortiert nach Dringlichkeit, dann nach Alter. Eine Zeile pro Ursache, nicht pro Instanz."
+  },
+  "horizon": {
+    "title": "Ablaufhorizont, 12 Monate",
+    "all": "Alle Abläufe",
+    "today": "heute",
+    "plusDays": "+{{count}} T",
+    "hover": "Fahren Sie über eine Markierung, um Objekt und Instanz zu sehen.",
+    "mark": "{{object}} · {{instance}} · {{when}}"
+  },
+  "versions": {
+    "title": "Versionen",
+    "drift": "Versionen und Abweichungen",
+    "byVersion": "Instanzen nach Version",
+    "count_one": "{{count}} Instanz",
+    "count_other": "{{count}} Instanzen",
+    "current": "aktuell"
+  },
+  "matrix": {
+    "title": "Lage je Instanz",
+    "instance": "Instanz",
+    "hint": "Jede Zelle öffnet die passende Flottenansicht",
+    "cell": "{{dimension}}: {{phrase}}"
+  }
+}
