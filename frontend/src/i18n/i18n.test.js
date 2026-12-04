@@ -47,5 +47,12 @@ describe('i18n', () => {
     }
     expect(untranslated).toEqual([])
   })
-})
 
+  it('names each column of the inventory once in every language', () => {
+    const twice = Object.entries(resources).filter(([, zones]) => {
+      const heads = Object.values(zones.instances.col)
+      return new Set(heads).size !== heads.length
+    })
+    expect(twice.map(([code]) => code)).toEqual([])
+  })
+})
