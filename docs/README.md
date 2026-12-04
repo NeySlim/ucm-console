@@ -8,6 +8,7 @@ For people who run the console:
 - [USER_GUIDE.md](USER_GUIDE.md): what each page shows and how to read it.
 - [SECURITY.md](SECURITY.md): what the console holds, what its key can do on an instance, what a compromise is worth, and how each protection works.
 - [COMPATIBILITY.md](COMPATIBILITY.md): the UCM versions the console supports and what it relies on.
+- [releases/](releases/): the notes of each release.
 
 What the console computes:
 

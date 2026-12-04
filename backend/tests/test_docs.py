@@ -19,7 +19,8 @@ from ucm_console.posture import rules
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs"
 # every text of the repository a user reads, besides the interface
-PUBLIC = [ROOT / "README.md", ROOT / "CHANGELOG.md", ROOT / "CONTRIBUTING.md", *sorted(DOCS.glob("*.md"))]
+PUBLIC = [ROOT / "README.md", ROOT / "CHANGELOG.md", ROOT / "CONTRIBUTING.md", *sorted(DOCS.glob("*.md")),
+          *sorted(DOCS.glob("releases/*.md"))]
 # written for those who work on the console: their test and build variables are not the console's
 FOR_DEVELOPERS = {ROOT / "CONTRIBUTING.md", DOCS / "DEVELOPMENT.md"}
 

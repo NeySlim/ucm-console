@@ -45,13 +45,16 @@ with the same `CONSOLE_DATABASE_URL` and encryption key as the console (the coll
 
 ## Docker
 
-The image runs the console alone (interface and API) as the user `10001`, with no capability, from a read-only root file system; only the volume mounted on `/data` is written. It listens on port `9443` (HTTPS). Build it from a checkout; nothing is published to a registry yet.
+The image runs the console alone (interface and API) as the user `10001`, with no capability, from a read-only root file system; only the volume mounted on `/data` is written. It listens on port `9443` (HTTPS). Each release publishes it for amd64 and arm64 as `ghcr.io/neyslim/ucm-console:<version>`; `latest` moves with each release without a suffix, never to a beta or a release candidate.
 
 ```sh
-docker build -t ucm-console:latest .
-docker compose up -d
+export CONSOLE_IMAGE=ghcr.io/neyslim/ucm-console:0.1-beta
+docker compose pull
+docker compose up -d --no-build
 docker compose exec console python -m ucm_console create-admin --username admin
 ```
+
+To build the image from a checkout instead, run `docker build -t ucm-console:latest .` and leave `CONSOLE_IMAGE` unset.
 
 `docker-compose.yml` runs the console on SQLite with a volume named `data`. At the first start the container applies the migrations, creates `master.key` (mode 0600) and a self-signed certificate in `/data`; it creates no account. `create-admin` prints a temporary password once; the first sign-in changes it and sets up a second factor.
 
@@ -71,4 +74,4 @@ docker compose exec console python -m ucm_console create-admin --username admin
 
 **Backup.** Save `master.key` on its own, apart from the backup of the volumes: the key alone opens nothing, and the database alone gives no secret, but its inventory, posture and audit are in clear. Then save the database: on SQLite it sits in the `data` volume beside the key, so a copy of the whole volume holds both and must be kept like the key (or, with the console stopped, copy `console.db` alone); on PostgreSQL, the `pgdata` volume or a dump. The certificate is in `data` too.
 
-**Update.** Build the new image, then `docker compose up -d`: the container applies the new migrations when it starts. `docker stop` ends the console on SIGTERM.
+**Update.** Set `CONSOLE_IMAGE` to the new version and run `docker compose pull` (or build the new image), then `docker compose up -d --no-build`: the container applies the new migrations when it starts. `docker stop` ends the console on SIGTERM.

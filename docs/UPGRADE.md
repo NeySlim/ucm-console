@@ -12,4 +12,4 @@ Before every upgrade:
 
 ## Notes by version
 
-No version of the console has been released yet: there is no note.
+0.1-beta is the first release of the console: there is no note yet.

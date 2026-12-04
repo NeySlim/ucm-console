@@ -2,18 +2,21 @@
 
 A central web console to register and monitor several [Ultimate CA Manager](https://github.com/NeySlim/ultimate-ca-manager) instances (Docker, Kubernetes and native DEB/RPM installs) from one place, while each instance keeps its own keys and database. It reads the state of each instance; apart from revoking its own key when an instance is removed, it changes nothing on them in this version.
 
-Work in progress, tracked in [ultimate-ca-manager#403](https://github.com/NeySlim/ultimate-ca-manager/issues/403). It relies on the instance API that UCM 3.1 and later provide ([Managing several instances](https://github.com/NeySlim/ultimate-ca-manager/blob/main/docs/MANAGING_INSTANCES.md)).
+Pre-release, tracked in [ultimate-ca-manager#403](https://github.com/NeySlim/ultimate-ca-manager/issues/403). It relies on the instance API that UCM 3.1 and later provide ([Managing several instances](https://github.com/NeySlim/ultimate-ca-manager/blob/main/docs/MANAGING_INSTANCES.md)).
 
-## Quick start
+## Install
+
+The image is published for amd64 and arm64 at `ghcr.io/neyslim/ucm-console`, one tag per release (see the [releases](https://github.com/NeySlim/ucm-console/releases)); the compose files of this repository run it:
 
 ```sh
-docker build -t ucm-console:latest .
-docker compose up -d
+export CONSOLE_IMAGE=ghcr.io/neyslim/ucm-console:0.1-beta
+docker compose pull
+docker compose up -d --no-build
 docker compose exec console python -m ucm_console create-admin --username admin
 # then open https://localhost:9443 (self-signed certificate until you provide one)
 ```
 
-See [docs/INSTALL.md](docs/INSTALL.md) for PostgreSQL, your own certificate, a reverse proxy and backups.
+See [docs/INSTALL.md](docs/INSTALL.md) for PostgreSQL, your own certificate, a reverse proxy, backups and a build from the sources.
 
 ## Features
 
