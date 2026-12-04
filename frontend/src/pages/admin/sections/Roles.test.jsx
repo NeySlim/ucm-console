@@ -27,7 +27,9 @@ describe('Roles', () => {
     vi.stubGlobal('fetch', fakeApi((c) => (c.path === '/roles' ? ok(ROLES) : null)).fetch)
     renderWithSession(<Roles />, { path: '/admin/roles' })
     const table = await screen.findByRole('table', { name: 'What each role may do' })
-    const rows = within(table).getAllByRole('row').map((r) => [...r.querySelectorAll('th, td')].map((c) => c.textContent))
+    // a cell's answer; the role name beside it (shown on a phone only) is hidden from assistive technologies
+    const rows = within(table).getAllByRole('row').map((r) => [...r.querySelectorAll('th, td')].map((c) => (c.querySelector('.role-cell') ?? c).textContent))
+    expect(table.querySelector('td .role-of')).toHaveAttribute('aria-hidden', 'true')
     expect(rows).toEqual([
       ['Action', 'Console administrator', 'Fleet operator', 'Fleet viewer'],
       ['Read the fleet and the state of an instance', 'Allowed', 'In its scope', 'In its scope'],
