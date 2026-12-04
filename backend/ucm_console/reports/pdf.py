@@ -22,6 +22,8 @@ FONTS = {
 }
 CELL_LIMIT = 80
 HEADER_LIMIT = 240
+# a note is the console's own text, never an instance's
+NOTE_LIMIT = 800
 # a table prints at most this many rows; a line above it counts the rest, which the CSV holds
 PDF_ROW_LIMIT = 2000
 log = logging.getLogger(__name__)
@@ -165,7 +167,7 @@ def render(report):
         columns = section.columns if section.pdf_columns is None else section.pdf_columns
         if section.note:
             pdf.set_font("report", "", 8)
-            pdf.multi_cell(0, 4, _text(section.note, 400, pdf), new_x="LMARGIN", new_y="NEXT")
+            pdf.multi_cell(0, 4, _text(section.note, NOTE_LIMIT, pdf), new_x="LMARGIN", new_y="NEXT")
         if len(rows) > PDF_ROW_LIMIT:
             pdf.set_font("report", "", 8)
             pdf.multi_cell(0, 4, t("note.pdf_rows_left", shown=PDF_ROW_LIMIT, total=len(rows),

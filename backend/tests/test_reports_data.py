@@ -6,7 +6,7 @@ import pytest
 from tests.support.aggregates import put
 from tests.support.inventory import sign_in_admin
 from tests.support.posture import DAY, NOW, data, fleet_states, iso, put_state
-from tests.support.reports import DECEMBER, NOVEMBER, day_row, header, post, preview, section
+from tests.support.reports import DECEMBER, NOVEMBER, day_row, header, pdf_text, post, preview, section
 from ucm_console.reports import period
 
 
@@ -141,3 +141,16 @@ def test_nearest_authority_expiry_is_the_one_of_expiry_forecast(admin, fleet):
         put_state(fleet, ident, answered=False)
     assert header(preview(admin, "fleet_posture").get_json()["data"])["Nearest authority expiry"] == \
         "No authority read"
+
+
+@pytest.mark.parametrize("lang, note", [
+    ("en", "Availability is the share of the measured time during which the instance answered the console; time when "
+           "the console did not ask or could not read it is not counted. Authorities and their nearest expiry are "
+           "those read at the last poll before production, not at the end of the period."),
+    ("fr", "La disponibilité est la part du temps mesuré pendant laquelle l’instance a répondu à la console ; le temps "
+           "où la console ne l’a pas interrogée ou n’a pas pu la lire n’est pas compté. Les AC et leur échéance la "
+           "plus proche sont celles lues au dernier sondage avant la production, non à la fin de la période.")])
+def test_fleet_posture_says_how_availability_is_measured(admin, lang, note):
+    body = preview(admin, "fleet_posture", f"?lang={lang}").get_json()["data"]
+    assert note in section(body, "posture")["note"]
+    assert note in pdf_text(post(admin, "fleet_posture", "pdf", lang=lang).data)

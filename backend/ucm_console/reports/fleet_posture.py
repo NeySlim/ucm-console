@@ -101,7 +101,8 @@ def build(ctx):
                    (t("header.authorities"), _authorities(reads, ctx)), (t("header.nearest"), _nearest(reads, ctx))),
         [Section("posture", t("section.posture"),
                  [t("column.instance"), t("column.address"), t("column.labels"), t("column.days_measured"),
-                  *names.values(), t("column.availability_period")], rows, t("note.posture")),
+                  *names.values(), t("column.availability_period")], rows,
+                 f"{t('note.posture')} {t('note.availability')}"),
          Section("changes", t("section.changes", previous=since),
                  [t("column.instance"), t("column.dimension"), t("column.was"), t("column.is"),
                   t("column.direction")], changes, t("note.changes"))], ctx.lang)

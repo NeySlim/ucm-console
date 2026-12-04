@@ -90,6 +90,7 @@
  "month_name.12": "décembre",
  "nearest.value": "{date} sur {instance}",
  "note.actions": "Les entrées du journal d’audit de la période, comptées par action et par résultat.",
+ "note.availability": "La disponibilité est la part du temps mesuré pendant laquelle l’instance a répondu à la console ; le temps où la console ne l’a pas interrogée ou n’a pas pu la lire n’est pas compté. Les AC et leur échéance la plus proche sont celles lues au dernier sondage avant la production, non à la fin de la période.",
  "note.backup_days": "Un jour sans mesure n’a pas d’âge. Le PDF regroupe les jours consécutifs de même statut et liste ceux hors objectif ; le CSV liste chaque jour.",
  "note.backup_summary": "Les jours sans mesure sont comptés comme tels, jamais comme dans l’objectif.",
  "note.changes": "Les dimensions dont le verdict diffère de la dernière mesure de la période précédente ; une instance sans mesure dans l’une des deux périodes n’est pas comparée.",
