@@ -155,7 +155,7 @@
     "kindCa": "Zertifizierungsstellen",
     "kindKey": "Console-Schlüssel",
     "kindTls": "TLS der Instanz",
-    "renewalByHandOnly": "manuell",
+    "renewalOnInstance": "auf der Instanz",
     "renewalByHand": "manuell, auf der Instanz",
     "empty": "In diesem Horizont läuft nichts ab."
   },

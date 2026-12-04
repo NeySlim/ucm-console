@@ -155,7 +155,7 @@
     "kindCa": "Autorità",
     "kindKey": "Chiavi della console",
     "kindTls": "TLS dell'istanza",
-    "renewalByHandOnly": "manuale",
+    "renewalOnInstance": "sull'istanza",
     "renewalByHand": "manuale, sull'istanza",
     "empty": "Nulla scade entro questo orizzonte."
   },

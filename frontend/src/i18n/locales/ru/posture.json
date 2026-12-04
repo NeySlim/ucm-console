@@ -179,7 +179,7 @@
     "kindCa": "ЦС",
     "kindKey": "Ключи консоли",
     "kindTls": "TLS экземпляров",
-    "renewalByHandOnly": "вручную",
+    "renewalOnInstance": "на экземпляре",
     "renewalByHand": "вручную, на экземпляре",
     "empty": "В этом горизонте ничего не истекает."
   },

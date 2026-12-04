@@ -179,7 +179,7 @@
     "kindCa": "Центри сертифікації",
     "kindKey": "Ключі консолі",
     "kindTls": "TLS екземплярів",
-    "renewalByHandOnly": "вручну",
+    "renewalOnInstance": "на екземплярі",
     "renewalByHand": "вручну, на екземплярі",
     "empty": "У цьому горизонті нічого не спливає."
   },

@@ -155,7 +155,7 @@
     "kindCa": "Authorities",
     "kindKey": "Console keys",
     "kindTls": "Instance TLS",
-    "renewalByHandOnly": "by hand",
+    "renewalOnInstance": "on the instance",
     "renewalByHand": "by hand, on the instance",
     "empty": "Nothing expires within this horizon."
   },

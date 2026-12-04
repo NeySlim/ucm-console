@@ -19,7 +19,8 @@ const HORIZONS = [
 ]
 const DEFAULT_HORIZON = 90
 const KIND_NAME = Object.fromEntries(KINDS)
-const RENEWAL = { on_the_instance: 'posture:expiry.renewalByHandOnly', by_hand_on_the_instance: 'posture:expiry.renewalByHand' }
+// the server says where a renewal is done, not how: "on the instance" may be by hand or by ACME
+const RENEWAL = { on_the_instance: 'posture:expiry.renewalOnInstance', by_hand_on_the_instance: 'posture:expiry.renewalByHand' }
 
 /** Expiry: what stops working on a date within the chosen horizon, across the chosen scope, soonest first. */
 export default function Expiry() {
@@ -56,7 +57,7 @@ export default function Expiry() {
         </>
       ),
     },
-    { key: 'renewal', label: t('posture:expiry.colRenewal'), render: (l) => <span className="muted">{t(RENEWAL[l.renewal] ?? 'posture:expiry.renewalByHandOnly')}</span> },
+    { key: 'renewal', label: t('posture:expiry.colRenewal'), render: (l) => <span className="muted">{RENEWAL[l.renewal] ? t(RENEWAL[l.renewal]) : '–'}</span> },
   ]
 
   return (

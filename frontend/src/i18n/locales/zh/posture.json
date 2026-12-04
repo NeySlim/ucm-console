@@ -143,7 +143,7 @@
     "kindCa": "证书颁发机构",
     "kindKey": "控制台密钥",
     "kindTls": "实例 TLS",
-    "renewalByHandOnly": "手动",
+    "renewalOnInstance": "在实例上",
     "renewalByHand": "手动，在实例上",
     "empty": "此视野内没有到期项。"
   },

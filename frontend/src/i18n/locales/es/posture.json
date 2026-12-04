@@ -155,7 +155,7 @@
     "kindCa": "Autoridades",
     "kindKey": "Claves de la consola",
     "kindTls": "TLS de instancia",
-    "renewalByHandOnly": "manual",
+    "renewalOnInstance": "en la instancia",
     "renewalByHand": "manual, en la instancia",
     "empty": "Nada vence dentro de este horizonte."
   },
