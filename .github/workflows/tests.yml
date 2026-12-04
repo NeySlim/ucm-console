@@ -149,6 +149,10 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Chromium and its system libraries
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
       - name: End-to-end tests on the simulated fleet
         env:
           CONSOLE_E2E_MODE: fleet
@@ -172,6 +176,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # rootless BuildKit needs user namespaces, which the runner image restricts through AppArmor (throwaway runner)
+      - name: Allow user namespaces for rootless BuildKit
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Bench of real UCM instances, contract tests and journey
         shell: bash

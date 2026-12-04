@@ -261,7 +261,6 @@ def test_bench_images_of_the_repository_are_pinned():
 
 @pytest.mark.parametrize("lock", [
     lambda: _lock_without("3.4"),
-    lambda: _lock_without("3.5"),
     lambda: _lock_without("3.1"),
     lambda: _lock_without("3.0"),
     lambda: _lock_without("3.4") + "3.4 sha256:abc\n",
@@ -311,7 +310,8 @@ def test_new_jobs_call_the_ci_scripts_and_hold_no_secret():
     assert "scripts/ci/scan-image.sh" in " ".join(s.get("run", "") for s in jobs["image"]["steps"])
     assert "CONSOLE_E2E_MODE" in str(jobs["e2e"]) and "fleet" in str(jobs["e2e"])
     for job in ("fleet-bench", "latest-ucm"):
-        assert jobs[job]["steps"][1]["env"]["BENCH_REQUIRED"] == "1"
+        bench = next(s for s in jobs[job]["steps"] if "scripts/ci/bench.sh" in s.get("run", ""))
+        assert bench["env"]["BENCH_REQUIRED"] == "1"
     uploads = [s for s in jobs["e2e"]["steps"] if s.get("uses", "").startswith("actions/upload-artifact@")]
     assert [u["if"] for u in uploads] == ["failure()"]
     nightly_on = workflows["nightly.yml"].get("on", workflows["nightly.yml"].get(True))
@@ -352,3 +352,72 @@ def test_scan_refuses_an_expired_or_malformed_exception(tmp_path):
 def test_a_job_named_image_is_not_taken_for_an_image(tmp_path):
     write(tmp_path / ".github/workflows/t.yml", "jobs:\n  image:\n    steps:\n      - uses: actions/checkout@" + PIN + " # v7.0.1\n")
     assert run("check-action-pins.sh", str(tmp_path)).returncode == 0
+
+
+FAKE_SCAN_DOCKER = """#!/bin/sh
+printf '%s\\n' "$@" > "$FAKE_DOCKER_ARGS"
+exit 0
+"""
+
+
+def _scan(tmp_path, expiry):
+    tmp_path.mkdir(exist_ok=True)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    write(bin_dir / "docker", FAKE_SCAN_DOCKER)
+    (bin_dir / "docker").chmod(0o755)
+    tar = tmp_path / "image.tar"
+    tar.write_bytes(b"")
+    exceptions = tmp_path / "exceptions.txt"
+    exceptions.write_text(f"CVE-2099-0003 {expiry} reason\n")
+    args = tmp_path / "args.txt"
+    result = run("scan-image.sh", str(tar), env={
+        "CONSOLE_VULN_EXCEPTIONS": str(exceptions), "FAKE_DOCKER_ARGS": str(args),
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"})
+    return result, args
+
+
+def _in_days(n):
+    import datetime
+    return (datetime.datetime.now(datetime.timezone.utc).date() + datetime.timedelta(days=n)).isoformat()
+
+
+def test_scan_container_runs_as_the_caller(tmp_path):
+    result, args = _scan(tmp_path, _in_days(30))
+    assert result.returncode == 0, result.stderr
+    lines = args.read_text().splitlines()
+    assert lines[lines.index("--user") + 1] == f"{os.getuid()}:{os.getgid()}"
+
+
+def test_scan_refuses_an_exception_past_ninety_days(tmp_path):
+    ok, _ = _scan(tmp_path / "a", _in_days(89))
+    assert ok.returncode == 0, ok.stderr
+    result, args = _scan(tmp_path / "b", _in_days(120))
+    assert result.returncode != 0 and not args.exists()
+    assert "more than 90 days after today" in result.stderr
+
+
+def test_bench_jobs_allow_user_namespaces_before_the_bench():
+    workflows = dict(_all_workflows())
+    for wf, job in (("tests.yml", "fleet-bench"), ("nightly.yml", "latest-ucm")):
+        steps = workflows[wf]["jobs"][job]["steps"]
+        runs = [s.get("run", "") for s in steps]
+        sysctl = next(i for i, r in enumerate(runs) if "kernel.apparmor_restrict_unprivileged_userns=0" in r)
+        bench = next(i for i, r in enumerate(runs) if "scripts/ci/bench.sh" in r)
+        assert sysctl < bench, job
+        assert runs[sysctl].startswith("sudo sysctl -w"), job
+
+
+def test_e2e_job_installs_chromium_with_its_system_libraries():
+    steps = dict(_all_workflows())["tests.yml"]["jobs"]["e2e"]["steps"]
+    runs = [s.get("run", "") for s in steps]
+    install = next(i for i, r in enumerate(runs) if "playwright install --with-deps chromium" in r)
+    assert install < next(i for i, r in enumerate(runs) if "scripts/ci/e2e.sh" in r)
+
+
+def test_dev_instance_follows_the_newest_tag_of_the_lock(tmp_path):
+    # a newer tag in the lock needs no change of the checker; a lock without any tag leaves `dev` unpinned
+    lock = _lock_without("3.5") + "3.6 sha256:" + "e" * 64 + "\n"
+    assert run("check-bench-images.sh", str(_bench_tree(tmp_path / "a", lock=lock))).returncode == 0
+    result = run("check-bench-images.sh", str(_bench_tree(tmp_path / "b", lock="# empty\n")))
+    assert result.returncode != 0 and "instance next: image dev has no digest" in result.stderr
