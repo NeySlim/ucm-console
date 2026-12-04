@@ -129,7 +129,7 @@ def test_fleet_posture_counts_the_authorities_read(admin, fleet, monkeypatch):
     assert labels[6:8] == ["Availability over the month", "Authorities"]
 
 
-def test_nearest_authority_expiry_is_the_one_of_expiry_forecast(admin, fleet):
+def test_nearest_authority_expiry_is_the_nearest_one_read_at_the_last_poll(admin, fleet):
     soon = iso(NOW + 30 * DAY)
     put_state(fleet, 3, answer=data(**{"cas.next_expiry": soon}))
     head = header(preview(admin, "fleet_posture").get_json()["data"])
