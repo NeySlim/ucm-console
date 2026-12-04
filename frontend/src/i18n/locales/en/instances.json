@@ -73,14 +73,14 @@
     "loadError": "This instance could not be read",
     "notFound": "This instance is not in your scope or no longer exists.",
     "nothingRead": "Nothing read yet: the first poll is pending.",
-    "keptValues": "The values below are from the last successful poll, {{ago}}.",
+    "keptValues": "The values below (version, mode, nodes) are the last ones read, {{ago}}. No verdict rests on them: what depends on them reads “Not read”.",
     "lastPoll": "Last poll {{ago}}",
     "lastPollBy": "Last poll {{ago}}, answered by {{node}}"
   },
   "cert": {
     "title": "The instance presents another TLS certificate.",
     "text": "Nothing authenticated is sent until an operator compares the fingerprint with the instance administrator and confirms it.",
-    "age": "Figures below are {{age}} old.",
+    "age": "The values below are {{age}} old, read before the change: no verdict rests on them.",
     "review": "Review"
   },
   "posture": {

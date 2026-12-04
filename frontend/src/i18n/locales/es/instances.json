@@ -73,14 +73,14 @@
     "loadError": "No se pudo leer esta instancia",
     "notFound": "Esta instancia no está en su perímetro o ya no existe.",
     "nothingRead": "Aún no se ha leído nada: la primera consulta está pendiente.",
-    "keptValues": "Los valores siguientes proceden de la última consulta correcta, {{ago}}.",
+    "keptValues": "Los valores siguientes (versión, modo, nodos) son los últimos leídos, {{ago}}. Ningún veredicto se basa en ellos: lo que depende de ellos indica «Sin lectura».",
     "lastPoll": "Última consulta {{ago}}",
     "lastPollBy": "Última consulta {{ago}}, respondida por {{node}}"
   },
   "cert": {
     "title": "La instancia presenta otro certificado TLS.",
     "text": "No se envía nada autenticado hasta que un operador compare la huella con el administrador de la instancia y la confirme.",
-    "age": "Las cifras siguientes tienen {{age}}.",
+    "age": "Los valores siguientes tienen {{age}} y se leyeron antes del cambio: ningún veredicto se basa en ellos.",
     "review": "Revisar"
   },
   "posture": {

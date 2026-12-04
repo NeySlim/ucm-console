@@ -51,7 +51,7 @@ describe('Detail', () => {
     show('/instances/10', routesFor(EDGE, down))
     expect(await screen.findByRole('heading', { level: 1, name: /Edge container/ })).toBeInTheDocument()
     const banner = document.querySelector('[data-banner="kept"]')
-    expect(banner).toHaveTextContent('The values below are from the last successful poll, 26 min ago.')
+    expect(banner).toHaveTextContent('The values below (version, mode, nodes) are the last ones read, 26 min ago. No verdict rests on them: what depends on them reads “Not read”.')
     // the values of the last answer are still shown, under that banner
     const identity = screen.getByRole('heading', { name: 'Identity' }).closest('section')
     expect(within(identity).getByText(/3\.3/)).toBeInTheDocument()
@@ -73,7 +73,7 @@ describe('Detail', () => {
       return b
     })
     expect(banner).toHaveTextContent('The instance presents another TLS certificate.')
-    expect(banner).toHaveTextContent('Figures below are 2 h old.')
+    expect(banner).toHaveTextContent('The values below are 2 h old, read before the change: no verdict rests on them.')
     expect(document.querySelector('[data-banner="kept"]')).toBeNull()
     fireEvent.click(within(banner).getByRole('button', { name: 'Review' }))
     expect(await screen.findByRole('dialog', { name: 'Review the certificate of Client A' })).toBeInTheDocument()

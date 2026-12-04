@@ -73,14 +73,14 @@
     "loadError": "Cette instance n’a pas pu être lue",
     "notFound": "Cette instance n’est pas dans votre périmètre ou n’existe plus.",
     "nothingRead": "Rien n’a encore été lu : la première lecture est en attente.",
-    "keptValues": "Les valeurs ci-dessous datent de la dernière lecture réussie, {{ago}}.",
+    "keptValues": "Les valeurs ci-dessous (version, mode, nœuds) sont les dernières lues, {{ago}}. Aucun verdict ne repose sur elles : ce qui en dépend indique « Non lu ».",
     "lastPoll": "Dernière lecture {{ago}}",
     "lastPollBy": "Dernière lecture {{ago}}, réponse de {{node}}"
   },
   "cert": {
     "title": "L’instance présente un autre certificat TLS.",
     "text": "Rien d’authentifié n’est envoyé tant qu’un opérateur n’a pas comparé l’empreinte avec l’administrateur de l’instance et confirmé.",
-    "age": "Les chiffres ci-dessous datent de {{age}}.",
+    "age": "Les valeurs ci-dessous datent de {{age}}, lues avant le changement : aucun verdict ne repose sur elles.",
     "review": "Examiner"
   },
   "posture": {

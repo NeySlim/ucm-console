@@ -73,14 +73,14 @@
     "loadError": "Não foi possível ler esta instância",
     "notFound": "Esta instância não está no seu escopo ou não existe mais.",
     "nothingRead": "Nada lido ainda: a primeira consulta está pendente.",
-    "keptValues": "Os valores abaixo vêm da última consulta bem-sucedida, {{ago}}.",
+    "keptValues": "Os valores abaixo (versão, modo, nós) são os últimos lidos, {{ago}}. Nenhum veredito se baseia neles: o que depende deles indica «Não lido».",
     "lastPoll": "Última consulta {{ago}}",
     "lastPollBy": "Última consulta {{ago}}, respondida por {{node}}"
   },
   "cert": {
     "title": "A instância apresenta outro certificado TLS.",
     "text": "Nada autenticado é enviado até que um operador compare a impressão digital com o administrador da instância e a confirme.",
-    "age": "Os números abaixo têm {{age}}.",
+    "age": "Os valores abaixo têm {{age}} e foram lidos antes da alteração: nenhum veredito se baseia neles.",
     "review": "Examinar"
   },
   "posture": {

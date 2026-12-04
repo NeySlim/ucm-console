@@ -73,14 +73,14 @@
     "loadError": "Diese Instanz konnte nicht gelesen werden",
     "notFound": "Diese Instanz liegt nicht in Ihrem Geltungsbereich oder existiert nicht mehr.",
     "nothingRead": "Noch nichts gelesen: Die erste Abfrage steht aus.",
-    "keptValues": "Die folgenden Werte stammen aus der letzten erfolgreichen Abfrage, {{ago}}.",
+    "keptValues": "Die folgenden Werte (Version, Modus, Knoten) sind die zuletzt gelesenen, {{ago}}. Kein Urteil stützt sich auf sie: Was von ihnen abhängt, zeigt „Nicht gelesen“.",
     "lastPoll": "Letzte Abfrage {{ago}}",
     "lastPollBy": "Letzte Abfrage {{ago}}, beantwortet von {{node}}"
   },
   "cert": {
     "title": "Die Instanz präsentiert ein anderes TLS-Zertifikat.",
     "text": "Es wird nichts Authentifiziertes gesendet, bis ein Operator den Fingerabdruck mit dem Administrator der Instanz abgleicht und bestätigt.",
-    "age": "Die folgenden Zahlen sind {{age}} alt.",
+    "age": "Die folgenden Werte sind {{age}} alt und wurden vor der Änderung gelesen: Kein Urteil stützt sich auf sie.",
     "review": "Prüfen"
   },
   "posture": {

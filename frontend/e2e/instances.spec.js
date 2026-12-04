@@ -64,7 +64,7 @@ test('detail of the unreachable instance shows aged values', async ({ browser, b
     await expect(page.locator('h1 [data-state]')).toHaveAttribute('data-state', 'down')
     const banner = page.locator('[data-banner="kept"]')
     await expect(banner).toBeVisible()
-    await expect(banner).toContainText(/The values below are from the last successful poll, \d+ (s|min) ago\./)
+    await expect(banner).toContainText(/The values below \(version, mode, nodes\) are the last ones read, \d+ (s|min) ago\. No verdict rests on them/)
     // the values of the last answer, under that banner
     const identity = page.locator('[data-card="identity"]')
     await expect(identity).toContainText('3.3')

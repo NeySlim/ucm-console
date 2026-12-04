@@ -73,14 +73,14 @@
     "loadError": "Impossibile leggere questa istanza",
     "notFound": "Questa istanza non è nel tuo ambito oppure non esiste più.",
     "nothingRead": "Ancora nulla di letto: il primo polling è in attesa.",
-    "keptValues": "I valori qui sotto provengono dall'ultimo polling riuscito, {{ago}}.",
+    "keptValues": "I valori qui sotto (versione, modalità, nodi) sono gli ultimi letti, {{ago}}. Nessun verdetto si basa su di essi: ciò che ne dipende indica «Non letto».",
     "lastPoll": "Ultimo polling {{ago}}",
     "lastPollBy": "Ultimo polling {{ago}}, risposta di {{node}}"
   },
   "cert": {
     "title": "L'istanza presenta un altro certificato TLS.",
     "text": "Nulla di autenticato viene inviato finché un operatore non confronta l'impronta con l'amministratore dell'istanza e la conferma.",
-    "age": "I dati qui sotto hanno {{age}}.",
+    "age": "I valori qui sotto hanno {{age}} e sono stati letti prima della modifica: nessun verdetto si basa su di essi.",
     "review": "Esamina"
   },
   "posture": {
