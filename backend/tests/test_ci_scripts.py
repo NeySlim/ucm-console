@@ -352,3 +352,46 @@ def test_scan_refuses_an_expired_or_malformed_exception(tmp_path):
 def test_a_job_named_image_is_not_taken_for_an_image(tmp_path):
     write(tmp_path / ".github/workflows/t.yml", "jobs:\n  image:\n    steps:\n      - uses: actions/checkout@" + PIN + " # v7.0.1\n")
     assert run("check-action-pins.sh", str(tmp_path)).returncode == 0
+
+
+FAKE_SCAN_DOCKER = """#!/bin/sh
+printf '%s\\n' "$@" > "$FAKE_DOCKER_ARGS"
+exit 0
+"""
+
+
+def _scan(tmp_path, expiry):
+    tmp_path.mkdir(exist_ok=True)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    write(bin_dir / "docker", FAKE_SCAN_DOCKER)
+    (bin_dir / "docker").chmod(0o755)
+    tar = tmp_path / "image.tar"
+    tar.write_bytes(b"")
+    exceptions = tmp_path / "exceptions.txt"
+    exceptions.write_text(f"CVE-2099-0003 {expiry} reason\n")
+    args = tmp_path / "args.txt"
+    result = run("scan-image.sh", str(tar), env={
+        "CONSOLE_VULN_EXCEPTIONS": str(exceptions), "FAKE_DOCKER_ARGS": str(args),
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"})
+    return result, args
+
+
+def _in_days(n):
+    import datetime
+    return (datetime.datetime.now(datetime.timezone.utc).date() + datetime.timedelta(days=n)).isoformat()
+
+
+def test_scan_container_runs_as_the_caller(tmp_path):
+    result, args = _scan(tmp_path, _in_days(30))
+    assert result.returncode == 0, result.stderr
+    lines = args.read_text().splitlines()
+    assert lines[lines.index("--user") + 1] == f"{os.getuid()}:{os.getgid()}"
+
+
+def test_scan_refuses_an_exception_past_ninety_days(tmp_path):
+    ok, _ = _scan(tmp_path / "a", _in_days(89))
+    assert ok.returncode == 0, ok.stderr
+    result, args = _scan(tmp_path / "b", _in_days(120))
+    assert result.returncode != 0 and not args.exists()
+    assert "more than 90 days after today" in result.stderr
