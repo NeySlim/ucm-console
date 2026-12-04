@@ -7,7 +7,7 @@
   "loadErrorCause": "La console ha risposto {{status}} a {{request}}.",
   "retry": "Riprova",
   "emptyTitle": "Nessuna istanza",
-  "emptyText": "Crea una chiave API su un'istanza UCM con il preset Gestione istanza, poi aggiungila qui.",
+  "emptyText": "Crea una chiave API su un'istanza UCM con il solo read:instance, oppure con il preset Gestione istanza se la console avvia backup e aggiornamenti, poi aggiungila qui.",
   "emptyViewerTitle": "Nessuna istanza nel tuo ambito",
   "emptyViewerText": "Chiedi a un amministratore della console di ampliare il tuo ambito.",
   "tiles": {

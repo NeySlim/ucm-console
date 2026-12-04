@@ -7,7 +7,7 @@
   "loadErrorCause": "The console answered {{status}} to {{request}}.",
   "retry": "Retry",
   "emptyTitle": "No instance yet",
-  "emptyText": "Create an API key on a UCM instance with the Instance management preset, then add it here.",
+  "emptyText": "Create an API key on a UCM instance with read:instance alone, or with the Instance management preset if the console starts backups and updates, then add it here.",
   "emptyViewerTitle": "No instance in your scope",
   "emptyViewerText": "Ask a console administrator to widen your scope.",
   "tiles": {

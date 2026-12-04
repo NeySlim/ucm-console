@@ -49,7 +49,7 @@
   "fleet": {
     "haLate": "HA, {{count}} nœuds, {{late}} en retard",
     "emptyTitle": "Aucune instance pour l’instant",
-    "emptyText": "Créez une clé d’API sur une instance UCM avec le préréglage Gestion de l’instance, puis ajoutez-la ici.",
+    "emptyText": "Créez une clé d’API sur une instance UCM avec read:instance seul, ou avec le préréglage Gestion de l’instance si la console lance les sauvegardes et les mises à jour, puis ajoutez-la ici.",
     "emptyViewerTitle": "Aucune instance dans votre périmètre",
     "emptyViewerText": "Demandez à un administrateur de la console d’élargir votre périmètre.",
     "noMatchTitle": "Aucune instance ne correspond",

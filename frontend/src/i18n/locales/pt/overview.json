@@ -7,7 +7,7 @@
   "loadErrorCause": "O console respondeu {{status}} a {{request}}.",
   "retry": "Tentar novamente",
   "emptyTitle": "Nenhuma instância ainda",
-  "emptyText": "Crie uma chave de API em uma instância UCM com o preset Gerenciamento de instâncias e adicione-a aqui.",
+  "emptyText": "Crie uma chave de API em uma instância UCM somente com read:instance, ou com o preset Gerenciamento de instâncias se o console iniciar backups e atualizações e adicione-a aqui.",
   "emptyViewerTitle": "Nenhuma instância no seu escopo",
   "emptyViewerText": "Peça a um administrador do console para ampliar o seu escopo.",
   "tiles": {

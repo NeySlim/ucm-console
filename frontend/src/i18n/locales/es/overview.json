@@ -7,7 +7,7 @@
   "loadErrorCause": "La consola respondió {{status}} a {{request}}.",
   "retry": "Reintentar",
   "emptyTitle": "Aún no hay instancias",
-  "emptyText": "Cree una clave de API en una instancia UCM con el ajuste preestablecido Gestión de instancias y añádala aquí.",
+  "emptyText": "Cree una clave de API en una instancia UCM solo con read:instance, o con el ajuste preestablecido Gestión de instancias si la consola inicia copias de seguridad y actualizaciones y añádala aquí.",
   "emptyViewerTitle": "Ninguna instancia en su perímetro",
   "emptyViewerText": "Pida a un administrador de la consola que amplíe su perímetro.",
   "tiles": {
