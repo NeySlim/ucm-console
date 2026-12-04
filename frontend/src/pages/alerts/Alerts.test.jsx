@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import Alerts from './index.jsx'
 import { fakeApi, ok, refuse } from '../admin/testing.js'
 import { renderWithSession, sessionOf } from '../../test-utils.jsx'
+import i18n from '../../i18n/index.js'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -171,6 +172,19 @@ describe('Alerts', () => {
     renderWithSession(<Alerts />, { path: '/alerts?state=all', session: sessionOf('fleet_viewer') })
     await rows()
     expect([...document.querySelectorAll('[data-alert]')].map((e) => Number(e.dataset.alert))).toEqual([7, 5, 3, 6])
+  })
+
+  it('French says « fermée d’elle-même » in the header as in the state', async () => {
+    await i18n.changeLanguage('fr')
+    try {
+      vi.stubGlobal('fetch', server().fetch)
+      renderWithSession(<Alerts />, { path: '/alerts?state=all', session: sessionOf('fleet_viewer') })
+      await screen.findByText('Fermée d’elle-même')
+      expect(document.body.textContent).toContain('fermée d’elle-même quand')
+      expect(document.body.textContent).not.toMatch(/close d’elle-même/)
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 
   it('titles a cause whose parameters are gone by its dimension and severity', async () => {

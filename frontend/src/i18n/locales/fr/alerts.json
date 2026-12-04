@@ -1,6 +1,6 @@
 {
   "title": "Alertes",
-  "lead": "Une alerte par cause, close d’elle-même quand l’instance dit que la cause a disparu.",
+  "lead": "Une alerte par cause, fermée d’elle-même quand l’instance dit que la cause a disparu.",
   "filters": "Alertes affichées",
   "filter": {
     "open": "Ouvertes",
