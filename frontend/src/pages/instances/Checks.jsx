@@ -20,7 +20,8 @@ const TONE = { ok: 'ok', warning: 'warn', degraded: 'warn', maintenance: 'warn' 
 export default function Checks({ state }) {
   const { t } = useTranslation()
   const data = dataOf(state)
-  const checks = data?.health?.checks && typeof data.health.checks === 'object' ? Object.entries(data.health.checks) : []
+  // an answer that is not fresh says nothing of today's checks: "Not read", as the posture, never a stale OK
+  const checks = state?.fresh && data?.health?.checks && typeof data.health.checks === 'object' ? Object.entries(data.health.checks) : []
   return (
     <Card title={t('instances:checks.title')} foot={t('instances:checks.lead')} flush data-card="checks">
       {checks.length ? (

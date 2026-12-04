@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import Instances from './index.jsx'
 import { setCsrfToken } from '../../api/client.js'
@@ -113,6 +113,17 @@ describe('Detail', () => {
     expect(window.pwned).toBeUndefined()
     expect(within(card).getByText('Scheduler').closest('li').querySelector('[data-verdict]').dataset.verdict).toBe('bad')
     expect(within(card).getByText('Database').closest('li')).toHaveTextContent('OK')
+  })
+
+  it('readiness checks never say OK on an answer that is not fresh', async () => {
+    for (const view of [stateView('down'), stateView('tls_mismatch'), stateView('identity_changed'), stateView('auth_failed'), stateView('up', { fresh: false })]) {
+      show('/instances/5', routesFor(CLA, view))
+      const card = (await screen.findByRole('heading', { name: 'Readiness checks' })).closest('section')
+      expect(card, view.state).toHaveTextContent('Not read')
+      expect(within(card).queryByText('OK')).toBeNull()
+      expect(card.querySelector('[data-verdict="ok"]')).toBeNull()
+      cleanup()
+    }
   })
 
   it('nothing read yet: the first poll is pending', async () => {
