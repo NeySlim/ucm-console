@@ -137,6 +137,7 @@
     "scheduler": "Agendador",
     "disk": "Espaço em disco",
     "keys": "Armazenamento de chaves",
+    "cluster": "Cluster",
     "ok": "OK"
   },
   "history": {

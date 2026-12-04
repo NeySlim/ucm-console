@@ -137,6 +137,7 @@
     "scheduler": "Scheduler",
     "disk": "Speicherplatz",
     "keys": "Schlüsselspeicher",
+    "cluster": "Cluster",
     "ok": "OK"
   },
   "history": {

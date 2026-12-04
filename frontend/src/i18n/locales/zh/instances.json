@@ -136,6 +136,7 @@
     "scheduler": "调度器",
     "disk": "磁盘空间",
     "keys": "密钥存储",
+    "cluster": "集群",
     "ok": "正常"
   },
   "history": {

@@ -137,6 +137,7 @@
     "scheduler": "Pianificatore",
     "disk": "Spazio su disco",
     "keys": "Archivio delle chiavi",
+    "cluster": "Cluster",
     "ok": "OK"
   },
   "history": {

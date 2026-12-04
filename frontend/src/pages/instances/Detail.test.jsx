@@ -115,6 +115,14 @@ describe('Detail', () => {
     expect(within(card).getByText('Database').closest('li')).toHaveTextContent('OK')
   })
 
+  it('the checks UCM names are written in the interface language', async () => {
+    const data = answer({ health: { status: 'ok', checks: { database: { status: 'ok' }, cluster: { status: 'ok' } } } })
+    show('/instances/5', routesFor(CLA, stateView('up', { data })))
+    const card = (await screen.findByRole('heading', { name: 'Readiness checks' })).closest('section')
+    expect(within(card).getByText('Cluster')).toBeInTheDocument()
+    expect(within(card).queryByText('cluster')).toBeNull()
+  })
+
   it('readiness checks never say OK on an answer that is not fresh', async () => {
     for (const view of [stateView('down'), stateView('tls_mismatch'), stateView('identity_changed'), stateView('auth_failed'), stateView('up', { fresh: false })]) {
       show('/instances/5', routesFor(CLA, view))

@@ -10,6 +10,7 @@ const NAMES = {
   filesystem: 'instances:checks.disk',
   keys: 'instances:checks.keys',
   key_storage: 'instances:checks.keys',
+  cluster: 'instances:checks.cluster',
 }
 const TONE = { ok: 'ok', warning: 'warn', degraded: 'warn', maintenance: 'warn' }
 
