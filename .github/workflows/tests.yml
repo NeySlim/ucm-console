@@ -149,6 +149,10 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Chromium and its system libraries
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
       - name: End-to-end tests on the simulated fleet
         env:
           CONSOLE_E2E_MODE: fleet

@@ -407,3 +407,10 @@ def test_bench_jobs_allow_user_namespaces_before_the_bench():
         bench = next(i for i, r in enumerate(runs) if "scripts/ci/bench.sh" in r)
         assert sysctl < bench, job
         assert runs[sysctl].startswith("sudo sysctl -w"), job
+
+
+def test_e2e_job_installs_chromium_with_its_system_libraries():
+    steps = dict(_all_workflows())["tests.yml"]["jobs"]["e2e"]["steps"]
+    runs = [s.get("run", "") for s in steps]
+    install = next(i for i, r in enumerate(runs) if "playwright install --with-deps chromium" in r)
+    assert install < next(i for i, r in enumerate(runs) if "scripts/ci/e2e.sh" in r)
