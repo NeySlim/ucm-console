@@ -296,7 +296,8 @@ def replace_key(instance_id):
             audit_sink.record("key_replaced", "ok", instance=before, details={
                 "key_prefix": values["key_prefix"], "previous_key_prefix": before["key_prefix"],
                 "scopes": list(reading.verdict.held),
-                "warnings": [w["code"] for w in reading.verdict.warnings]}, conn=conn)
+                "warnings": [w["code"] for w in reading.verdict.warnings],
+                **({"instance_id_ignored": True} if reading.id_ignored else {})}, conn=conn)
     except EnrollError as exc:
         audit_sink.record("key_replaced", "failed" if exc.status >= 500 else "refused", instance=before,
                           details={"key_prefix": prefix, "reason": exc.code})

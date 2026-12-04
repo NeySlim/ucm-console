@@ -80,6 +80,18 @@ def test_null_instance_id_is_unconfirmed_not_suspended(admin, fake_instance, enr
     assert state(admin.env.app, enrolled)["identity"] == "confirmed"
 
 
+@pytest.mark.parametrize("unusable", ["g" * 65, "id\x07bell"], ids=["too_long", "unprintable"])
+def test_unusable_instance_id_is_unconfirmed_not_suspended(admin, fake_instance, enrolled, collector, unusable):
+    poll(collector, enrolled)
+    assert state(admin.env.app, enrolled)["identity"] == "confirmed"
+    fake_instance.respond(set={"instance_id": unusable})
+    _periods(collector, admin.env.clock, 2)
+    kept = state(admin.env.app, enrolled)
+    assert (kept["state"], kept["identity"]) == ("up", "unconfirmed")
+    view = admin.browser.get(f"/api/v1/instances/{enrolled}/state").get_json()["data"]
+    assert (view["identity"], view["suspended"]) == ("unconfirmed", False)
+
+
 def test_polling_resumes_after_confirmation(admin, fake_instance, enrolled, collector):
     poll(collector, enrolled)
     renewed = make_certificate()

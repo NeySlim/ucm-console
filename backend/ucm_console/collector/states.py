@@ -3,6 +3,7 @@ import json
 from dataclasses import dataclass
 
 from ..instance_client import errors, schema
+from ..inventory.enroll import is_instance_id
 from ..safe_text import clean
 
 PENDING = "pending"
@@ -56,7 +57,9 @@ class Judgement:
 
 def of_answer(data, known_id):
     """The state an answer gives, and whether the identity is confirmed."""
+    # an id is_instance_id refuses can be neither accepted nor confirmed: it is read as absent
     reported = data.get("instance_id")
+    reported = reported if is_instance_id(reported) else None
     if known_id and reported and reported != known_id:
         return Judgement(IDENTITY_CHANGED, IDENTITY), UNCONFIRMED
     identity = CONFIRMED if known_id and reported == known_id else UNCONFIRMED

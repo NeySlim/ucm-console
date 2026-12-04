@@ -2,7 +2,7 @@
 from sqlalchemy import text
 
 from tests.support import audit as journal
-from tests.support.fake_instance import make_ca, make_certificate
+from tests.support.fake_instance import make_ca, make_certificate, new_api_key
 from ucm_console import crypto, db
 
 pytest_plugins = ("tests.support.loopback", "tests.support.inventory")
@@ -155,3 +155,29 @@ def test_a_declared_id_set_aside_is_said_in_the_audit(admin, fake_instance, seco
     second_instance.respond(set={"instance_id": None})
     admin.added(second_instance, url="https://b.instance.test", name="other")
     assert "instance_id_ignored" not in journal.entries(admin.env.app)[-1]["details"]
+
+
+def test_a_usable_declared_id_is_not_said_ignored(admin, fake_instance):
+    data = admin.added(fake_instance)
+    assert data["instance_id"]
+    entry = journal.entries(admin.env.app)[-1]
+    assert entry["action"] == "instance_added" and "instance_id_ignored" not in entry["details"]
+
+
+def test_a_declared_id_set_aside_at_key_replacement_is_said(admin, fake_instance):
+    data = admin.added(fake_instance)
+    fake_instance.respond(set={"instance_id": "a" * 65})
+    fake_instance.api_key = new_api_key()
+    resp = admin.browser.put(f"/api/v1/instances/{data['id']}/key", json={"api_key": fake_instance.api_key},
+                             headers=admin.code())
+    assert resp.status_code == 200, resp.get_json()
+    entry = journal.entries(admin.env.app)[-1]
+    assert (entry["action"], entry["result"]) == ("key_replaced", "ok")
+    assert entry["details"]["instance_id_ignored"] is True
+    # a usable id declared: nothing set aside
+    fake_instance.respond()
+    fake_instance.api_key = new_api_key()
+    assert admin.browser.put(f"/api/v1/instances/{data['id']}/key", json={"api_key": fake_instance.api_key},
+                             headers=admin.code()).status_code == 200
+    entry = journal.entries(admin.env.app)[-1]
+    assert entry["action"] == "key_replaced" and "instance_id_ignored" not in entry["details"]
