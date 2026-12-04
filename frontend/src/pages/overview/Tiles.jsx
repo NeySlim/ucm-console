@@ -34,10 +34,15 @@ export default function Tiles({ tiles, answering, current }) {
   }
 
   const ca90 = expiry?.action ?? 0
-  // nothing within 90 days is only said of what was read: unread instances without a finding read "Not read"
+  const caWatch = expiry?.watch ?? 0
+  // the phrase says what the glyph says (worstOf): a watch is named, and nothing within 90 days is only said of
+  // what was read; unread instances without a finding read "Not read"
   const caSub = ca90 > 0
     ? t('overview:tiles.ca90', { count: ca90 })
-    : (expiry?.watch ?? 0) === 0 && (expiry?.unread ?? 0) > 0 ? t('posture:phrase.notRead') : t('overview:tiles.noneWithin90')
+    : caWatch > 0 ? t('overview:tiles.caWatch', { count: caWatch })
+      : (expiry?.unread ?? 0) > 0 ? t('posture:phrase.notRead') : t('overview:tiles.noneWithin90')
+  // active CAs of the fresh answers; none read is no figure, never zero
+  const cas = tiles?.authorities?.read > 0 ? tiles.authorities.active : null
   return (
     <div className="tiles">
       <Tile
@@ -49,7 +54,7 @@ export default function Tiles({ tiles, answering, current }) {
       />
       <Tile
         label={t('overview:tiles.authorities')}
-        value={<Figure value={expiry?.ok} of={total} />}
+        value={<Figure value={cas} />}
         sub={caSub}
         verdict={worstOf(expiry)}
         to="/expiry"

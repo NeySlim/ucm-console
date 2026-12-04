@@ -18,6 +18,8 @@
     "ca90_one": "{{count}} istanza con una CA in scadenza entro 90 giorni",
     "ca90_other": "{{count}} istanze con una CA in scadenza entro 90 giorni",
     "noneWithin90": "Nessuna scade entro 90 giorni",
+    "caWatch_one": "{{count}} istanza da tenere d’occhio",
+    "caWatch_other": "{{count}} istanze da tenere d’occhio",
     "backups": "Backup nell'obiettivo",
     "objectivePerLabel": "Obiettivo definito per etichetta",
     "release": "Sulla versione corrente",

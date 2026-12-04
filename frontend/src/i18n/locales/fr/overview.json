@@ -18,6 +18,8 @@
     "ca90_one": "{{count}} instance avec une AC à moins de 90 jours",
     "ca90_other": "{{count}} instances avec une AC à moins de 90 jours",
     "noneWithin90": "Aucune échéance sous 90 jours",
+    "caWatch_one": "{{count}} instance à surveiller",
+    "caWatch_other": "{{count}} instances à surveiller",
     "backups": "Sauvegardes dans l’objectif",
     "objectivePerLabel": "Objectif fixé par étiquette",
     "release": "Sur la version courante",

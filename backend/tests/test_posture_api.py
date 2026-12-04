@@ -53,6 +53,16 @@ def test_overview_shape(auth, states):
         {"version": v, "instances": 1} for v in ("3.3", "3.4", "3.5", "3.6", None)]
 
 
+def test_overview_counts_active_authorities_read(auth, states):
+    """The Authorities tile counts active CAs of fresh answers; a down instance's kept answer is not counted."""
+    admin = sign_in_admin(auth)
+    tiles = admin.browser.get("/api/v1/posture/overview").get_json()["data"]["tiles"]
+    # four fresh answers of two active CAs each; the down instance (4) is apart, never zero
+    assert tiles["authorities"] == {"active": 8, "read": 4}
+    scoped = admin.browser.get("/api/v1/posture/overview?scope=env:production").get_json()["data"]["tiles"]
+    assert scoped["authorities"]["read"] <= scoped["instances"]
+
+
 def test_scope_parameter_cannot_widen(auth, states):
     viewer = scoped_viewer(auth, "vic", ["env:production"])
     ids = lambda path: sorted(r["instance_id"] for r in viewer.get(path).get_json()["data"]["matrix"])  # noqa

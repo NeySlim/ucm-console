@@ -43,7 +43,7 @@ export const OVERVIEW = {
     {"dimension": "availability", "instance_id": 9, "name": "Lab cluster", "nature": "nodes_not_answering", "params": {"answering_nodes": 2, "nodes": 3}, "since": "2026-12-03T18:44:22+00:00", "verdict": "watch"},
     {"dimension": "link", "instance_id": 9, "name": "Lab cluster", "nature": "key_no_network", "params": {}, "since": "2026-12-03T18:44:22+00:00", "verdict": "watch"},
   ],
-  "tiles": {"by_dimension": {"availability": {"action": 1, "ok": 6, "unread": 3, "watch": 2}, "backup": {"action": 1, "ok": 6, "unread": 4, "watch": 1}, "compliance": {"action": 0, "ok": 8, "unread": 4, "watch": 0}, "expiry": {"action": 0, "ok": 8, "unread": 4, "watch": 0}, "link": {"action": 2, "ok": 0, "unread": 2, "watch": 8}, "version": {"action": 1, "ok": 3, "unread": 3, "watch": 5}}, "by_worst": {"action": 5, "ok": 0, "unread": 0, "watch": 7}, "instances": 12, "queue_actions": 5, "queue_watches": 13},
+  "tiles": {"by_dimension": {"availability": {"action": 1, "ok": 6, "unread": 3, "watch": 2}, "backup": {"action": 1, "ok": 6, "unread": 4, "watch": 1}, "compliance": {"action": 0, "ok": 8, "unread": 4, "watch": 0}, "expiry": {"action": 0, "ok": 8, "unread": 4, "watch": 0}, "link": {"action": 2, "ok": 0, "unread": 2, "watch": 8}, "version": {"action": 1, "ok": 3, "unread": 3, "watch": 5}}, "by_worst": {"action": 5, "ok": 0, "unread": 0, "watch": 7}, "instances": 12, "queue_actions": 5, "queue_watches": 13, "authorities": {"active": 17, "read": 8}},
   "versions": {"current": {"stable": {"instance_id": 1, "name": "Production PKI", "source": "announced", "version": "3.5"}}, "distribution": [{"instances": 1, "version": "3.3"}, {"instances": 5, "version": "3.4"}, {"instances": 4, "version": "3.5"}, {"instances": 2, "version": null}]},
 }
 
@@ -63,7 +63,7 @@ export const SCOPED = {
     {"dimension": "link", "instance_id": 5, "name": "Client A", "nature": "link_tls_mismatch", "params": {}, "since": "2026-12-03T18:44:32+00:00", "verdict": "action"},
     {"dimension": "link", "instance_id": 6, "name": "Client A, recovery site", "nature": "key_no_network", "params": {}, "since": "2026-12-03T18:44:21+00:00", "verdict": "watch"},
   ],
-  "tiles": {"by_dimension": {"availability": {"action": 0, "ok": 1, "unread": 1, "watch": 0}, "backup": {"action": 1, "ok": 0, "unread": 1, "watch": 0}, "compliance": {"action": 0, "ok": 1, "unread": 1, "watch": 0}, "expiry": {"action": 0, "ok": 1, "unread": 1, "watch": 0}, "link": {"action": 1, "ok": 0, "unread": 0, "watch": 1}, "version": {"action": 0, "ok": 1, "unread": 1, "watch": 0}}, "by_worst": {"action": 2, "ok": 0, "unread": 0, "watch": 0}, "instances": 2, "queue_actions": 2, "queue_watches": 1},
+  "tiles": {"by_dimension": {"availability": {"action": 0, "ok": 1, "unread": 1, "watch": 0}, "backup": {"action": 1, "ok": 0, "unread": 1, "watch": 0}, "compliance": {"action": 0, "ok": 1, "unread": 1, "watch": 0}, "expiry": {"action": 0, "ok": 1, "unread": 1, "watch": 0}, "link": {"action": 1, "ok": 0, "unread": 0, "watch": 1}, "version": {"action": 0, "ok": 1, "unread": 1, "watch": 0}}, "by_worst": {"action": 2, "ok": 0, "unread": 0, "watch": 0}, "instances": 2, "queue_actions": 2, "queue_watches": 1, "authorities": {"active": 1, "read": 1}},
   "versions": {"current": {"stable": {"instance_id": 1, "name": "Production PKI", "source": "announced", "version": "3.5"}}, "distribution": [{"instances": 2, "version": "3.5"}]},
 }
 

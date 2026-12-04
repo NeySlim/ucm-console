@@ -15,7 +15,8 @@ describe('Tiles', () => {
     // every figure is the server's: answering from the collector, the others from the tallies of the overview
     expect(within(tileOf('Instances answering')).getByText('4 to look at')).toBeInTheDocument()
     expect(tileOf('Instances answering').querySelector('.v')).toHaveTextContent('8 / 12')
-    expect(tileOf('Authorities').querySelector('.v')).toHaveTextContent('8 / 12')
+    // the active CAs read, as the mockup and the reports count them, not the instances in order
+    expect(tileOf('Authorities').querySelector('.v').textContent.trim()).toBe('17')
     // 4 unread and nothing found: "Not read", never "None expires within 90 days"
     expect(within(tileOf('Authorities')).getByText('Not read', { selector: 'span' })).toBeInTheDocument()
     expect(within(tileOf('Authorities')).queryByText('None expires within 90 days')).toBeNull()
@@ -42,6 +43,22 @@ describe('Tiles', () => {
     renderWithSession(<Tiles tiles={tiles} answering={{ answering: 12, total: 12 }} current={{}} />)
     expect(within(tileOf('Authorities')).getByText('None expires within 90 days')).toBeInTheDocument()
     expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'ok')
+  })
+
+  it('a CA to watch beyond 90 days: amber glyph and a phrase that says so', () => {
+    const tiles = { ...OVERVIEW.tiles, authorities: { active: 3, read: 2 }, by_dimension: { ...OVERVIEW.tiles.by_dimension, expiry: { ok: 0, watch: 2, action: 0, unread: 0 } } }
+    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 2, total: 2 }} current={{}} />)
+    expect(tileOf('Authorities').querySelector('.v').textContent.trim()).toBe('3')
+    expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'warn')
+    expect(within(tileOf('Authorities')).getByText('2 instances to watch')).toBeInTheDocument()
+    expect(within(tileOf('Authorities')).queryByText('None expires within 90 days')).toBeNull()
+  })
+
+  it('no authority read: no figure, never in order', () => {
+    const tiles = { ...OVERVIEW.tiles, authorities: { active: 0, read: 0 }, by_dimension: { ...OVERVIEW.tiles.by_dimension, expiry: { ok: 0, watch: 0, action: 0, unread: 2 } } }
+    renderWithSession(<Tiles tiles={tiles} answering={{ answering: 0, total: 2 }} current={{}} />)
+    expect(tileOf('Authorities').querySelector('.v').textContent.trim()).toBe('–')
+    expect(tileOf('Authorities').querySelector('[data-verdict]')).toHaveAttribute('data-verdict', 'na')
   })
 
   it('does not render live certificates or campaign', () => {

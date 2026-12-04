@@ -18,6 +18,8 @@
     "ca90_one": "{{count}} Instanz mit einer CA, die innerhalb von 90 Tagen abläuft",
     "ca90_other": "{{count}} Instanzen mit einer CA, die innerhalb von 90 Tagen abläuft",
     "noneWithin90": "Keine läuft innerhalb von 90 Tagen ab",
+    "caWatch_one": "{{count}} Instanz zu beobachten",
+    "caWatch_other": "{{count}} Instanzen zu beobachten",
     "backups": "Sicherungen im Soll",
     "objectivePerLabel": "Ziel je Label festgelegt",
     "release": "Auf aktuellem Release",

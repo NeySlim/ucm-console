@@ -83,13 +83,16 @@ def overview():
         lines = queue.lines(conn, reads, now)
         current, _ = _current(conn, versions)
     expiries = expiry.lines(reads, now)
+    counted = [n for n in (reading.active_cas(r) for r in reads) if n is not None]
     return ok({
         "dimensions": list(FLEET_DIMENSIONS),
         "tiles": {"instances": len(reads), "by_worst": _tally(r.posture["worst"] for r in reads),
                   "by_dimension": {d: _tally(r.posture["dimensions"][d]["verdict"] for r in reads)
                                    for d in FLEET_DIMENSIONS},
                   "queue_actions": sum(1 for line in lines if line["verdict"] == ACTION),
-                  "queue_watches": sum(1 for line in lines if line["verdict"] == WATCH)},
+                  "queue_watches": sum(1 for line in lines if line["verdict"] == WATCH),
+                  # active CAs of the fresh answers, and how many instances gave one: the unread are never zero
+                  "authorities": {"active": sum(counted), "read": len(counted)}},
         "queue": lines,
         "matrix": [{"instance_id": r.id, "name": r.name, "labels": list(r.labels), "worst": r.posture["worst"],
                     "dimensions": _dimensions(r)} for r in reads],

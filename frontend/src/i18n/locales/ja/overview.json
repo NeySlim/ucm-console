@@ -17,6 +17,7 @@
     "authorities": "認証局",
     "ca90_other": "{{count}} 件のインスタンスに 90 日以内に期限切れとなる CA があります",
     "noneWithin90": "90 日以内に期限切れとなるものはありません",
+    "caWatch_other": "注意が必要なインスタンス {{count}} 件",
     "backups": "目標内のバックアップ",
     "objectivePerLabel": "目標はラベルごとに設定",
     "release": "最新リリース",

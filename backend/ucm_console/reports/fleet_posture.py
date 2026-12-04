@@ -42,19 +42,9 @@ def _coverage(available, unavailable, days, t):
              measured=_instance_days(available + unavailable, t), days=days)
 
 
-def _active(read):
-    """The active CAs an instance gave at the last poll; None when that poll gave no count."""
-    # an answer kept by a down or refused instance is not a reading of the last poll
-    fresh = read.state.get("fresh") is True and isinstance(read.state.get("data"), dict)
-    data = read.state["data"] if fresh else {}
-    cas = data.get("cas") if isinstance(data.get("cas"), dict) else {}
-    active = cas.get("active")
-    return active if isinstance(active, int) and not isinstance(active, bool) and active >= 0 else None
-
-
 def _authorities(reads, ctx):
     """Active CAs summed over the instances read; those not read are counted apart, never as zero."""
-    counts = [n for n in (_active(r) for r in reads) if n is not None]
+    counts = [n for n in (reading.active_cas(r) for r in reads) if n is not None]
     return ctx.t("authorities.value", count=sum(counts), read=len(counts), instances=len(ctx.ids))
 
 

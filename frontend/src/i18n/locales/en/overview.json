@@ -18,6 +18,8 @@
     "ca90_one": "{{count}} instance with a CA expiring within 90 days",
     "ca90_other": "{{count}} instances with a CA expiring within 90 days",
     "noneWithin90": "None expires within 90 days",
+    "caWatch_one": "{{count}} instance to watch",
+    "caWatch_other": "{{count}} instances to watch",
     "backups": "Backups within objective",
     "objectivePerLabel": "Objective set per label",
     "release": "On the current release",

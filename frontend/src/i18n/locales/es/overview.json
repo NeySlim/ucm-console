@@ -18,6 +18,8 @@
     "ca90_one": "{{count}} instancia con una CA que vence en 90 días",
     "ca90_other": "{{count}} instancias con una CA que vence en 90 días",
     "noneWithin90": "Ninguna vence en 90 días",
+    "caWatch_one": "{{count}} instancia que vigilar",
+    "caWatch_other": "{{count}} instancias que vigilar",
     "backups": "Copias dentro del objetivo",
     "objectivePerLabel": "Objetivo definido por etiqueta",
     "release": "En la versión actual",

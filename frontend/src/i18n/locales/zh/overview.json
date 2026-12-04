@@ -17,6 +17,7 @@
     "authorities": "证书颁发机构",
     "ca90_other": "{{count}} 个实例有 CA 将在 90 天内到期",
     "noneWithin90": "90 天内无到期项",
+    "caWatch_other": "{{count}} 个实例需关注",
     "backups": "备份达标",
     "objectivePerLabel": "按标签设定目标",
     "release": "使用当前版本",
