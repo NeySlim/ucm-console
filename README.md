@@ -25,7 +25,8 @@ See [docs/INSTALL.md](docs/INSTALL.md) for PostgreSQL, your own certificate, a r
 - Overview of the fleet in the chosen scope: four tiles, the causes to handle with the action that deals with each, the expiry horizon of the next twelve months, versions in use, and a matrix of every instance by dimension.
 - Backup objectives per label (the strictest applies, 7 days by default, 24 hours preset for `env:production`), changed by an administrator with a fresh code.
 - Audit log of every change made through the console, chained so that an edited, missing or reordered entry is found, with CSV and JSON exports.
-- Reports in PDF and CSV for people who do not sign in (fleet posture, expiry forecast, backup evidence, release currency, console activity), always for a scope and a month, in English or French.
+- Interface and reports in the ten languages of UCM: English, French, German, Spanish, Italian, Japanese, Portuguese, Russian, Ukrainian and Chinese.
+- Reports in PDF and CSV for people who do not sign in (fleet posture, expiry forecast, backup evidence, release currency, console activity), always for a scope and a month, in the console's languages.
 
 ## License
 
