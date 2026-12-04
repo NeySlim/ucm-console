@@ -9,7 +9,7 @@ The Overview ("Fleet posture") is the page the console opens on. It answers one 
 ### Tiles
 
 - **Instances answering**: instances that answered the collector, out of the instances in scope; "to look at" counts the others.
-- **Authorities**: the active CAs of the instances read at the last poll, how many instances have a CA expiring within 90 days (UCM's own threshold), or else how many to watch.
+- **Authorities**: the active CAs of the instances read at the last poll ("–" when none was read, never 0), how many instances have a CA expiring within 90 days (UCM's own threshold), or else how many to watch; with nothing found and an instance not read, it says "Not read" rather than "None expires within 90 days".
 - **Backups within objective**: instances whose newest archive is within the backup objective of their labels.
 - **On the current release**: of the instances whose version the last poll read, those running a current release, which the tile names; the instances not read are counted apart ("Current release: 3.5 · 2 not read"), as on the Versions card.
 
