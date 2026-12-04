@@ -142,10 +142,7 @@
   "history": {
     "title": "Ultimi 30 giorni",
     "empty": "Nessuna modifica in 30 giorni.",
-    "colWhen": "Quando",
-    "colFrom": "Da",
-    "colTo": "A",
-    "colCause": "Causa",
+    "change": "{{from}} → {{to}}",
     "cause": {
       "ok": "Ha risposto, tutti i controlli superati",
       "healthDegraded": "Si è segnalata degradata",

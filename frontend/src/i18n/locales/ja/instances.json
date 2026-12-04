@@ -141,10 +141,7 @@
   "history": {
     "title": "過去 30 日間",
     "empty": "30 日間に変更はありません。",
-    "colWhen": "日時",
-    "colFrom": "変更前",
-    "colTo": "変更後",
-    "colCause": "原因",
+    "change": "{{from}} → {{to}}",
     "cause": {
       "ok": "応答あり、すべてのチェックに合格",
       "healthDegraded": "自身の低下を報告",

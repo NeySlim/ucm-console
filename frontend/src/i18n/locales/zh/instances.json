@@ -141,10 +141,7 @@
   "history": {
     "title": "最近 30 天",
     "empty": "30 天内没有变化。",
-    "colWhen": "时间",
-    "colFrom": "从",
-    "colTo": "到",
-    "colCause": "原因",
+    "change": "{{from}} → {{to}}",
     "cause": {
       "ok": "已应答，所有检查通过",
       "healthDegraded": "报告自身性能下降",

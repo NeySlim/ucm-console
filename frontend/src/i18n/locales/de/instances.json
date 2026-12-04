@@ -142,10 +142,7 @@
   "history": {
     "title": "Letzte 30 Tage",
     "empty": "Keine Änderung in 30 Tagen.",
-    "colWhen": "Wann",
-    "colFrom": "Von",
-    "colTo": "Nach",
-    "colCause": "Ursache",
+    "change": "{{from}} → {{to}}",
     "cause": {
       "ok": "Antwortet, alle Prüfungen bestanden",
       "healthDegraded": "Hat sich als beeinträchtigt gemeldet",

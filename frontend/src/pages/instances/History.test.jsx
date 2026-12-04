@@ -10,17 +10,19 @@ describe('History', () => {
     ]
     render(<History history={{ retention_days: 30, transitions }} now={NOW} />)
     const card = screen.getByRole('heading', { name: 'Last 30 days' }).closest('section')
-    expect(within(card).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['When', 'From', 'To', 'Cause'])
-    const rows = within(card).getAllByRole('row').slice(1)
+    // a list as the mockup's: glyph of the new state, phrase, age; no table of four columns
+    expect(card.querySelector('table')).toBeNull()
+    const rows = [...card.querySelectorAll('li')]
     expect(rows).toHaveLength(2)
-    expect(within(rows[0]).getByText('26 min ago')).toBeInTheDocument()
-    expect(within(rows[0]).getByText('Up')).toBeInTheDocument()
-    expect(within(rows[0]).getByText('Unreachable')).toBeInTheDocument()
+    expect(within(rows[0]).getByRole('img', { name: 'Action required' })).toBeInTheDocument()
+    expect(within(rows[0]).getByText('Up → Unreachable')).toBeInTheDocument()
+    expect(rows[0].lastElementChild).toHaveTextContent('26 min ago')
     // the cause reads as a phrase, never the raw code
     expect(within(rows[0]).getByText('No answer in time')).toBeInTheDocument()
     expect(within(rows[0]).queryByText('timeout')).toBeNull()
     expect(within(rows[1]).getByText('Answered, all checks pass')).toBeInTheDocument()
-    expect(within(rows[1]).getByText('First poll pending')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('First poll pending → Up')).toBeInTheDocument()
+    expect(within(rows[1]).getByRole('img', { name: 'In order' })).toBeInTheDocument()
 
     document.body.innerHTML = ''
     render(<History history={{ retention_days: 30, transitions: [{ at: iso(60), from: 'up', to: 'degraded', cause: 'nodeLate' }, { at: iso(120), from: 'up', to: 'down', cause: 'somethingNew' }] }} now={NOW} />)

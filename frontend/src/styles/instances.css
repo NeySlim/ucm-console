@@ -20,10 +20,9 @@
 .inst-grid { align-items: start; }
 .last-poll { display: block; }
 .tbl [data-read] { display: inline-block; min-width: 7ch; }
-.inst-history td, .inst-history th { padding-left: 10px; padding-right: 10px; }
-.inst-history td:first-child, .inst-history th:first-child { padding-left: 16px; }
-.inst-history .pill { white-space: normal; }
-.inst-history td:last-child { overflow-wrap: anywhere; }
+.inst-history li { align-items: center; }
+.inst-history .nw { white-space: nowrap; font-size: 12px; }
+.inst-history .d { margin-top: 2px; overflow-wrap: anywhere; }
 
 @media (max-width: 860px) {
   .card > header .seg { width: 100%; }

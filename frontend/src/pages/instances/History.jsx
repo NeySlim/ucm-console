@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import Ago from '../../components/Ago.jsx'
 import Card from '../../components/Card.jsx'
-import DataTable from '../../components/DataTable.jsx'
-import StatePill from './StatePill.jsx'
+import { STATES } from '../../components/StateBadge.jsx'
+import { VerdictMark } from '../../components/Verdict.jsx'
 import { bounded } from './data.js'
 
 // One phrase per typed cause of a transition (collector, instance client); keys written out for check:i18n
@@ -40,26 +40,33 @@ function Cause({ code, to }) {
   return key ? t(key) : t('instances:history.cause.other', { code: bounded(code, 64) })
 }
 
-/** The state transitions the collector recorded on the retention window, newest first. */
+const stateOf = (state) => STATES[state] || ['na', 'common:verdict.na']
+
+/** The state transitions the collector recorded on the retention window, newest first: glyph, phrase, age. */
 export default function History({ history, now }) {
   const { t } = useTranslation()
   const rows = Array.isArray(history?.transitions) ? history.transitions : []
-  const columns = [
-    { key: 'at', label: t('instances:history.colWhen'), className: 'nw', render: (r) => <Ago at={r.at} now={now} /> },
-    { key: 'from', label: t('instances:history.colFrom'), render: (r) => (r.from ? <StatePill state={r.from} /> : '–') },
-    { key: 'to', label: t('instances:history.colTo'), render: (r) => <StatePill state={r.to} /> },
-    { key: 'cause', label: t('instances:history.colCause'), render: (r) => <Cause code={r.cause} to={r.to} /> },
-  ]
   return (
     <Card title={t('instances:history.title')} flush data-card="history">
-      <DataTable
-        className="inst-history"
-        columns={columns}
-        rows={rows}
-        rowKey={(r, i) => `${r.at}:${i}`}
-        caption={t('instances:history.title')}
-        empty={<div className="body muted">{t('instances:history.empty')}</div>}
-      />
+      {rows.length ? (
+        <ul className="queue inst-history">
+          {rows.map((r, i) => {
+            const [tone, to] = stateOf(r.to)
+            return (
+              <li key={`${r.at}:${i}`} data-to={r.to}>
+                <VerdictMark value={tone} />
+                <div>
+                  <div>{r.from ? t('instances:history.change', { from: t(stateOf(r.from)[1]), to: t(to) }) : t(to)}</div>
+                  <div className="d"><Cause code={r.cause} to={r.to} /></div>
+                </div>
+                <span className="muted nw"><Ago at={r.at} now={now} /></span>
+              </li>
+            )
+          })}
+        </ul>
+      ) : (
+        <div className="body muted">{t('instances:history.empty')}</div>
+      )}
     </Card>
   )
 }

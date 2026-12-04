@@ -142,10 +142,7 @@
   "history": {
     "title": "Last 30 days",
     "empty": "No change in 30 days.",
-    "colWhen": "When",
-    "colFrom": "From",
-    "colTo": "To",
-    "colCause": "Cause",
+    "change": "{{from}} → {{to}}",
     "cause": {
       "ok": "Answered, all checks pass",
       "healthDegraded": "Reported itself degraded",
