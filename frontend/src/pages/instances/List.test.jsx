@@ -78,6 +78,22 @@ describe('List', () => {
     expect(cell('Production PKI')).toHaveTextContent(/^3\.5$/)
   })
 
+  it('marks a version as kept only when an earlier reading exists', async () => {
+    const routes = fleetRoutes()
+    // pending, never read; down without any answer kept; state request failed: the version is the enrolment's
+    routes['GET /instances/3/state'] = ok(stateView('pending', { data: null, last_answer_at: null, fresh: false }))
+    routes['GET /instances/4/state'] = ok(stateView('down', { data: null, last_answer_at: null }))
+    routes['GET /instances/5/state'] = [500, { error: { code: 'internal', message: 'Failed.' } }]
+    show(routes)
+    await screen.findByRole('heading', { level: 2, name: '5 instances' })
+    const cell = (name) => screen.getByText(name, { selector: '[data-instance]' }).closest('tr').querySelector('[data-version]')
+    for (const name of ['Lab cluster', 'Client A, recovery site', 'Loose box']) {
+      expect(cell(name)).toHaveTextContent(/^3\.5$/)
+      expect(cell(name)).not.toHaveAttribute('data-kept')
+    }
+    expect(cell('Client A')).toHaveAttribute('data-kept')
+  })
+
   it('puts unlabelled instances under Other', async () => {
     show()
     await screen.findByText('Other · 2')

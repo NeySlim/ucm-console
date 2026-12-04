@@ -82,12 +82,13 @@ function ReadAge({ state, now }) {
   return <span className={old ? 't-bad' : 'muted'}>{durationText(t, secondsSince(at, now))}</span>
 }
 
-/** The version the instance gave; one not read at the last poll is marked as kept, never shown as fresh. */
+/** The version the instance gave; one from an earlier reading, not the last poll, is marked as kept. */
 function VersionCell({ x }) {
   const { t } = useTranslation()
   const version = versionOf(dataOf(x.state), x)
   if (!version) return <span className="mono" data-version>–</span>
-  const kept = x.state?.fresh !== true
+  // kept only when an earlier answer exists: never read, or no state, leaves the enrolment's version unmarked
+  const kept = dataOf(x.state) != null && x.state.fresh !== true
   return (
     <span className={kept ? 'mono muted' : 'mono'} data-version data-kept={kept ? '' : undefined} title={kept ? t('instances:list.versionKept') : undefined}>
       {bounded(version, 40)}

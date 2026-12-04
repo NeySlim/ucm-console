@@ -37,7 +37,7 @@ The inventory: what is enrolled, where it runs and how the console reaches it. O
 
 - **Instance**: its name, which opens the instance page, and its address.
 - **State**: the state the collector last recorded (see [ADMIN_GUIDE.md](ADMIN_GUIDE.md#instance-states)).
-- **Version**, **Mode** (single node, or HA with the number of nodes and how many are late), **Package** and **Database**: what the instance reported at its last answer. A version not read at the last poll is greyed with a clock: it is kept from an earlier answer and counts in no version figure. A stopped node is a clean stop: it is counted neither in the nodes nor among the late ones.
+- **Version**, **Mode** (single node, or HA with the number of nodes and how many are late), **Package** and **Database**: what the instance reported at its last answer. A version not read at the last poll is greyed with a clock: it is kept from an earlier answer and counts in no version figure. An instance never read shows, unmarked, the version found when it was added. A stopped node is a clean stop: it is counted neither in the nodes nor among the late ones.
 - **Labels**: grouped by environment, the `env` label is the group and is not repeated.
 - **Posture**: the worst verdict of the instance's posture dimensions (hover it for its meaning). The dimensions are described in [POSTURE.md](POSTURE.md).
 - **Read**: how long ago the instance last answered. It turns red when the instance no longer answers or when that answer is old: what the row shows is then from that answer.
