@@ -131,6 +131,7 @@ export default function Operators() {
   return (
     <>
       <AdminHeader
+        counts={data.status === 'ready' ? { operators: data.operators.length, labels: data.labels.length } : { operators: null, labels: null }}
         actions={
           <button type="button" className="btn pri" onClick={() => setCreating(true)}>
             <Icon name="plus" />

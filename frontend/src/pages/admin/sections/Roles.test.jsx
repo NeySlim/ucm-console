@@ -1,5 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import Roles from './Roles.jsx'
+// the sections whose tabs carry a count register themselves on import
+import './Operators.jsx'
+import './Labels.jsx'
 import { fakeApi, ok } from '../testing.js'
 import { renderWithSession } from '../../../test-utils.jsx'
 
@@ -46,5 +49,19 @@ describe('Roles', () => {
     expect(screen.getByText('Reads the state of the instances of its scope.')).toBeInTheDocument()
     // read only: nothing on this page writes
     expect(screen.queryByRole('button', { name: /save|edit|delete/i })).toBeNull()
+  })
+
+  it('the tabs count the operators and the labels, as the specification draws them', async () => {
+    vi.stubGlobal('fetch', fakeApi((c) => {
+      if (c.path === '/roles') return ok(ROLES)
+      if (c.path === '/operators') return ok([{ id: 1 }, { id: 2 }, { id: 3 }])
+      if (c.path === '/labels') return ok({ labels: [{ name: 'env:production' }, { name: 'client:a' }] })
+      return null
+    }).fetch)
+    renderWithSession(<Roles />, { path: '/admin/roles' })
+    const tabs = screen.getByRole('navigation', { name: 'Administration sections' })
+    expect(await within(tabs).findByRole('link', { name: 'Operators 3' })).toHaveAttribute('href', '/admin/operators')
+    expect(await within(tabs).findByRole('link', { name: 'Labels 2' })).toBeInTheDocument()
+    expect(within(tabs).getByRole('link', { name: 'Roles and scopes' })).toBeInTheDocument()
   })
 })

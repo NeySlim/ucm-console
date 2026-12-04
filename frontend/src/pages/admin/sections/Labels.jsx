@@ -98,7 +98,7 @@ export default function Labels() {
 
   return (
     <>
-      <AdminHeader />
+      <AdminHeader counts={data.status === 'ready' ? { labels: data.labels.length, operators: data.operators.length } : { labels: null, operators: null }} />
       {notice ? (
         <p className={`ui-notice${notice.bad ? ' is-bad' : ' is-good'}`} role={notice.bad ? 'alert' : 'status'}>
           {notice.text}
