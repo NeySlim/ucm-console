@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { collectorNotStarted, enrolledOperator, freshContext, signIn } from './support/real.js'
+import { PHONE } from './support/shots.js'
 import { adminApi, confirmStepUp, createByApi, enrol, inspect, seedInstances, unique } from './support/admin.js'
 
 // The real console (scripts/ci/e2e.sh): Administration, every change confirmed by a fresh code (here a
@@ -117,5 +118,25 @@ test('an operator typing the admin URL gets not found', async ({ browser }, test
   }
   // the server refuses as well: the page is not the only guard
   expect((await page.request.get('/api/v1/operators')).status()).toBe(403)
+  await context.close()
+})
+
+test('the roles matrix fits a phone: every role of every action is on screen', async ({ browser }, testInfo) => {
+  const admin = await enrolledOperator(testInfo.project.use.baseURL)
+  const { context, page } = await freshContext(browser, PHONE)
+  await collectorNotStarted(context)
+  await signIn(page, admin, { backup: true })
+  await expect(page.getByRole('heading', { level: 1, name: 'Fleet posture' })).toBeVisible()
+  await page.goto('/admin/roles')
+  const cells = page.locator('.role-matrix tbody td')
+  await expect(cells).toHaveCount(24)
+  const width = page.viewportSize().width
+  const outside = await cells.evaluateAll((tds, w) => tds.filter((td) => {
+    const r = td.getBoundingClientRect()
+    return r.left < 0 || r.right > w
+  }).length, width)
+  expect(outside).toBe(0)
+  // each answer says whose it is: the role is written beside it once the columns are gone
+  await expect(page.locator('.role-matrix tbody tr').first()).toContainText('Fleet viewer', { useInnerText: true })
   await context.close()
 })

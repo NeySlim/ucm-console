@@ -48,6 +48,16 @@ button.linkish.nm { font-weight: 600; }
 .role-matrix tbody th { font-weight: 400; text-align: left; padding: 3px 14px; border-bottom: 1px solid var(--line); height: var(--row); }
 .role-matrix tr:last-child th { border-bottom: 0; }
 .role-cell { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.role-of { display: none; }
+@media (max-width: 600px) {
+  .role-matrix, .role-matrix tbody, .role-matrix tr, .role-matrix tbody th { display: block; width: 100%; }
+  .role-matrix thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .role-matrix tr { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .role-matrix tr:last-child { border-bottom: 0; }
+  .role-matrix tbody th { height: auto; border-bottom: 0; font-weight: 600; padding: 4px 12px; }
+  .role-matrix td { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2px 12px; border-bottom: 0; height: auto; }
+  .role-of { display: inline; color: var(--muted); }
+}
 
 .set-group { display: grid; grid-template-columns: minmax(160px, 240px) minmax(0, 1fr); gap: 10px 24px; padding: 16px; border-bottom: 1px solid var(--line); }
 .set-group h3 { font-size: 13px; font-weight: 600; padding-top: 2px; }

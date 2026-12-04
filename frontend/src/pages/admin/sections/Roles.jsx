@@ -91,8 +91,10 @@ export default function Roles() {
                   {matrix.actions.map((a) => (
                     <tr key={a.action}>
                       <th scope="row">{t(ACTIONS[a.action])}</th>
-                      {ROLES.map(([role]) => (
+                      {ROLES.map(([role, name]) => (
                         <td key={role}>
+                          {/* on a phone the columns stack: each answer carries its role, which the header says otherwise */}
+                          <span className="role-of" aria-hidden="true">{t(name)}</span>
                           <Cell value={a.allowed?.[role]} />
                         </td>
                       ))}
