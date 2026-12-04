@@ -155,3 +155,10 @@ def test_a_declared_id_set_aside_is_said_in_the_audit(admin, fake_instance, seco
     second_instance.respond(set={"instance_id": None})
     admin.added(second_instance, url="https://b.instance.test", name="other")
     assert "instance_id_ignored" not in journal.entries(admin.env.app)[-1]["details"]
+
+
+def test_a_usable_declared_id_is_not_said_ignored(admin, fake_instance):
+    data = admin.added(fake_instance)
+    assert data["instance_id"]
+    entry = journal.entries(admin.env.app)[-1]
+    assert entry["action"] == "instance_added" and "instance_id_ignored" not in entry["details"]
